@@ -15,12 +15,11 @@ import kotlinx.coroutines.launch
 
 /**
  * How far the home page's chrome has folded away: 0 is all shown, 1 is the
- * sort row tucked under the bar and the bottom tab bar off the screen. The
- * two move as one, finger for finger.
+ * sort row tucked under the bar (its pills move into the bar's centre, in
+ * place of the logo) and the bottom tab bar off the screen. The two move as
+ * one, finger for finger, in both directions: a drag down opens it again.
  *
- * The navigation bar itself never moves. The fold opens again only on a fast
- * pull back towards the top, or once the list is back at its top — a slow
- * drag down to reread something leaves the reading room alone.
+ * The navigation bar itself never moves.
  */
 object HomeChrome {
     var collapse by mutableFloatStateOf(0f)
@@ -49,12 +48,12 @@ object HomeChrome {
     }
 
     /**
-     * Folds on an upward drag as the list moves. Consumes nothing: the list
-     * scrolls exactly as it would without it.
+     * Folds on an upward drag and opens on a downward one as the list moves.
+     * Consumes nothing: the list scrolls exactly as it would without it.
      */
     fun connection(scope: CoroutineScope): NestedScrollConnection = object : NestedScrollConnection {
         override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-            if (source == NestedScrollSource.UserInput && available.y < 0f) {
+            if (source == NestedScrollSource.UserInput && available.y != 0f) {
                 animation?.cancel()
                 collapse = (collapse - available.y / spanPx).coerceIn(0f, 1f)
             }
@@ -62,15 +61,14 @@ object HomeChrome {
         }
 
         override suspend fun onPreFling(available: Velocity): Velocity {
-            // A deliberate flick back up the page: the reader is heading for
-            // the chrome, so it comes to meet them.
-            if (available.y > FAST_PULL_BACK) animateTo(scope, 0f)
-            // Left half-folded, it settles to the nearer end.
-            else if (available.y < 0f || collapse in 0.01f..0.99f) animateTo(scope, if (collapse > 0.5f || available.y < 0f) 1f else 0f)
+            when {
+                available.y > 0f -> animateTo(scope, 0f)
+                available.y < 0f -> animateTo(scope, 1f)
+                // Let go mid-fold without a flick: settle to the nearer end, so
+                // the bar never rests showing half a logo and half the pills.
+                collapse in 0.01f..0.99f -> animateTo(scope, if (collapse > 0.5f) 1f else 0f)
+            }
             return Velocity.Zero
         }
     }
-
-    /** px/s: about what a flick, rather than a drag, reaches. */
-    private const val FAST_PULL_BACK = 2400f
 }

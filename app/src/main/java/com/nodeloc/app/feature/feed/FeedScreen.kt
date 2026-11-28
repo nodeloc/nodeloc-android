@@ -42,6 +42,8 @@ import com.composables.icons.lucide.Menu
 import com.nodeloc.app.ServiceLocator
 import com.nodeloc.app.R
 import com.nodeloc.app.core.design.EmptyStateView
+import androidx.compose.animation.Crossfade
+import com.nodeloc.app.core.design.FloatingHeader
 import com.nodeloc.app.core.design.FloatingHeaderBar
 import com.nodeloc.app.core.design.FilterPill
 import com.nodeloc.app.core.design.FilterPillRow
@@ -225,6 +227,21 @@ fun FeedScreen(
         FeedHeader(
             // Filled whenever the list has moved: the pinned row is under it.
             scrolled = listState.isScrolledPastTop(threshold = 0) || HomeChrome.collapse > 0f,
+            // Past halfway the row is mostly behind the bar, so the bar takes
+            // over showing the sorts; HomeChrome settles to an end on release.
+            sortsInBar = HomeChrome.collapse > 0.5f,
+            sortChips = { modifier ->
+                FeedSortChips(
+                    state.sort,
+                    isSignedIn,
+                    modifier = modifier,
+                    contentPadding = PaddingValues(horizontal = 4.dp),
+                    onSelect = { sort ->
+                        viewModel.selectSort(sort)
+                        listState.requestScrollToTop()
+                    },
+                )
+            },
             isSignedIn = isSignedIn,
             onOpenDrawer = onOpenDrawer,
             onCompose = { navigator.openCompose() },
@@ -243,9 +260,15 @@ fun FeedScreen(
 private val FEED_SORTS = listOf(NodeSort.Hot, NodeSort.Rising, NodeSort.Latest, NodeSort.Featured, NodeSort.Following, NodeSort.Best)
 
 @Composable
-private fun FeedSortChips(selected: NodeSort, isSignedIn: Boolean, onSelect: (NodeSort) -> Unit) {
+private fun FeedSortChips(
+    selected: NodeSort,
+    isSignedIn: Boolean,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp),
+    onSelect: (NodeSort) -> Unit,
+) {
     val label = stringResource(R.string.feed_sorts)
-    FilterPillRow(Modifier.semantics { contentDescription = label }) {
+    FilterPillRow(modifier.semantics { contentDescription = label }, contentPadding = contentPadding) {
         FEED_SORTS.filter { isSignedIn || !it.requiresAuth }.forEach { sort ->
             FilterPill(stringResource(sort.labelRes), selected = sort == selected) { onSelect(sort) }
         }
@@ -255,17 +278,30 @@ private fun FeedSortChips(selected: NodeSort, isSignedIn: Boolean, onSelect: (No
 @Composable
 private fun FeedHeader(
     scrolled: Boolean,
+    sortsInBar: Boolean,
+    sortChips: @Composable (Modifier) -> Unit,
     isSignedIn: Boolean,
     onOpenDrawer: () -> Unit,
     onCompose: () -> Unit,
     onLogin: () -> Unit,
 ) {
+    // What the bar's own controls take on each side, kept clear of the pills:
+    // inset + one 48dp control + gap, and a guest's login chip is wider.
+    val sideReserve = FloatingHeader.horizontalInset + if (isSignedIn) FloatingHeader.touchHeight + 8.dp else 96.dp
     FloatingHeaderBar(
         scrolled = scrolled,
         leading = { com.nodeloc.app.feature.nav.DrawerMenuButton(onClick = onOpenDrawer) },
-        // Static branding that stays put: the bar fills in behind it on scroll,
-        // so there is nothing left for it to get in the way of.
-        center = { NodelocLogo(height = 26.dp) },
+        // The logo at rest; once the sort row has folded behind the bar, the
+        // sorts themselves, scrolling sideways between the two controls.
+        center = {
+            Crossfade(sortsInBar, label = "homeBarCenter") { inBar ->
+                if (inBar) {
+                    sortChips(Modifier.fillMaxWidth().padding(horizontal = sideReserve))
+                } else {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { NodelocLogo(height = 26.dp) }
+                }
+            }
+        },
         // Reading mode lives in settings only: it is chosen once and then not
         // thought about, which is not what a permanent seat in the header is
         // for.
