@@ -285,6 +285,9 @@
     <string name="search_scope_nodes">گره‌ها</string>
     <string name="search_scope_users">آدم‌ها</string>
     <string name="search_scope_apps">برنامه‌ها</string>
+    <string name="search_scope_tags">برچسب‌ها</string>
+    <string name="tag_topic_count">%1$s موضوع</string>
+    <string name="tag_empty">هنوز موضوعی با این برچسب نیست</string>
     <string name="search_recent">جست‌وجوهای اخیر</string>
     <string name="search_hot">پرطرفدار</string>
     <string name="search_empty">چیزی پیدا نشد</string>

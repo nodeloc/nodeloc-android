@@ -284,6 +284,9 @@
     <string name="search_scope_nodes">ノード</string>
     <string name="search_scope_users">ユーザー</string>
     <string name="search_scope_apps">アプリ</string>
+    <string name="search_scope_tags">タグ</string>
+    <string name="tag_topic_count">%1$s 件のトピック</string>
+    <string name="tag_empty">このタグのトピックはまだありません</string>
     <string name="search_recent">最近の検索</string>
     <string name="search_hot">話題の検索</string>
     <string name="search_empty">一致するものがありません</string>

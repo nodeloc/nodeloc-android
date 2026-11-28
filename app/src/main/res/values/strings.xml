@@ -289,6 +289,9 @@
     <string name="search_scope_nodes">Nodes</string>
     <string name="search_scope_users">People</string>
     <string name="search_scope_apps">Apps</string>
+    <string name="search_scope_tags">Tags</string>
+    <string name="tag_topic_count">%1$s topics</string>
+    <string name="tag_empty">No topics with this tag yet</string>
     <string name="search_recent">Recent searches</string>
     <string name="search_hot">Trending</string>
     <string name="search_empty">Nothing matched</string>

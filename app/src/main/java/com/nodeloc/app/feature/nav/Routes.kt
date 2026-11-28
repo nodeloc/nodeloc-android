@@ -21,6 +21,7 @@ object Route {
     @Serializable data class NodeGroup(val categoryId: Int, val name: String)
     @Serializable data object CreateNode
     @Serializable data class CustomFeed(val id: Long, val name: String)
+    @Serializable data class TagTopics(val name: String)
     @Serializable data object CreateCustomFeed
     @Serializable data class EditCustomFeed(val id: Long)
     @Serializable data class Compose(

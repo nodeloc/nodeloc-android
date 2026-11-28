@@ -597,6 +597,9 @@ data class ApiTag(
 @Serializable
 data class ApiTagList(val tags: List<ApiTag> = emptyList())
 
+    val description: String? = null,
+    /** Six hex digits without `#`, or null for the default look. */
+    val color: String? = null,
 @Serializable
 data class ApiUpdateRelease(
     val version: String = "",

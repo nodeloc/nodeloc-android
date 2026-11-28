@@ -10,6 +10,7 @@ import com.nodeloc.app.core.model.AppSummary
 import com.nodeloc.app.core.model.DiscourseUser
 import com.nodeloc.app.core.model.NodeSummary
 import com.nodeloc.app.core.model.Post
+import com.nodeloc.app.core.network.ApiTag
 import com.nodeloc.app.core.network.Legacy
 import com.nodeloc.app.core.util.FeedMapper
 import com.nodeloc.app.core.network.DiscourseConfig
@@ -34,6 +35,7 @@ enum class SearchScope(@StringRes val labelRes: Int) {
     Replies(R.string.search2_tab_replies),
     Nodes(R.string.search_scope_nodes),
     Users(R.string.search_scope_users),
+    Tags(R.string.search_scope_tags),
     Apps(R.string.search_scope_apps),
 }
 
@@ -64,6 +66,7 @@ data class SearchState(
     val users: List<DiscourseUser> = emptyList(),
     val nodes: List<NodeSummary> = emptyList(),
     val apps: List<AppSummary> = emptyList(),
+    val tags: List<ApiTag> = emptyList(),
     /** Matching nodes on the server, which can exceed the 25 it will return. */
     val nodeTotal: Int? = null,
     val isSearching: Boolean = false,
@@ -80,12 +83,13 @@ data class SearchState(
             SearchScope.Topics, SearchScope.Replies -> hits.isEmpty()
             SearchScope.Nodes -> nodes.isEmpty()
             SearchScope.Users -> users.isEmpty()
+            SearchScope.Tags -> tags.isEmpty()
             SearchScope.Apps -> apps.isEmpty()
         }
 
     /** Nothing found in any list; the in-node screen reads it. */
     val isEmpty: Boolean
-        get() = hits.isEmpty() && posts.isEmpty() && users.isEmpty() && nodes.isEmpty() && apps.isEmpty()
+        get() = hits.isEmpty() && posts.isEmpty() && users.isEmpty() && nodes.isEmpty() && apps.isEmpty() && tags.isEmpty()
 }
 
 /**
@@ -166,6 +170,7 @@ class SearchViewModel : ViewModel() {
         val users: List<DiscourseUser> = emptyList(),
         val nodes: List<NodeSummary> = emptyList(),
         val apps: List<AppSummary> = emptyList(),
+        val tags: List<ApiTag> = emptyList(),
         val nodeTotal: Int? = null,
     )
 
@@ -176,7 +181,7 @@ class SearchViewModel : ViewModel() {
         // Two characters is the floor; anything shorter matches half the forum.
         if (value.trim().length < 2) {
             _state.value = _state.value.copy(
-                hits = emptyList(), posts = emptyList(), users = emptyList(), nodes = emptyList(), apps = emptyList(),
+                hits = emptyList(), posts = emptyList(), users = emptyList(), nodes = emptyList(), apps = emptyList(), tags = emptyList(),
                 nodeTotal = null, hasSearched = false, isSearching = false,
             )
             return
@@ -222,6 +227,7 @@ class SearchViewModel : ViewModel() {
                 SearchScope.Replies -> ScopeResults(hits = replies(query))
                 SearchScope.Nodes -> nodes(query)
                 SearchScope.Users -> users(query)
+                SearchScope.Tags -> ScopeResults(tags = client.tags(query))
                 SearchScope.Apps -> ScopeResults(apps = apps(query))
             }
             results[key] = found
@@ -245,6 +251,7 @@ class SearchViewModel : ViewModel() {
             users = found.users,
             nodes = found.nodes,
             apps = found.apps,
+            tags = found.tags,
             nodeTotal = found.nodeTotal,
             isSearching = false,
             hasSearched = true,

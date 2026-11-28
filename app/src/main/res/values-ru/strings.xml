@@ -285,6 +285,9 @@
     <string name="search_scope_nodes">Ноды</string>
     <string name="search_scope_users">Люди</string>
     <string name="search_scope_apps">Приложения</string>
+    <string name="search_scope_tags">Теги</string>
+    <string name="tag_topic_count">Тем: %1$s</string>
+    <string name="tag_empty">С этим тегом пока нет тем</string>
     <string name="search_recent">Недавние запросы</string>
     <string name="search_hot">Популярное</string>
     <string name="search_empty">Ничего не найдено</string>

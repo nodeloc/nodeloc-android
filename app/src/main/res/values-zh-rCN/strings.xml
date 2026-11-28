@@ -288,6 +288,9 @@
     <string name="search_scope_nodes">节点</string>
     <string name="search_scope_users">用户</string>
     <string name="search_scope_apps">应用</string>
+    <string name="search_scope_tags">标签</string>
+    <string name="tag_topic_count">%1$s 个主题</string>
+    <string name="tag_empty">这个标签下还没有主题</string>
     <string name="search_recent">最近搜索</string>
     <string name="search_hot">热门搜索</string>
     <string name="search_empty">没有找到相关内容</string>

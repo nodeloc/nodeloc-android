@@ -286,6 +286,9 @@
     <string name="search_scope_nodes">Node</string>
     <string name="search_scope_users">Orang</string>
     <string name="search_scope_apps">Aplikasi</string>
+    <string name="search_scope_tags">Tag</string>
+    <string name="tag_topic_count">%1$s topik</string>
+    <string name="tag_empty">Belum ada topik dengan tag ini</string>
     <string name="search_recent">Pencarian terakhir</string>
     <string name="search_hot">Sedang ramai</string>
     <string name="search_empty">Tidak ada yang cocok</string>

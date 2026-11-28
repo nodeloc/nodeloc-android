@@ -285,6 +285,9 @@
     <string name="search_scope_nodes">節點</string>
     <string name="search_scope_users">使用者</string>
     <string name="search_scope_apps">應用</string>
+    <string name="search_scope_tags">標籤</string>
+    <string name="tag_topic_count">%1$s 個主題</string>
+    <string name="tag_empty">這個標籤下還沒有主題</string>
     <string name="search_recent">最近搜尋</string>
     <string name="search_hot">熱門搜尋</string>
     <string name="search_empty">沒有找到相關內容</string>

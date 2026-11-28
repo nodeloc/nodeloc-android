@@ -282,6 +282,26 @@ class DiscourseClient(
 
     suspend fun site(): SiteResponse {
         val all = nodeDirectory(force = true)
+    /**
+     * One tag's topics. `GET /api/v1/topics?tag=` composes with each sort;
+     * 热门 is offset paged and the other two cursor paged, as on the home feed.
+     */
+    suspend fun tagTopics(tag: String, sort: String, page: Int = 0): LatestResponse {
+        val list = when (sort) {
+            "hot" -> topicPage("tag-$tag-hot", "api/v1/topics", listOf("tag" to tag, "sort" to "hot"), page, offsetPaging = true)
+            "featured" -> topicPage("tag-$tag-featured", "api/v1/topics", listOf("tag" to tag, "featured" to "1"), page, offsetPaging = false)
+            else -> topicPage("tag-$tag-latest", "api/v1/topics", listOf("tag" to tag), page, offsetPaging = false)
+        }
+        return latestResponse(list)
+    }
+
+    /**
+     * Tags matching [term], busiest first. There is no lookup by name, so the
+     * tag page finds its own header in this list too.
+     */
+    suspend fun tags(term: String, limit: Int = 30): List<ApiTag> =
+        get<ApiTagList>("api/v1/tags", listOf("q" to term, "limit" to limit.coerceIn(1, 30).toString())).tags
+
         // The server lists what it has configured; a failed fetch shows no
         // buttons rather than ones that might lead nowhere.
         val providers = runCatchingCancellable { get<ApiAuthProviders>("api/v1/auth/providers").providers }

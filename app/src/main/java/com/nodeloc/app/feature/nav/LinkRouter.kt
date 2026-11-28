@@ -17,6 +17,7 @@ sealed interface LinkDestination {
     data class User(val username: String) : LinkDestination
     data class Node(val slug: String, val categoryId: Int?) : LinkDestination
     data class Chat(val channelId: Int, val messageId: Int?) : LinkDestination
+    data class Tag(val name: String) : LinkDestination
     data object GroupInbox : LinkDestination
     data class InAppBrowser(val url: String) : LinkDestination
     data class External(val url: String) : LinkDestination
@@ -118,6 +119,14 @@ object LinkRouter {
                 val slug = segments.drop(1).lastOrNull { it.toIntOrNull() == null }
                 if (slug != null) LinkDestination.Node(slug, id) else LinkDestination.InAppBrowser(absolute)
             }
+
+            // /tag/{name} on the 2.0 site; /tags/{name} is the Discourse-era form.
+            // Names are percent-encoded in the path (中文 tags are common).
+            "tag", "tags" -> segments.getOrNull(1)
+                ?.let { runCatching { java.net.URLDecoder.decode(it.replace("+", "%2B"), "UTF-8") }.getOrNull() }
+                ?.takeIf { it.isNotBlank() }
+                ?.let { LinkDestination.Tag(it) }
+                ?: LinkDestination.InAppBrowser(absolute)
 
             // /chat/g/{id} is a group conversation; /chat/c/-/{channelId}/{messageId}
             // the old channel form. A channel named by slug stays on the web.

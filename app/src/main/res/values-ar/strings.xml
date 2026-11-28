@@ -286,6 +286,9 @@
     <string name="search_scope_nodes">العُقد</string>
     <string name="search_scope_users">الأعضاء</string>
     <string name="search_scope_apps">التطبيقات</string>
+    <string name="search_scope_tags">الوسوم</string>
+    <string name="tag_topic_count">%1$s موضوع</string>
+    <string name="tag_empty">لا توجد مواضيع بهذا الوسم بعد</string>
     <string name="search_recent">عمليات بحث أخيرة</string>
     <string name="search_hot">الأكثر رواجًا</string>
     <string name="search_empty">لا نتائج مطابقة</string>

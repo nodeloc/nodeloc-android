@@ -301,6 +301,9 @@ private fun NodelocNavHost(
             val route = entry.toRoute<Route.CustomFeed>()
             com.nodeloc.app.feature.feed.CustomFeedScreen(route.id, route.name, navigator)
         }
+        composable<Route.TagTopics> { entry ->
+            com.nodeloc.app.feature.tag.TagScreen(entry.toRoute<Route.TagTopics>().name, navigator)
+        }
         composable<Route.CreateCustomFeed> { com.nodeloc.app.feature.feed.CreateCustomFeedScreen(navigator) }
         composable<Route.EditCustomFeed> { entry ->
             com.nodeloc.app.feature.feed.CreateCustomFeedScreen(navigator, editId = entry.toRoute<Route.EditCustomFeed>().id)

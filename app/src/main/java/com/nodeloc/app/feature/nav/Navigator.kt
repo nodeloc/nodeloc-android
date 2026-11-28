@@ -59,6 +59,8 @@ class Navigator(private val controller: NavHostController) {
 
     fun openCustomFeed(id: Long, name: String) = push(Route.CustomFeed(id, name))
 
+    fun openTag(name: String) = push(Route.TagTopics(name))
+
     fun openCreateCustomFeed() = push(Route.CreateCustomFeed)
 
     fun openEditCustomFeed(id: Long) = push(Route.EditCustomFeed(id))
@@ -196,6 +198,7 @@ class Navigator(private val controller: NavHostController) {
                     ?: Unit
             }
             is LinkDestination.Chat -> openChat(destination.channelId, destination.messageId)
+            is LinkDestination.Tag -> openTag(destination.name)
             LinkDestination.GroupInbox -> openInbox()
             is LinkDestination.InAppBrowser -> openBrowser(destination.url)
             is LinkDestination.External -> runCatching {

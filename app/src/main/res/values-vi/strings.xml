@@ -285,6 +285,9 @@
     <string name="search_scope_nodes">Node</string>
     <string name="search_scope_users">Thành viên</string>
     <string name="search_scope_apps">Ứng dụng</string>
+    <string name="search_scope_tags">Thẻ</string>
+    <string name="tag_topic_count">%1$s chủ đề</string>
+    <string name="tag_empty">Chưa có chủ đề nào với thẻ này</string>
     <string name="search_recent">Tìm gần đây</string>
     <string name="search_hot">Đang thịnh hành</string>
     <string name="search_empty">Không có kết quả nào</string>

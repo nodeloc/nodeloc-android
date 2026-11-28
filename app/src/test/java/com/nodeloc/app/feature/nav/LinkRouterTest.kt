@@ -38,6 +38,14 @@ class LinkRouterTest {
     }
 
     @Test
+    fun `tag links open the tag page, names decoded`() {
+        assertEquals(LinkDestination.Tag("AI"), LinkRouter.resolve("https://www.nodeloc.com/tag/AI"))
+        assertEquals(LinkDestination.Tag("求助"), LinkRouter.resolve("/tag/%E6%B1%82%E5%8A%A9"))
+        assertEquals(LinkDestination.Tag("C++"), LinkRouter.resolve("/tags/C++"))
+        assertEquals(LinkDestination.InAppBrowser("https://www.nodeloc.com/tag"), LinkRouter.resolve("/tag"))
+    }
+
+    @Test
     fun `category links resolve to a node with its id`() {
         assertEquals(
             LinkDestination.Node("ai", 42),

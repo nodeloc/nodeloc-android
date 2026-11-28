@@ -370,6 +370,16 @@ private fun ResultsPane(
                 }
             }
 
+            SearchScope.Tags -> items(state.tags, key = { "tag-${it.name}" }) { tag ->
+                ListRow(onClick = { navigator.openTag(tag.name) }) {
+                    com.nodeloc.app.feature.tag.TagMark(size = 40.dp)
+                    TwoLines(
+                        tag.label?.takeIf { it.isNotBlank() } ?: tag.name,
+                        com.nodeloc.app.feature.tag.tagDetail(tag),
+                    )
+                }
+            }
+
             SearchScope.Apps -> items(state.apps, key = { "app-${it.id}" }) { appItem ->
                 ListRow(onClick = { navigator.openApp(appItem.slug) }) {
                     RemoteAvatar(appItem.logoUrl, appItem.name.take(1), size = 40.dp, cornerRadius = 8.dp)
