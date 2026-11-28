@@ -75,6 +75,33 @@ data class TopicPoster(
 @Serializable
 data class TopicTag(val id: Int? = null, val name: String? = null, val slug: String? = null)
 
+/**
+ * A list row's special post (抽奖 / 投票 / 红包 / 交易), flattened from the
+ * native `special`. Serializable because topic lists go into the offline
+ * snapshot.
+ */
+@Serializable
+data class TopicSpecial(
+    val kind: String,
+    val ended: Boolean = false,
+    val prize: String? = null,
+    val participants: Int? = null,
+    val drawAt: String? = null,
+    val voters: Int? = null,
+    val multiple: Boolean = false,
+    val leadingOption: String? = null,
+    val leadingPercent: Int? = null,
+    val closesAt: String? = null,
+    val total: Int? = null,
+    val count: Int? = null,
+    val claimed: Int? = null,
+    val needsReply: Boolean = false,
+    val selling: Boolean = true,
+    val priceCents: Long? = null,
+    val sold: Boolean = false,
+    val wanted: Int? = null,
+)
+
 /** One card picture from `card_media`: the display copy, the original, and the original's size. */
 @Serializable
 data class TopicCardImage(
@@ -145,6 +172,8 @@ data class TopicListItem(
     val topicVideoUrl: String? = null,
     /** The 2.0 list's `card_media` pictures, with their sizes; wins over [topicImages] when present. */
     val cardImages: List<TopicCardImage>? = null,
+    /** 抽奖 / 投票 / 红包 / 交易 summary for the row's status strip. */
+    val special: TopicSpecial? = null,
 
     /**
      * discourse-vote, carried on the row so a feed needs no extra request.

@@ -90,6 +90,7 @@ object Legacy {
             imageUrl = topic.imageUrl ?: images.firstOrNull(),
             topicImages = images.takeIf { it.size > 1 },
             cardImages = cardImages.takeIf { it.isNotEmpty() },
+            special = topic.special?.let(::special),
             topicVideoUrl = playable,
             posters = topic.author?.let { listOf(TopicPoster(userId = topic.authorId ?: syntheticUserId(it))) },
             tags = topic.tags.map { TopicTag(name = it, slug = it) },
@@ -99,6 +100,33 @@ object Legacy {
             opCanVoteDown = topic.firstPostId != null,
         )
     }
+
+    /** An unknown kind (a newer server's) is dropped rather than drawn as an empty strip. */
+    fun special(s: ApiTopicSpecial): com.nodeloc.app.core.model.TopicSpecial? {
+        if (s.kind !in SPECIAL_KINDS) return null
+        return com.nodeloc.app.core.model.TopicSpecial(
+            kind = s.kind,
+            ended = s.ended || s.status == "sold" || s.status == "closed",
+            prize = s.prize?.takeIf { it.isNotBlank() },
+            participants = s.participants,
+            drawAt = s.drawAt,
+            voters = s.voters,
+            multiple = s.multiple,
+            leadingOption = s.leading?.option?.takeIf { it.isNotBlank() },
+            leadingPercent = s.leading?.percent,
+            closesAt = s.closesAt,
+            total = s.total,
+            count = s.count,
+            claimed = s.claimed,
+            needsReply = s.condition == "reply",
+            selling = s.tradeKind != "buy",
+            priceCents = s.priceCents,
+            sold = s.status == "sold",
+            wanted = s.wanted,
+        )
+    }
+
+    private val SPECIAL_KINDS = setOf("lottery", "poll", "red_envelope", "trade")
 
     fun topicUsers(topics: List<ApiTopicSummary>): List<DiscourseUser> =
         topics.mapNotNull { t -> t.author?.let { user(it, t.authorAvatar, id = t.authorId) } }.distinctBy { it.id }

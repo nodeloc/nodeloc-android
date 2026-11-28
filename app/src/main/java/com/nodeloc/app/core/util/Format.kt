@@ -254,6 +254,7 @@ object FeedMapper {
             voteDirection = VoteDirection.from(topic.opVoteDirection),
             opPostId = topic.opPostId,
             canVoteDown = topic.opCanVoteDown,
+            special = topic.special,
         )
     }
 }

@@ -79,6 +79,20 @@ data class NocturneColors(
     val goldBg: Color,
     val violet: Color,
     val violetBg: Color,
+    /**
+     * The special-post status strips in topic lists (design V324): ink and
+     * ground per kind — 抽奖 orange, 投票 blue, 红包 red, 交易 green. Their own
+     * tokens because the design's values sit just off danger/info/accent, and
+     * 红包 needs a red the palette otherwise avoids (see `danger` above).
+     */
+    val lotteryInk: Color,
+    val lotteryBg: Color,
+    val pollInk: Color,
+    val pollBg: Color,
+    val envelopeInk: Color,
+    val envelopeBg: Color,
+    val tradeInk: Color,
+    val tradeBg: Color,
 ) {
     /** Secondary body text is always the main text colour at a fixed opacity. */
     fun muted(pct: Float): Color = text.copy(alpha = pct)
@@ -120,6 +134,8 @@ val LightNocturne = NocturneColors(
     dangerBg = hex(0xFFE4D1), warning = hex(0x8A5200), warningBg = hex(0xFFEFD6),
     info = hex(0x1F5FBF), infoBg = hex(0xE4EEFF),
     gold = hex(0xA87A00), goldBg = hex(0xFFF1C2), violet = hex(0x5F3DC4), violetBg = hex(0xECE5FF),
+    lotteryInk = hex(0x8A3A00), lotteryBg = hex(0xFDEBDD), pollInk = hex(0x1F4E9A), pollBg = hex(0xE4EEFF),
+    envelopeInk = hex(0xA1271B), envelopeBg = hex(0xFDE7E4), tradeInk = hex(0x00573B), tradeBg = hex(0xE3F4EC),
 )
 
 // The design has no dark page; these keep the existing dark ground and move
@@ -146,6 +162,10 @@ val DarkNocturne = NocturneColors(
     dangerBg = hex(0x3D1E10), warning = hex(0xFFC56B), warningBg = hex(0x3A2A0E),
     info = hex(0x8AB4FF), infoBg = hex(0x152640),
     gold = hex(0xF2C94C), goldBg = hex(0x3A3110), violet = hex(0xB9A5FF), violetBg = hex(0x2A2147),
+    // No dark board for the strips: deep washes of each hue under pale ink,
+    // the way the other grounds above go dark.
+    lotteryInk = hex(0xFFB07A), lotteryBg = hex(0x3A2210), pollInk = hex(0x8AB4FF), pollBg = hex(0x152640),
+    envelopeInk = hex(0xFF8A80), envelopeBg = hex(0x3F1714), tradeInk = hex(0x7BEBC5), tradeBg = hex(0x133A2E),
 )
 
 /** Spacing scale, verbatim from iOS (odd values are intentional). */

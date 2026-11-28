@@ -95,7 +95,42 @@ data class ApiTopicSummary(
     val firstPostId: Int? = null,
     val viewerVote: Int? = null,
     val adult: Boolean = false,
+    /** The topic's lottery, poll, red envelope or trade, summed up for the list's status strip. */
+    val special: ApiTopicSpecial? = null,
 )
+
+/**
+ * A topic list row's `special` (contract agreed 2026-11-29 for design V324):
+ * absent on an ordinary topic. Only the fields of its [kind] are present.
+ */
+@Serializable
+data class ApiTopicSpecial(
+    /** `lottery`, `poll`, `red_envelope` or `trade`. */
+    val kind: String = "",
+    /** Drawn, closed, emptied or expired, sold: the strip greys out. */
+    val ended: Boolean = false,
+    val prize: String? = null,
+    val participants: Int? = null,
+    val drawAt: String? = null,
+    val voters: Int? = null,
+    val multiple: Boolean = false,
+    val leading: ApiPollLeading? = null,
+    val closesAt: String? = null,
+    val total: Int? = null,
+    val count: Int? = null,
+    val claimed: Int? = null,
+    /** `reply` when claiming needs a reply first; null when anyone may. */
+    val condition: String? = null,
+    /** `sell` or `buy`. */
+    val tradeKind: String? = null,
+    val priceCents: Long? = null,
+    /** `on_sale`, `sold` or `closed`. */
+    val status: String? = null,
+    val wanted: Int? = null,
+)
+
+@Serializable
+data class ApiPollLeading(val option: String = "", val percent: Int = 0)
 
 @Serializable
 data class ApiCardMedia(

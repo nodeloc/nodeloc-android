@@ -75,6 +75,8 @@ data class Post(
     val voteDirection: VoteDirection = VoteDirection.None,
     val opPostId: Int? = null,
     val canVoteDown: Boolean = false,
+    /** 抽奖 / 投票 / 红包 / 交易: the status strip (or, compact, the chip) under the title. */
+    val special: TopicSpecial? = null,
 ) {
     /** `u/name`, for lists where every row is already in the same node. */
     val authorHandle: String? get() = authorUsername?.takeIf { it.isNotBlank() }?.let { "u/$it" }

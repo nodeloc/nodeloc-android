@@ -187,12 +187,16 @@ private fun CompactRow(
                 // land on the number.
                 more?.let { PostRowMenu(it) }
                 if (post.isUnread) UnreadDot()
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    DiscourseFormat.count(post.comments),
-                    style = Type.body(12),
-                    color = Nocturne.textTertiary,
-                )
+                // A special post's meta line already carries its chip; the
+                // design drops the reply count from these rows to make room.
+                if (post.special == null) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        DiscourseFormat.count(post.comments),
+                        style = Type.body(12),
+                        color = Nocturne.textTertiary,
+                    )
+                }
             }
         }
         HairLine()
@@ -234,6 +238,7 @@ private fun ExpandedRow(
                     )
                 }
             }
+            post.special?.let { SpecialStrip(it, onOpen, Modifier.padding(top = 2.dp)) }
             ActionRow(post, onShare, onVote, more)
         }
         HairLine()
@@ -263,6 +268,11 @@ private fun CardRow(
             if (post.excerpt.isNotEmpty()) {
                 Spacer(Modifier.height(4.dp))
                 RowExcerpt(post)
+            }
+            // Between the title and the picture, as the card board has it.
+            post.special?.let {
+                Spacer(Modifier.height(10.dp))
+                SpecialStrip(it, onOpen)
             }
             if (post.media.isNotEmpty() || post.videoUrl != null) {
                 Spacer(Modifier.height(8.dp))
@@ -472,6 +482,8 @@ private fun MetaLine(post: Post, label: String) {
             modifier = Modifier.weight(1f, fill = false),
         )
         Text("· ${post.time}", style = Type.body(12), color = Nocturne.textSecondary, maxLines = 1)
+        // No room for the strip here; its gist rides in the meta line.
+        post.special?.let { SpecialChip(it) }
     }
 }
 

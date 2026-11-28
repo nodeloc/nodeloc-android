@@ -262,4 +262,27 @@ class LegacyMappingTest {
         assertEquals(1600, poster.width)
         assertEquals(900, poster.height)
     }
+    @Test
+    fun `a list row's special post is carried through, an unknown kind is dropped`() {
+        val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true; namingStrategy = kotlinx.serialization.json.JsonNamingStrategy.SnakeCase }
+        fun row(special: String) = json.decodeFromString(ApiTopicSummary.serializer(), """{"id":1,"title":"t","special":$special}""")
+
+        val poll = Legacy.topicListItem(row("""{"kind":"poll","voters":1204,"multiple":false,"leading":{"option":"本地优先","percent":46}}"""), null).special
+        assertNotNull(poll)
+        assertEquals("poll", poll!!.kind)
+        assertEquals("本地优先", poll.leadingOption)
+        assertEquals(46, poll.leadingPercent)
+        assertFalse(poll.ended)
+
+        val sold = Legacy.topicListItem(row("""{"kind":"trade","trade_kind":"sell","price_cents":128000,"status":"sold"}"""), null).special!!
+        assertTrue(sold.sold)
+        assertTrue(sold.ended)
+        assertTrue(sold.selling)
+
+        val envelope = Legacy.topicListItem(row("""{"kind":"red_envelope","total":500,"count":50,"claimed":32,"condition":"reply"}"""), null).special!!
+        assertTrue(envelope.needsReply)
+
+        assertNull(Legacy.topicListItem(row("""{"kind":"auction"}"""), null).special)
+        assertNull(Legacy.topicListItem(json.decodeFromString(ApiTopicSummary.serializer(), """{"id":2,"title":"t"}"""), null).special)
+    }
 }
