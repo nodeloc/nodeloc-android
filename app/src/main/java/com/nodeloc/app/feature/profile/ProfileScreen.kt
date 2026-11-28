@@ -51,7 +51,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.composables.icons.lucide.ArrowLeft
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.composables.icons.lucide.Award
 import com.composables.icons.lucide.Ban
@@ -114,7 +116,6 @@ import com.nodeloc.app.core.network.DiscourseConfig
 import com.nodeloc.app.core.network.isOfflineError
 import com.nodeloc.app.core.util.DiscourseFormat
 import com.nodeloc.app.feature.feed.RowsSkeleton
-import com.nodeloc.app.feature.moderation.ModTopBar
 import com.nodeloc.app.feature.nav.AppViewModel
 import com.nodeloc.app.feature.nav.Navigator
 import java.time.ZoneId
@@ -189,6 +190,8 @@ fun ProfileScreen(
 
         FloatingHeaderBar(
             scrolled = listState.isScrolledPastTop(threshold = 0),
+            // The cover runs up under the bar; see ProfileHeader's topInset.
+            overMedia = isSignedIn && state.profile != null,
             leading = { com.nodeloc.app.feature.nav.DrawerMenuButton(onClick = onOpenDrawer) },
             centerVisible = listState.isScrolledPastTop(threshold = 120),
             center = {
@@ -286,13 +289,34 @@ fun PublicProfileScreen(username: String, app: AppViewModel, navigator: Navigato
 
     LaunchedEffect(username) { viewModel.bind(username) }
 
-    // The design's plain Material bar over a short cover band, not the own
-    // page's floating bar: here the person is the content.
-    Column(Modifier.fillMaxSize().background(Nocturne.bg)) {
-        ModTopBar(
-            title = if (listState.isScrolledPastTop(threshold = 120)) username else "",
-            onBack = navigator::back,
-            actions = {
+    // The own page's floating bar, over a cover that runs to the top of the
+    // screen; the name joins the bar once the header has scrolled away.
+    Box(Modifier.fillMaxSize().background(Nocturne.bg)) {
+        ProfileBody(
+            state = state,
+            listState = listState,
+            contentPadding = PaddingValues(top = floatingHeaderInset),
+            isOwn = false,
+            isSignedIn = isSignedIn,
+            navigator = navigator,
+            viewModel = viewModel,
+        )
+        FloatingHeaderBar(
+            scrolled = listState.isScrolledPastTop(threshold = 0),
+            overMedia = state.profile != null,
+            leading = { HeaderIconButton(Lucide.ArrowLeft, stringResource(R.string.common_back), onClick = navigator::back) },
+            centerVisible = listState.isScrolledPastTop(threshold = 120),
+            center = {
+                HeaderGroup {
+                    Text(
+                        username,
+                        style = Type.body(14, FontWeight.SemiBold),
+                        color = Nocturne.headerText,
+                        modifier = Modifier.padding(horizontal = 10.dp),
+                    )
+                }
+            },
+            trailing = {
                 // What the website offers on someone's page beyond the 私信
                 // button: how loudly they reach you, reporting, blocking.
                 Box {
@@ -375,18 +399,6 @@ fun PublicProfileScreen(username: String, app: AppViewModel, navigator: Navigato
                 }
             },
         )
-
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            ProfileBody(
-                state = state,
-                listState = listState,
-                contentPadding = PaddingValues(),
-                isOwn = false,
-                isSignedIn = isSignedIn,
-                navigator = navigator,
-                viewModel = viewModel,
-            )
-        }
     }
 }
 
@@ -436,10 +448,9 @@ private fun ProfileBody(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            top = contentPadding.calculateTopPadding(),
-            bottom = contentPadding.calculateBottomPadding() + 24.dp,
-        ),
+        // No top padding: the header takes the bar's height itself, so its
+        // cover can run up under the bar to the top of the screen.
+        contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 24.dp),
         overscrollEffect = rememberTapSafeOverscroll(),
     ) {
         item(key = "header") {
@@ -448,6 +459,7 @@ private fun ProfileBody(
                 profile = profile,
                 isOwn = isOwn,
                 navigator = navigator,
+                topInset = contentPadding.calculateTopPadding(),
                 onToggleFollow = {
                     if (isSignedIn) viewModel.toggleFollow() else com.nodeloc.app.feature.nav.LoginGate.show(com.nodeloc.app.feature.nav.LoginPromptContext.Follow)
                 },
@@ -656,15 +668,21 @@ private fun ProfileHeader(
     onToggleFollow: () -> Unit,
     onCheckin: () -> Unit,
     onMessage: () -> Unit,
+    /**
+     * The floating bar's height (status bar included). The cover runs up
+     * under it to the top of the screen; everything else keeps its place
+     * below the bar.
+     */
+    topInset: Dp = 0.dp,
 ) {
     val tier = state.tiers.level(profile.trustLevel)
     val privileges by ServiceLocator.get.moderation.privileges.collectAsState()
     Column(Modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().height(114.dp)) {
-            Banner(profile, Modifier.fillMaxWidth().height(64.dp))
+        Box(Modifier.fillMaxWidth().height(114.dp + topInset)) {
+            Banner(profile, Modifier.fillMaxWidth().height(64.dp + topInset))
             Box(
                 Modifier
-                    .padding(start = 16.dp, top = 32.dp)
+                    .padding(start = 16.dp, top = 32.dp + topInset)
                     .size(72.dp)
                     .clip(CircleShape)
                     .background(Nocturne.bg)
