@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -75,6 +76,7 @@ import com.nodeloc.app.core.design.BadgeTitleText
 import com.nodeloc.app.core.design.BlockUserDialog
 import com.nodeloc.app.core.design.EmptyStateView
 import com.nodeloc.app.core.design.FlairBadge
+import com.nodeloc.app.core.design.FloatingHeader
 import com.nodeloc.app.core.design.FloatingHeaderBar
 import com.nodeloc.app.core.design.GuestAvatar
 import com.nodeloc.app.core.design.GuestLoginButton
@@ -471,7 +473,7 @@ private fun ProfileBody(
                 Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 10.dp),
             ) {
                 tabs.forEachIndexed { index, tab ->
-                    androidx.compose.material3.SegmentedButton(
+                    SegmentedButton(
                         selected = tab == state.tab,
                         onClick = { viewModel.selectTab(tab) },
                         shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(index, tabs.size),
