@@ -61,6 +61,12 @@ class Navigator(private val controller: NavHostController) {
 
     fun openTag(name: String) = push(Route.TagTopics(name))
 
+    fun openHistory() = push(Route.History)
+
+    fun openTrades() = push(Route.Trades)
+
+    fun openOnboardingGuide() = push(Route.OnboardingGuide)
+
     fun openCreateCustomFeed() = push(Route.CreateCustomFeed)
 
     fun openEditCustomFeed(id: Long) = push(Route.EditCustomFeed(id))

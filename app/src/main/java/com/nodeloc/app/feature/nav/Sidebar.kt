@@ -33,7 +33,6 @@ import com.composables.icons.lucide.ChevronUp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.SpanStyle
@@ -43,7 +42,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.Bookmark
+import com.composables.icons.lucide.FileText
+import com.composables.icons.lucide.History
+import com.composables.icons.lucide.SlidersHorizontal
+import com.composables.icons.lucide.Sparkles
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.LayoutGrid
 import com.composables.icons.lucide.Layers
@@ -55,7 +59,6 @@ import com.nodeloc.app.core.design.PillTone
 import com.nodeloc.app.core.design.StatusPill
 import com.nodeloc.app.core.model.CurrentUser
 import com.nodeloc.app.core.store.ModPrivileges
-import com.nodeloc.app.core.store.ModeratedNode
 import com.nodeloc.app.core.design.Avatar
 import com.nodeloc.app.core.design.Nocturne
 import com.nodeloc.app.core.design.RemoteAvatar
@@ -84,8 +87,11 @@ fun SidebarDrawer(
     onOpenApp: (String) -> Unit,
     onOpenProfile: () -> Unit,
     onOpenModDashboard: (String?) -> Unit,
-    onOpenNodeAdmin: (String) -> Unit,
     onOpenBookmarks: () -> Unit,
+    onOpenHistory: () -> Unit,
+    onOpenTrades: () -> Unit,
+    onOpenGuide: () -> Unit,
+    onOpenGuidelines: () -> Unit,
     onOpenFeed: (Long, String) -> Unit,
     onCreateFeed: () -> Unit,
     /** Whether the drawer is open: the parts that change between openings are asked for again then. */
@@ -96,19 +102,14 @@ fun SidebarDrawer(
     val services = ServiceLocator.get
     val user by services.session.currentUser.collectAsState()
     val privileges by services.moderation.privileges.collectAsState()
-    val nodePending by services.moderation.nodePending.collectAsState()
 
     LaunchedEffect(Unit) { catalog.loadSidebar() }
     LaunchedEffect(visible, user?.id) { if (visible) catalog.refreshPersonal() }
     // A node moderator has no pushed count; the drawer is where they look, so
     // opening it is when the per-node numbers are worth a fetch.
     LaunchedEffect(privileges.nodes) { services.moderation.refreshNodeCounts() }
-    var showAllManaged by remember { mutableStateOf(false) }
     var showAllJoined by remember { mutableStateOf(false) }
-    // `/me/nodes` carries no logos; the directory the drawer already holds does.
-    val logos = remember(state.nodes, state.recent, state.joined) {
-        (state.joined + state.nodes + state.recent).filter { it.logoUrl != null }.associate { it.slug to it.logoUrl }
-    }
+    val pendingTotal by services.moderation.menuBadge.collectAsState()
 
     ModalDrawerSheet(
         drawerContainerColor = Nocturne.bg,
@@ -134,32 +135,18 @@ fun SidebarDrawer(
                         ) { onOpenDrafts() }
                         // Saves left the profile's tabs for a page of their own, with folders.
                         SidebarAction(Lucide.Bookmark, stringResource(R.string.sidebar_bookmarks)) { onOpenBookmarks() }
-                    }
-                }
-
-                if (privileges.isModerator) {
-                    item {
-                        SidebarSectionHeader(
-                            stringResource(R.string.mod_entry_managed_nodes),
-                            action = stringResource(R.string.mod_entry_dashboard),
-                            onAction = { onOpenModDashboard(null) },
-                        )
-                    }
-                    // An account that runs dozens of nodes would push the rest of the
-                    // drawer out of reach; the busiest few show, the rest on request.
-                    val ordered = privileges.nodes.sortedByDescending { nodePending[it.slug] ?: 0 }
-                    val shown = if (showAllManaged) ordered else ordered.take(MANAGED_PREVIEW)
-                    items(shown, key = { "mod-${it.slug}" }) { node ->
-                        SidebarManagedNodeRow(node, logos[node.slug], nodePending[node.slug] ?: 0) { onOpenNodeAdmin(node.slug) }
-                    }
-                    if (ordered.size > MANAGED_PREVIEW) {
-                        item(key = "mod-more") {
+                        // One way into moderation rather than a row per managed
+                        // node: an account running dozens of them buried the
+                        // drawer. The dashboard lists the nodes and their queues.
+                        if (privileges.isModerator) {
                             SidebarAction(
-                                if (showAllManaged) Lucide.ChevronUp else Lucide.ChevronDown,
-                                if (showAllManaged) stringResource(R.string.mod_entry_show_less)
-                                else stringResource(R.string.mod_entry_show_all, ordered.size),
-                            ) { showAllManaged = !showAllManaged }
+                                Lucide.SlidersHorizontal,
+                                stringResource(R.string.mod_entry_dashboard),
+                                detail = pendingTotal.takeIf { it > 0 }?.let { "  $it" },
+                            ) { onOpenModDashboard(null) }
                         }
+                        SidebarAction(Lucide.History, stringResource(R.string.sidebar_history)) { onOpenHistory() }
+                        SidebarAction(Lucide.ArrowLeftRight, stringResource(R.string.sidebar_trades)) { onOpenTrades() }
                     }
                 }
 
@@ -244,6 +231,16 @@ fun SidebarDrawer(
                     }
                 }
 
+                // 关于, last, as on iOS: the guide is a signed-in reader's
+                // checklist; the guidelines are the site's page, for anyone.
+                item(key = "about") {
+                    SidebarSectionHeader(stringResource(R.string.sidebar_about))
+                    if (user != null) {
+                        SidebarAction(Lucide.Sparkles, stringResource(R.string.sidebar_guide)) { onOpenGuide() }
+                    }
+                    SidebarAction(Lucide.FileText, stringResource(R.string.sidebar_guidelines)) { onOpenGuidelines() }
+                }
+
                 // No 设置 row at the bottom: it is one tap away on 我的, and
                 // the drawer is shorter for it.
                 item { Spacer(Modifier.height(Space.s8)) }
@@ -309,45 +306,6 @@ private fun SidebarSectionHeader(title: String, action: String? = null, onAction
     }
 }
 
-/** The design's managed-node row: a 52-high pill row with the node's pending count in a warning badge. */
-@Composable
-private fun SidebarManagedNodeRow(node: ModeratedNode, logoUrl: String?, pending: Int, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .height(52.dp)
-            .clip(CircleShape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (logoUrl != null) RemoteAvatar(logoUrl, node.name.take(1), size = 28.dp)
-        else Avatar(node.name.take(1), variant = node.slug.hashCode() and 1, size = 28.dp)
-        Text(
-            "n/${node.slug}",
-            style = Type.body(16, FontWeight.Medium),
-            color = Nocturne.text,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        if (pending > 0) {
-            Box(
-                Modifier
-                    .height(22.dp)
-                    .clip(CircleShape)
-                    .background(Nocturne.warningBg)
-                    .padding(horizontal = 7.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(if (pending >= 50) "50+" else pending.toString(), style = Type.body(12, FontWeight.Bold), color = Nocturne.warning)
-            }
-        }
-    }
-}
-
 @Composable
 private fun SidebarAction(icon: ImageVector, label: String, detail: String? = null, onClick: () -> Unit) {
     Row(
@@ -385,18 +343,16 @@ private fun SidebarNodeRow(node: NodeSummary, onClick: () -> Unit) {
         } else {
             Avatar(node.letter, variant = node.id % 2, size = 26.dp)
         }
-        Column(Modifier.weight(1f)) {
-            Text(
-                node.name,
-                style = Type.body(14, FontWeight.Medium),
-                color = Nocturne.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            node.memberCount?.let {
-                Text(pluralStringResource(R.plurals.common_members, it, DiscourseFormat.count(it)), style = Type.body(11), color = Nocturne.muted(0.4f))
-            }
-        }
+        // Logo + n/slug, the way the web sidebar and the managed rows above
+        // write a node: the handle is what people type and link.
+        Text(
+            node.handle,
+            style = Type.body(14, FontWeight.Medium),
+            color = Nocturne.text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
@@ -427,7 +383,6 @@ private fun SidebarAppRow(app: SidebarDiscourseApp, onClick: () -> Unit) {
 }
 
 /** How many managed nodes the drawer lists before "show all". */
-private const val MANAGED_PREVIEW = 5
 
 /** 常去节点 before "展开全部". */
 private const val JOINED_PREVIEW = 8

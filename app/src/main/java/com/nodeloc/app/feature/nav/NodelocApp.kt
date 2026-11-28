@@ -126,8 +126,14 @@ fun NodelocApp(startDestination: Any = Route.Home) {
                 onOpenApp = { navigator.openApp(it); scope.launch { drawerState.close() } },
                 onOpenProfile = { navigator.openMe(); scope.launch { drawerState.close() } },
                 onOpenModDashboard = { navigator.openModDashboard(it); scope.launch { drawerState.close() } },
-                onOpenNodeAdmin = { navigator.openNodeAdmin(it); scope.launch { drawerState.close() } },
                 onOpenBookmarks = { navigator.openBookmarks(); scope.launch { drawerState.close() } },
+                onOpenHistory = { navigator.openHistory(); scope.launch { drawerState.close() } },
+                onOpenTrades = { navigator.openTrades(); scope.launch { drawerState.close() } },
+                onOpenGuide = { navigator.openOnboardingGuide(); scope.launch { drawerState.close() } },
+                onOpenGuidelines = {
+                    navigator.openUrl(context, "${com.nodeloc.app.core.network.DiscourseConfig.BASE_URL}/guidelines")
+                    scope.launch { drawerState.close() }
+                },
                 onOpenFeed = { id, name -> navigator.openCustomFeed(id, name); scope.launch { drawerState.close() } },
                 onCreateFeed = { navigator.openCreateCustomFeed(); scope.launch { drawerState.close() } },
                 visible = drawerState.targetValue == DrawerValue.Open,
@@ -301,6 +307,9 @@ private fun NodelocNavHost(
             val route = entry.toRoute<Route.CustomFeed>()
             com.nodeloc.app.feature.feed.CustomFeedScreen(route.id, route.name, navigator)
         }
+        composable<Route.History> { com.nodeloc.app.feature.profile.HistoryScreen(navigator) }
+        composable<Route.Trades> { com.nodeloc.app.feature.profile.TradesScreen(navigator) }
+        composable<Route.OnboardingGuide> { com.nodeloc.app.feature.profile.OnboardingGuideScreen(navigator) }
         composable<Route.TagTopics> { entry ->
             com.nodeloc.app.feature.tag.TagScreen(entry.toRoute<Route.TagTopics>().name, navigator)
         }
