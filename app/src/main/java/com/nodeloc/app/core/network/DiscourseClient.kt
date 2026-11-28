@@ -208,6 +208,14 @@ class DiscourseClient(
         fetched
     }
 
+    /** The signed-in reader's 常去的节点, as directory entries (ids and logos), most visited first. */
+    suspend fun frequentNodes(): List<ApiNode> {
+        val slugs = get<ApiMyNodes>("api/v1/me/nodes").frequent.map { it.slug }
+        if (slugs.isEmpty()) return emptyList()
+        val bySlug = nodeDirectory().associateBy { it.slug }
+        return slugs.mapNotNull(bySlug::get)
+    }
+
     private suspend fun nodeId(slug: String?): Int? {
         if (slug.isNullOrEmpty()) return null
         return (nodes.takeIf { it.isNotEmpty() } ?: runCatchingCancellable { nodeDirectory() }.getOrDefault(emptyList()))
@@ -274,14 +282,6 @@ class DiscourseClient(
 
     suspend fun latest(page: Int = 0): LatestResponse = topics("latest", page)
 
-    /** A custom feed's topics, newest activity first, cursor paged like 最新. */
-    suspend fun customFeedTopics(feedId: Long, page: Int = 0): LatestResponse =
-        latestResponse(topicPage("feed-$feedId", "api/v1/custom-feeds/$feedId/topics", emptyList(), page, offsetPaging = false))
-
-    suspend fun top(@Suppress("UNUSED_PARAMETER") period: String? = null): LatestResponse = topics("hot", 0)
-
-    suspend fun site(): SiteResponse {
-        val all = nodeDirectory(force = true)
     /**
      * One tag's topics. `GET /api/v1/topics?tag=` composes with each sort;
      * 热门 is offset paged and the other two cursor paged, as on the home feed.
@@ -302,6 +302,14 @@ class DiscourseClient(
     suspend fun tags(term: String, limit: Int = 30): List<ApiTag> =
         get<ApiTagList>("api/v1/tags", listOf("q" to term, "limit" to limit.coerceIn(1, 30).toString())).tags
 
+    /** A custom feed's topics, newest activity first, cursor paged like 最新. */
+    suspend fun customFeedTopics(feedId: Long, page: Int = 0): LatestResponse =
+        latestResponse(topicPage("feed-$feedId", "api/v1/custom-feeds/$feedId/topics", emptyList(), page, offsetPaging = false))
+
+    suspend fun top(@Suppress("UNUSED_PARAMETER") period: String? = null): LatestResponse = topics("hot", 0)
+
+    suspend fun site(): SiteResponse {
+        val all = nodeDirectory(force = true)
         // The server lists what it has configured; a failed fetch shows no
         // buttons rather than ones that might lead nowhere.
         val providers = runCatchingCancellable { get<ApiAuthProviders>("api/v1/auth/providers").providers }

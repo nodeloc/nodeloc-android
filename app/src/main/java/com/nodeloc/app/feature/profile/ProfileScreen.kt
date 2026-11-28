@@ -823,16 +823,35 @@ private fun ProfileHeader(
                     overflow = (unlocked ?: 0) - state.achievementBadges.size,
                 ) { index -> AchievementDisc(state.achievementBadges[index], 40.dp) }
 
-                val nodes = if (isOwn) state.joinedNodes.orEmpty() else frequentNodes(state, profile)
+                // Yours: the server's 常去的节点. Until it has visit history to
+                // go on (a new account, history just cleared) that list is
+                // empty, and the joined nodes stand in rather than an empty card.
+                val nodes = when {
+                    !isOwn -> frequentNodes(state, profile)
+                    state.frequentNodes.isNotEmpty() -> state.frequentNodes
+                    else -> state.joinedNodes.orEmpty()
+                }
                 val shownNodes = minOf(nodes.size, STACK_NODES)
+                var nodeSheet by remember { mutableStateOf(false) }
                 StackCard(
                     title = stringResource(R.string.me4_frequent_nodes),
-                    count = if (isOwn && state.joinedNodes == null) null else stringResource(R.string.me4_nodes_count, nodes.size),
+                    count = if (isOwn && state.joinedNodes == null && state.frequentNodes.isEmpty()) null else stringResource(R.string.me4_nodes_count, nodes.size),
                     modifier = Modifier.weight(1f),
-                    onClick = if (isOwn) ({ navigator.openNodes() }) else null,
+                    onClick = if (nodes.isNotEmpty()) ({ nodeSheet = true }) else null,
                     shown = shownNodes,
                     overflow = nodes.size - shownNodes,
                 ) { index -> com.nodeloc.app.feature.node.NodeMark(nodes[index], 40.dp) }
+                if (nodeSheet) {
+                    NodeListSheet(
+                        title = stringResource(R.string.me4_frequent_nodes),
+                        nodes = nodes,
+                        onDismiss = { nodeSheet = false },
+                        onOpen = { node ->
+                            nodeSheet = false
+                            navigator.openNode(node.id, node.slug)
+                        },
+                    )
+                }
             }
         }
     }

@@ -110,6 +110,8 @@ data class ProfileState(
     val tiers: List<ApiTierInfo> = emptyList(),
     /** Own page only: the nodes the account has joined, for the 常去节点 card. */
     val joinedNodes: List<com.nodeloc.app.core.model.NodeSummary>? = null,
+    /** Own page only: the server's 常去的节点 (`me/nodes` `frequent`); empty before any visit history. */
+    val frequentNodes: List<com.nodeloc.app.core.model.NodeSummary> = emptyList(),
     /** Someone else's page: every node by slug, to draw the ones their activity names. */
     val nodeDirectory: Map<String, com.nodeloc.app.core.model.NodeSummary> = emptyMap(),
     /**
@@ -231,6 +233,17 @@ class ProfileViewModel : ViewModel() {
             val nodesJob = async {
                 if (own) runCatchingCancellable { client.sidebarNodes().communities.orEmpty().map(com.nodeloc.app.feature.node.NodeSummaryFactory::summary) }.getOrNull() else null
             }
+            val frequentJob = async {
+                if (own) {
+                    runCatchingCancellable {
+                        client.frequentNodes().map {
+                            com.nodeloc.app.feature.node.NodeSummaryFactory.summary(com.nodeloc.app.core.network.Legacy.category(it))
+                        }
+                    }.getOrDefault(emptyList())
+                } else {
+                    emptyList()
+                }
+            }
             // Someone else's 常去节点 are worked out from their activity, which
             // names nodes by slug alone; the directory (cached) gives them faces.
             val directoryJob = async {
@@ -272,6 +285,7 @@ class ProfileViewModel : ViewModel() {
                     ?: showcase?.showcase.orEmpty(),
                 tiers = tiersJob.await(),
                 joinedNodes = nodesJob.await(),
+                frequentNodes = frequentJob.await(),
                 nodeDirectory = directoryJob.await(),
                 boardRow = boardJob.await()?.firstOrNull { it.username.equals(username, ignoreCase = true) },
                 publicEnergy = energyJob.await(),

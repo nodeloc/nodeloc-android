@@ -314,6 +314,11 @@ data class ApiMyNode(
 data class ApiMyNodes(
     val joined: List<ApiMyNode> = emptyList(),
     val favorites: List<ApiMyNode> = emptyList(),
+    /**
+     * 常去的节点 (2026-11-28): the web sidebar's list, most visited first, at
+     * most 8, joined or not. Empty until the reader has visit history.
+     */
+    val frequent: List<ApiMyNode> = emptyList(),
     val muted: List<String> = emptyList(),
 )
 
@@ -592,14 +597,14 @@ data class ApiTag(
     val label: String? = null,
     /** Only staff (site or the node's) may add it. */
     val staffOnly: Boolean = false,
+    val description: String? = null,
+    /** Six hex digits without `#`, or null for the default look. */
+    val color: String? = null,
 )
 
 @Serializable
 data class ApiTagList(val tags: List<ApiTag> = emptyList())
 
-    val description: String? = null,
-    /** Six hex digits without `#`, or null for the default look. */
-    val color: String? = null,
 @Serializable
 data class ApiUpdateRelease(
     val version: String = "",
