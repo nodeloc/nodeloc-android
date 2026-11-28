@@ -1339,7 +1339,6 @@
     <string name="apps2_section_recent">اخیراً استفاده‌شده</string>
     <string name="apps2_by_popularity">محبوب‌ترین</string>
     <string name="nodes2_title">میدان گره‌ها</string>
-    <string name="nodes2_joined">عضو شده · %1$d</string>
     <string name="nodes2_results">نتایج</string>
     <string name="nodes2_no_match">گرهٔ مطابقی نیست</string>
     <string name="nodes2_members">%1$s عضو</string>
@@ -1364,9 +1363,9 @@
     <string name="mod_log_area_tags">برچسب‌ها</string>
     <string name="mod_log_area_achievements">دستاوردها</string>
     <string name="mod_log_area_broadcast">پیام همگانی</string>
-    <string name="nodes2_subtitle">گره‌های مورد علاقه‌تان را پیدا کنید. پس از پیوستن، پست‌های تازه‌شان در صفحهٔ اصلی شما نمایش داده می‌شود.</string>
     <string name="nodes2_search_placeholder">جست‌وجو در نام یا توضیح گره‌ها</string>
     <string name="nodes2_all">همه</string>
+    <string name="nodes2_recommended_title">پیشنهاد برای شما</string>
     <string name="nodes2_popular_title">محبوب‌ترین‌ها</string>
     <string name="nodes2_popular_note">بر اساس تعداد اعضا</string>
     <string name="nodes2_count_note">%1$d گره</string>

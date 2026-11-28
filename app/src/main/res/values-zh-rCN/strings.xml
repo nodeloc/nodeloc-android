@@ -1329,7 +1329,6 @@
     <string name="apps2_section_recent">最近用过</string>
     <string name="apps2_by_popularity">按热度</string>
     <string name="nodes2_title">节点广场</string>
-    <string name="nodes2_joined">我加入的 · %1$d</string>
     <string name="nodes2_results">搜索结果</string>
     <string name="nodes2_no_match">没有匹配的节点</string>
     <string name="nodes2_members">%1$s 成员</string>
@@ -1354,9 +1353,9 @@
     <string name="mod_log_area_tags">标签</string>
     <string name="mod_log_area_achievements">成就</string>
     <string name="mod_log_area_broadcast">群发通知</string>
-    <string name="nodes2_subtitle">找到感兴趣的节点，加入后它的新帖会出现在你的首页。</string>
     <string name="nodes2_search_placeholder">搜索节点名称或简介</string>
     <string name="nodes2_all">全部</string>
+    <string name="nodes2_recommended_title">为你推荐</string>
     <string name="nodes2_popular_title">最受欢迎</string>
     <string name="nodes2_popular_note">按成员数排名</string>
     <string name="nodes2_count_note">%1$d 个节点</string>

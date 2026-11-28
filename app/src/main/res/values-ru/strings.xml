@@ -1359,7 +1359,6 @@
     <string name="apps2_section_recent">Недавние</string>
     <string name="apps2_by_popularity">По популярности</string>
     <string name="nodes2_title">Узлы</string>
-    <string name="nodes2_joined">Мои · %1$d</string>
     <string name="nodes2_results">Результаты</string>
     <string name="nodes2_no_match">Узлы не найдены</string>
     <string name="nodes2_members">Участников: %1$s</string>
@@ -1384,9 +1383,9 @@
     <string name="mod_log_area_tags">Теги</string>
     <string name="mod_log_area_achievements">Достижения</string>
     <string name="mod_log_area_broadcast">Рассылки</string>
-    <string name="nodes2_subtitle">Найдите интересные узлы. После вступления их новые посты появятся на вашей главной.</string>
     <string name="nodes2_search_placeholder">Поиск по названию или описанию узла</string>
     <string name="nodes2_all">Все</string>
+    <string name="nodes2_recommended_title">Рекомендуем вам</string>
     <string name="nodes2_popular_title">Самые популярные</string>
     <string name="nodes2_popular_note">По числу участников</string>
     <string name="nodes2_count_note">Узлов: %1$d</string>

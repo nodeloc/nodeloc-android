@@ -46,13 +46,20 @@ data class NodeSquareState(
     val limit: Int = SQUARE_PAGE,
     val isLoading: Boolean = false,
     val error: Throwable? = null,
+    /** 为你推荐 slugs, best first; empty when the server has none (or no endpoint yet). */
+    val recommended: List<String> = emptyList(),
 ) {
     val joined: List<NodeSummary> get() = nodes.filter { it.isJoined }
 
-    /** Busiest first, narrowed by the chip and by what is typed into search. */
+    /**
+     * Recommended first, in the server's order, then the rest busiest first;
+     * narrowed by the chip and by what is typed into search. A search keeps
+     * the busiest-first order alone: it is looking for one node, not for advice.
+     */
     val shown: List<NodeSummary>
         get() {
             val needle = query.trim().removePrefix("n/").lowercase()
+            val rank = if (needle.isEmpty()) recommended.withIndex().associate { (i, slug) -> slug to i } else emptyMap()
             return nodes
                 .filter { sectionId == null || it.parentCategoryId == sectionId }
                 .filter {
@@ -61,7 +68,7 @@ data class NodeSquareState(
                         it.name.lowercase().contains(needle) ||
                         it.description?.lowercase()?.contains(needle) == true
                 }
-                .sortedByDescending { it.memberCount ?: 0 }
+                .sortedWith(compareBy<NodeSummary> { rank[it.slug] ?: Int.MAX_VALUE }.thenByDescending { it.memberCount ?: 0 })
         }
 }
 
@@ -193,11 +200,15 @@ class NodeCatalogViewModel : ViewModel() {
         _squareState.value = _squareState.value.copy(isLoading = true, error = null)
         viewModelScope.launch {
             try {
+                // Optional: until the endpoint ships, or when it fails, the
+                // square simply keeps its by-members order.
+                val recommendedCall = async { runCatchingCancellable { client.recommendedNodeSlugs() }.getOrNull() }
                 val all = client.nodeDirectory(force = force)
                 val parents = all.filter { it.parentId == null }
                 val leaves = all.filter { it.parentId != null }
                 _squareState.value = _squareState.value.copy(
                     isLoading = false,
+                    recommended = recommendedCall.await() ?: _squareState.value.recommended,
                     // A section with no visible children would be a chip that
                     // empties the page.
                     sections = parents

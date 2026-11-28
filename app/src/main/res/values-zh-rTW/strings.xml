@@ -1329,7 +1329,6 @@
     <string name="apps2_section_recent">最近用過</string>
     <string name="apps2_by_popularity">依熱度</string>
     <string name="nodes2_title">節點廣場</string>
-    <string name="nodes2_joined">我加入的 · %1$d</string>
     <string name="nodes2_results">搜尋結果</string>
     <string name="nodes2_no_match">沒有符合的節點</string>
     <string name="nodes2_members">%1$s 成員</string>
@@ -1354,9 +1353,9 @@
     <string name="mod_log_area_tags">標籤</string>
     <string name="mod_log_area_achievements">成就</string>
     <string name="mod_log_area_broadcast">群發通知</string>
-    <string name="nodes2_subtitle">找到感興趣的節點，加入後它的新帖會出現在你的首頁。</string>
     <string name="nodes2_search_placeholder">搜尋節點名稱或簡介</string>
     <string name="nodes2_all">全部</string>
+    <string name="nodes2_recommended_title">為你推薦</string>
     <string name="nodes2_popular_title">最受歡迎</string>
     <string name="nodes2_popular_note">依成員數排名</string>
     <string name="nodes2_count_note">%1$d 個節點</string>

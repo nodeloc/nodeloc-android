@@ -1380,7 +1380,6 @@
     <string name="apps2_section_recent">المستخدمة مؤخرًا</string>
     <string name="apps2_by_popularity">الأكثر شيوعًا</string>
     <string name="nodes2_title">ساحة العُقد</string>
-    <string name="nodes2_joined">المنضم إليها · %1$d</string>
     <string name="nodes2_results">النتائج</string>
     <string name="nodes2_no_match">لا توجد عُقد مطابقة</string>
     <string name="nodes2_members">%1$s عضو</string>
@@ -1405,9 +1404,9 @@
     <string name="mod_log_area_tags">الوسوم</string>
     <string name="mod_log_area_achievements">الإنجازات</string>
     <string name="mod_log_area_broadcast">البث</string>
-    <string name="nodes2_subtitle">ابحث عن العُقد التي تهمك. بعد الانضمام ستظهر منشوراتها الجديدة في صفحتك الرئيسية.</string>
     <string name="nodes2_search_placeholder">ابحث في أسماء العُقد أو أوصافها</string>
     <string name="nodes2_all">الكل</string>
+    <string name="nodes2_recommended_title">مقترحة لك</string>
     <string name="nodes2_popular_title">الأكثر شعبية</string>
     <string name="nodes2_popular_note">حسب عدد الأعضاء</string>
     <string name="nodes2_count_note">%1$d عقدة</string>

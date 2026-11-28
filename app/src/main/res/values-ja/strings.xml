@@ -1328,7 +1328,6 @@
     <string name="apps2_section_recent">最近使ったもの</string>
     <string name="apps2_by_popularity">人気順</string>
     <string name="nodes2_title">ノード広場</string>
-    <string name="nodes2_joined">参加中 · %1$d</string>
     <string name="nodes2_results">検索結果</string>
     <string name="nodes2_no_match">一致するノードはありません</string>
     <string name="nodes2_members">メンバー %1$s</string>
@@ -1353,9 +1352,9 @@
     <string name="mod_log_area_tags">タグ</string>
     <string name="mod_log_area_achievements">実績</string>
     <string name="mod_log_area_broadcast">一斉通知</string>
-    <string name="nodes2_subtitle">興味のあるノードを見つけましょう。参加すると新しい投稿がホームに表示されます。</string>
     <string name="nodes2_search_placeholder">ノード名や紹介文を検索</string>
     <string name="nodes2_all">すべて</string>
+    <string name="nodes2_recommended_title">おすすめ</string>
     <string name="nodes2_popular_title">人気順</string>
     <string name="nodes2_popular_note">メンバー数順</string>
     <string name="nodes2_count_note">%1$d 件のノード</string>

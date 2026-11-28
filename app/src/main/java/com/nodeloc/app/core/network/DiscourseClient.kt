@@ -208,6 +208,18 @@ class DiscourseClient(
         fetched
     }
 
+    /**
+     * 为你推荐 for the node square, best first, as slugs: the web square's own
+     * list (`DirectoryGroups` — nodes like the ones the reader joined, scored by
+     * shared members), never a joined one.
+     *
+     * Contract agreed for the backend, 2026-11-29: `GET /api/v1/nodes/recommended`
+     * answering `{"nodes":[…]}` in the `GET /api/v1/nodes` node shape. Until it
+     * ships it is a 404, and the square keeps its by-members order.
+     */
+    suspend fun recommendedNodeSlugs(): List<String> =
+        get<ApiNodeList>("api/v1/nodes/recommended").nodes.map { it.slug }
+
     /** The signed-in reader's 常去的节点, as directory entries (ids and logos), most visited first. */
     suspend fun frequentNodes(): List<ApiNode> {
         val slugs = get<ApiMyNodes>("api/v1/me/nodes").frequent.map { it.slug }

@@ -1329,7 +1329,6 @@
     <string name="apps2_section_recent">Dùng gần đây</string>
     <string name="apps2_by_popularity">Theo độ phổ biến</string>
     <string name="nodes2_title">Quảng trường nút</string>
-    <string name="nodes2_joined">Đã tham gia · %1$d</string>
     <string name="nodes2_results">Kết quả</string>
     <string name="nodes2_no_match">Không có nút phù hợp</string>
     <string name="nodes2_members">%1$s thành viên</string>
@@ -1354,9 +1353,9 @@
     <string name="mod_log_area_tags">Thẻ</string>
     <string name="mod_log_area_achievements">Thành tựu</string>
     <string name="mod_log_area_broadcast">Thông báo hàng loạt</string>
-    <string name="nodes2_subtitle">Tìm các node bạn quan tâm. Sau khi tham gia, bài mới của node sẽ hiện trên trang chủ của bạn.</string>
     <string name="nodes2_search_placeholder">Tìm theo tên hoặc mô tả node</string>
     <string name="nodes2_all">Tất cả</string>
+    <string name="nodes2_recommended_title">Đề xuất cho bạn</string>
     <string name="nodes2_popular_title">Phổ biến nhất</string>
     <string name="nodes2_popular_note">Xếp theo số thành viên</string>
     <string name="nodes2_count_note">%1$d node</string>

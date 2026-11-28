@@ -1359,7 +1359,6 @@
     <string name="apps2_section_recent">Нещодавні</string>
     <string name="apps2_by_popularity">За популярністю</string>
     <string name="nodes2_title">Вузли</string>
-    <string name="nodes2_joined">Мої · %1$d</string>
     <string name="nodes2_results">Результати</string>
     <string name="nodes2_no_match">Вузлів не знайдено</string>
     <string name="nodes2_members">Учасників: %1$s</string>
@@ -1384,9 +1383,9 @@
     <string name="mod_log_area_tags">Теги</string>
     <string name="mod_log_area_achievements">Досягнення</string>
     <string name="mod_log_area_broadcast">Розсилки</string>
-    <string name="nodes2_subtitle">Знайдіть цікаві вузли. Після вступу їхні нові дописи з\'являться на вашій головній.</string>
     <string name="nodes2_search_placeholder">Пошук за назвою або описом вузла</string>
     <string name="nodes2_all">Усі</string>
+    <string name="nodes2_recommended_title">Рекомендуємо вам</string>
     <string name="nodes2_popular_title">Найпопулярніші</string>
     <string name="nodes2_popular_note">За кількістю учасників</string>
     <string name="nodes2_count_note">Вузлів: %1$d</string>

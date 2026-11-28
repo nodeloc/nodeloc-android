@@ -1340,7 +1340,6 @@
     <string name="apps2_section_recent">Recently used</string>
     <string name="apps2_by_popularity">Most installed</string>
     <string name="nodes2_title">Node square</string>
-    <string name="nodes2_joined">Joined · %1$d</string>
     <string name="nodes2_results">Results</string>
     <string name="nodes2_no_match">No node matches</string>
     <string name="nodes2_members">%1$s members</string>
@@ -1365,9 +1364,9 @@
     <string name="mod_log_area_tags">Tags</string>
     <string name="mod_log_area_achievements">Achievements</string>
     <string name="mod_log_area_broadcast">Broadcasts</string>
-    <string name="nodes2_subtitle">Find nodes you care about. Once you join, their new posts show up on your home page.</string>
     <string name="nodes2_search_placeholder">Search node names or descriptions</string>
     <string name="nodes2_all">All</string>
+    <string name="nodes2_recommended_title">Recommended for you</string>
     <string name="nodes2_popular_title">Most popular</string>
     <string name="nodes2_popular_note">Ranked by members</string>
     <string name="nodes2_count_note">%1$d nodes</string>

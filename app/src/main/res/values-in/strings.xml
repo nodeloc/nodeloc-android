@@ -1330,7 +1330,6 @@
     <string name="apps2_section_recent">Terakhir dipakai</string>
     <string name="apps2_by_popularity">Terpopuler</string>
     <string name="nodes2_title">Alun-alun node</string>
-    <string name="nodes2_joined">Diikuti · %1$d</string>
     <string name="nodes2_results">Hasil</string>
     <string name="nodes2_no_match">Tidak ada node yang cocok</string>
     <string name="nodes2_members">%1$s anggota</string>
@@ -1355,9 +1354,9 @@
     <string name="mod_log_area_tags">Tag</string>
     <string name="mod_log_area_achievements">Pencapaian</string>
     <string name="mod_log_area_broadcast">Siaran</string>
-    <string name="nodes2_subtitle">Temukan node yang menarik. Setelah bergabung, postingan barunya muncul di beranda Anda.</string>
     <string name="nodes2_search_placeholder">Cari nama atau deskripsi node</string>
     <string name="nodes2_all">Semua</string>
+    <string name="nodes2_recommended_title">Rekomendasi untukmu</string>
     <string name="nodes2_popular_title">Paling populer</string>
     <string name="nodes2_popular_note">Berdasarkan jumlah anggota</string>
     <string name="nodes2_count_note">%1$d node</string>

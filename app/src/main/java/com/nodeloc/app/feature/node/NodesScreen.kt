@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -33,6 +34,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -108,36 +111,58 @@ fun NodesScreen(
     val createNode = { if (isSignedIn) navigator.openCreateNode() else com.nodeloc.app.feature.nav.LoginGate.show() }
 
     Column(Modifier.fillMaxSize().background(Nocturne.bg)) {
-        Row(
+        Box(
             Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .height(64.dp)
                 .padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            DrawerMenuButton(onClick = onOpenDrawer)
-            Spacer(Modifier.weight(1f))
-            if (isSignedIn) {
-                HeaderIconButton(Lucide.Plus, stringResource(R.string.node_create), onClick = { navigator.openCreateNode() })
-            } else {
-                GuestLoginButton(modifier = Modifier.padding(end = 8.dp), onClick = { navigator.openAuth() })
+            Row(
+                Modifier.fillMaxSize(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                DrawerMenuButton(onClick = onOpenDrawer)
+                Spacer(Modifier.weight(1f))
+                // The page's one create button; the search row no longer has its own.
+                if (isSignedIn) {
+                    HeaderIconButton(Lucide.Plus, stringResource(R.string.node_create), onClick = { navigator.openCreateNode() })
+                } else {
+                    GuestLoginButton(modifier = Modifier.padding(end = 8.dp), onClick = { navigator.openAuth() })
+                }
             }
+            Text(
+                stringResource(R.string.nodes2_title),
+                style = Type.heading(17, FontWeight.SemiBold),
+                color = Nocturne.headerText,
+                modifier = Modifier.align(Alignment.Center),
+            )
         }
 
         val shown = state.shown
-        val joined = state.joined
         val searching = state.query.isNotBlank()
-        // Searching is looking for one node; the shelf of your own would only
-        // push the answer down.
-        val showJoined = isSignedIn && !searching && state.sectionId == null && joined.isNotEmpty()
 
+        // The search row starts tucked above the top edge and a pull down
+        // brings it into view — the iOS search-bar habit. Done once the
+        // nodes have arrived, not with an initial index: the list that
+        // first composes is header + skeleton, and swapping the skeleton
+        // out re-anchors the list at the top. Once per visit, so a reader
+        // who pulled it down to search is not scrolled away from it.
+        val listState = rememberLazyListState()
+        var tucked by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(state.nodes.isNotEmpty()) {
+            if (!tucked && state.nodes.isNotEmpty() && state.query.isBlank()) {
+                listState.scrollToItem(1)
+                tucked = true
+            }
+        }
         LazyColumn(
             Modifier.fillMaxSize(),
+            state = listState,
             contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 24.dp),
         ) {
-            item(key = "header") { SquareHeader(state.query, viewModel::updateQuery, createNode) }
+            item(key = "header") { SquareSearch(state.query, viewModel::updateQuery) }
 
             if (state.sections.isNotEmpty()) {
                 item(key = "chips") {
@@ -158,40 +183,29 @@ fun NodesScreen(
                 }
                 searching && shown.isEmpty() -> item(key = "none") { NoMatch(state.query.trim(), createNode) }
                 else -> {
-                    if (showJoined) {
-                        item(key = "joined-label") {
-                            SectionHeading(stringResource(R.string.nodes2_joined, joined.size), top = 20.dp)
-                        }
-                        item(key = "joined-row") {
-                            LazyRow(
-                                contentPadding = PaddingValues(horizontal = 12.dp),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                modifier = Modifier.padding(top = 8.dp),
-                            ) {
-                                items(joined, key = { it.id }) { node ->
-                                    JoinedNode(node) { navigator.openNode(node.id, node.slug) }
-                                }
-                                item(key = "create") { CreateNodeTile(createNode) }
-                            }
-                        }
-                    }
                     item(key = "list-label") {
                         val section = state.sections.firstOrNull { it.id == state.sectionId }
                         when {
                             searching -> SectionHeading(
                                 stringResource(R.string.nodes2_results),
                                 note = stringResource(R.string.nodes2_count_note, shown.size),
-                                top = if (showJoined) 28.dp else 20.dp,
+                                top = 20.dp,
                             )
                             section != null -> SectionHeading(
                                 section.name,
                                 note = stringResource(R.string.nodes2_count_note, shown.size),
                                 top = 20.dp,
                             )
+                            // 为你推荐 once the server has picks; until then the
+                            // list is honestly what it is, the busiest nodes.
+                            state.recommended.isNotEmpty() -> SectionHeading(
+                                stringResource(R.string.nodes2_recommended_title),
+                                top = 20.dp,
+                            )
                             else -> SectionHeading(
                                 stringResource(R.string.nodes2_popular_title),
                                 note = stringResource(R.string.nodes2_popular_note),
-                                top = if (showJoined) 28.dp else 20.dp,
+                                top = 20.dp,
                             )
                         }
                     }
@@ -222,43 +236,8 @@ fun NodesScreen(
 }
 
 @Composable
-private fun SquareHeader(query: String, onQuery: (String) -> Unit, onCreate: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
-        Text(stringResource(R.string.nodes2_title), style = Type.heading(24, FontWeight.Bold), color = Nocturne.text)
-        Text(
-            stringResource(R.string.nodes2_subtitle),
-            style = Type.body(13),
-            color = Nocturne.textSecondary,
-            modifier = Modifier.padding(top = 2.dp),
-        )
-        Row(
-            Modifier.fillMaxWidth().padding(top = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            SearchField(query, onQuery, Modifier.weight(1f))
-            val press = rememberPressSource()
-            val create = stringResource(R.string.node_create)
-            Box(
-                Modifier
-                    .pressScale(press)
-                    .height(44.dp)
-                    .clip(CircleShape)
-                    .background(Nocturne.accent)
-                    .semantics { contentDescription = create }
-                    .clickable(interactionSource = press, indication = ripple(), role = Role.Button, onClick = onCreate)
-                    .padding(horizontal = 12.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Lucide.Plus,
-                    null,
-                    tint = if (Nocturne.isDark) Nocturne.neutral900 else Nocturne.neutral100,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
-    }
+private fun SquareSearch(query: String, onQuery: (String) -> Unit) {
+    SearchField(query, onQuery, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp))
 }
 
 @Composable
@@ -385,35 +364,6 @@ private fun nodeColor(hex: String?): Color? {
     val digits = hex?.trim()?.removePrefix("#") ?: return null
     if (digits.length != 6) return null
     return digits.toLongOrNull(16)?.let { Color(0xFF000000 or it) }
-}
-
-@Composable
-private fun JoinedNode(node: NodeSummary, onClick: () -> Unit) {
-    Column(
-        Modifier.width(76.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        NodeMark(node, 52.dp)
-        Text(node.handle, style = Type.body(12, FontWeight.Medium), color = Nocturne.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-@Composable
-private fun CreateNodeTile(onClick: () -> Unit) {
-    Column(
-        Modifier.width(76.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Box(
-            Modifier.size(52.dp).border(1.5.dp, Nocturne.neutral500, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Lucide.Plus, null, tint = Nocturne.textSecondary, modifier = Modifier.size(22.dp))
-        }
-        Text(stringResource(R.string.node_create), style = Type.body(12), color = Nocturne.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
 }
 
 @Composable
