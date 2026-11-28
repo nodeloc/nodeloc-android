@@ -1900,9 +1900,6 @@
     <string name="inbox3_filter_vote">التأييدات</string>
     <string name="inbox3_filter_follow">المتابعات</string>
     <string name="inbox3_filter_points">الطاقة</string>
-    <string name="inbox3_settings">إعدادات الإشعارات</string>
-    <string name="inbox3_unread_count">%1$d غير مقروءة</string>
-    <string name="inbox3_all_read">كل شيء مقروء</string>
     <string name="inbox3_mark_all">تعليم الكل كمقروء</string>
     <string name="inbox3_mod_node">‏%2$d عنصرًا في n/%1$s بانتظار المراجعة</string>
     <string name="inbox3_mod_all">‏%1$d عنصرًا بانتظار المراجعة</string>

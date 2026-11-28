@@ -1848,9 +1848,6 @@
     <string name="inbox3_filter_vote">賛成</string>
     <string name="inbox3_filter_follow">フォロー</string>
     <string name="inbox3_filter_points">エナジー</string>
-    <string name="inbox3_settings">通知設定</string>
-    <string name="inbox3_unread_count">未読 %1$d 件</string>
-    <string name="inbox3_all_read">すべて既読です</string>
     <string name="inbox3_mark_all">すべて既読にする</string>
     <string name="inbox3_mod_node">n/%1$s に審査待ちの内容が %2$d 件あります</string>
     <string name="inbox3_mod_all">審査待ちの内容が %1$d 件あります</string>

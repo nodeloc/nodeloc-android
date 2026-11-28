@@ -1849,9 +1849,6 @@
     <string name="inbox3_filter_vote">Tán thành</string>
     <string name="inbox3_filter_follow">Theo dõi</string>
     <string name="inbox3_filter_points">Năng lượng</string>
-    <string name="inbox3_settings">Cài đặt thông báo</string>
-    <string name="inbox3_unread_count">%1$d chưa đọc</string>
-    <string name="inbox3_all_read">Đã đọc hết</string>
     <string name="inbox3_mark_all">Đánh dấu tất cả đã đọc</string>
     <string name="inbox3_mod_node">n/%1$s có %2$d nội dung đang chờ duyệt</string>
     <string name="inbox3_mod_all">Có %1$d nội dung đang chờ duyệt</string>

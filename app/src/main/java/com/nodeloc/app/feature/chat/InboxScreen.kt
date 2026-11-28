@@ -55,11 +55,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.composables.icons.lucide.AtSign
 import com.composables.icons.lucide.Bell
+import com.composables.icons.lucide.CheckCheck
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MessageCircle
 import com.composables.icons.lucide.Repeat
-import com.composables.icons.lucide.Settings
 import com.composables.icons.lucide.ShieldAlert
 import com.composables.icons.lucide.ThumbsUp
 import com.composables.icons.lucide.UserPlus
@@ -147,16 +147,6 @@ fun InboxScreen(
 
     Box(Modifier.fillMaxSize().background(Nocturne.bg)) {
         Column(Modifier.fillMaxSize().padding(top = floatingHeaderInset)) {
-            if (isSignedIn) {
-                SegmentRow(
-                    segment = segment,
-                    notifications = state.unreadNotifications,
-                    messages = state.unreadPrivateMessages,
-                    chats = state.unreadChat,
-                    onSelect = { segment = it },
-                )
-            }
-
             when {
                 !isSignedIn -> EmptyStateView(
                     icon = Lucide.MessageCircle,
@@ -188,14 +178,6 @@ fun InboxScreen(
                         followed = followed,
                         contentPadding = contentPadding,
                         header = {
-                            item(key = "header") {
-                                InboxHeader(
-                                    title = stringResource(R.string.inbox_notifications),
-                                    unread = state.unreadNotifications,
-                                    onMarkAll = { viewModel.markSegmentRead(InboxSegment.Notifications) },
-                                    onSettings = { navigator.openSettingsRoute(Route.SettingsPush) },
-                                )
-                            }
                             item(key = "chips") {
                                 FilterChips(
                                     selected = filterState.filter,
@@ -238,12 +220,6 @@ fun InboxScreen(
                 }
 
                 else -> Column {
-                    InboxHeader(
-                        title = stringResource(segment.labelRes),
-                        unread = if (segment == InboxSegment.Chats) state.unreadChat else state.unreadPrivateMessages,
-                        onMarkAll = { viewModel.markSegmentRead(segment) },
-                        onSettings = null,
-                    )
                     HairLine()
                     state.offlineSavedAt?.let { savedAt ->
                         com.nodeloc.app.core.design.OfflineBanner(
@@ -260,14 +236,33 @@ fun InboxScreen(
             }
         }
 
+        val segmentUnread = when (segment) {
+            InboxSegment.Notifications -> state.unreadNotifications
+            InboxSegment.Messages -> state.unreadPrivateMessages
+            InboxSegment.Chats -> state.unreadChat
+        }
         FloatingHeaderBar(
             leading = { com.nodeloc.app.feature.nav.DrawerMenuButton(onClick = onOpenDrawer) },
+            center = {
+                if (isSignedIn) {
+                    SegmentRow(
+                        segment = segment,
+                        notifications = state.unreadNotifications,
+                        messages = state.unreadPrivateMessages,
+                        chats = state.unreadChat,
+                        onSelect = { segment = it },
+                    )
+                }
+            },
             trailing = {
                 if (isSignedIn) {
+                    // The only control the bar has room for beside centred
+                    // segments on a 360dp phone; push settings live in 设置.
                     HeaderIconButton(
-                        Lucide.Settings,
-                        stringResource(R.string.inbox3_settings),
-                        onClick = { navigator.openSettingsRoute(Route.SettingsPush) },
+                        Lucide.CheckCheck,
+                        stringResource(R.string.inbox3_mark_all),
+                        enabled = segmentUnread > 0,
+                        onClick = { viewModel.markSegmentRead(segment) },
                     )
                 } else {
                     GuestLoginButton(onClick = { navigator.openAuth() })
@@ -323,40 +318,6 @@ private fun openNotePath(path: String, navigator: Navigator, context: android.co
         node != null && node.groupValues[2].startsWith("/review") -> navigator.openReviewQueue(node.groupValues[1])
         node != null -> navigator.openNodeAdmin(node.groupValues[1])
         else -> navigator.openUrl(context, DiscourseConfig.BASE_URL + path)
-    }
-}
-
-/** "通知 / 5 条未读" with 全部标为已读 beside it — the board's page head. */
-@Composable
-private fun InboxHeader(title: String, unread: Int, onMarkAll: () -> Unit, onSettings: (() -> Unit)?) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = Space.page, end = Space.page, top = 8.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = Type.heading(24, FontWeight.ExtraBold), color = Nocturne.text, maxLines = 1)
-            Text(
-                if (unread > 0) stringResource(R.string.inbox3_unread_count, unread) else stringResource(R.string.inbox3_all_read),
-                style = Type.body(14),
-                color = Nocturne.textSecondary,
-            )
-        }
-        SecondaryButton(stringResource(R.string.inbox3_mark_all), enabled = unread > 0, onClick = onMarkAll)
-        if (onSettings != null) {
-            val press = rememberPressSource()
-            Box(
-                Modifier
-                    .pressScale(press)
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(Nocturne.neutral400)
-                    .clickable(interactionSource = press, indication = ripple(), role = Role.Button, onClick = onSettings),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Lucide.Bell, stringResource(R.string.inbox3_settings), tint = Nocturne.text, modifier = Modifier.size(20.dp))
-            }
-        }
     }
 }
 
@@ -748,11 +709,12 @@ private fun SegmentRow(
     onSelect: (InboxSegment) -> Unit,
 ) {
     val shape = RoundedCornerShape(20.dp)
+    // Fixed width so it stays centred on the bar and clears the menu button
+    // and the one trailing icon even on a 360dp screen.
     Row(
         Modifier
-            .fillMaxWidth()
-            .padding(start = Space.page, end = Space.page, top = 4.dp, bottom = 6.dp)
-            .height(40.dp)
+            .width(200.dp)
+            .height(36.dp)
             .clip(shape)
             .border(1.dp, Nocturne.textTertiary, shape),
     ) {

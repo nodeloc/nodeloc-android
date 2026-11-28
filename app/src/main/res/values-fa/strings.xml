@@ -1859,9 +1859,6 @@
     <string name="inbox3_filter_vote">موافقت‌ها</string>
     <string name="inbox3_filter_follow">دنبال‌کردن‌ها</string>
     <string name="inbox3_filter_points">انرژی</string>
-    <string name="inbox3_settings">تنظیمات اعلان‌ها</string>
-    <string name="inbox3_unread_count">%1$d خوانده‌نشده</string>
-    <string name="inbox3_all_read">همه خوانده شده‌اند</string>
     <string name="inbox3_mark_all">علامت‌گذاری همه به‌عنوان خوانده‌شده</string>
     <string name="inbox3_mod_node">%2$d مورد در n/%1$s در انتظار بررسی است</string>
     <string name="inbox3_mod_all">%1$d مورد در انتظار بررسی است</string>

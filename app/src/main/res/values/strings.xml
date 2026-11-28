@@ -1860,9 +1860,6 @@
     <string name="inbox3_filter_vote">Upvotes</string>
     <string name="inbox3_filter_follow">Follows</string>
     <string name="inbox3_filter_points">Energy</string>
-    <string name="inbox3_settings">Notification settings</string>
-    <string name="inbox3_unread_count">%1$d unread</string>
-    <string name="inbox3_all_read">You\'re all caught up</string>
     <string name="inbox3_mark_all">Mark all as read</string>
     <string name="inbox3_mod_node">%2$d items in n/%1$s are waiting for review</string>
     <string name="inbox3_mod_all">%1$d items are waiting for review</string>

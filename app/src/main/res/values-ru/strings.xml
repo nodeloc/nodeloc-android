@@ -1879,9 +1879,6 @@
     <string name="inbox3_filter_vote">Голоса</string>
     <string name="inbox3_filter_follow">Подписки</string>
     <string name="inbox3_filter_points">Энергия</string>
-    <string name="inbox3_settings">Настройки уведомлений</string>
-    <string name="inbox3_unread_count">Непрочитанных: %1$d</string>
-    <string name="inbox3_all_read">Всё прочитано</string>
     <string name="inbox3_mark_all">Прочитать все</string>
     <string name="inbox3_mod_node">В n/%1$s ждут проверки: %2$d</string>
     <string name="inbox3_mod_all">Ждут проверки: %1$d</string>
