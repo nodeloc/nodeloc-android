@@ -418,6 +418,7 @@ fun ReaderScreen(
                             )
                         }
                     }
+                    if (state.tags.isNotEmpty()) TopicTagRow(state.tags, onOpen = navigator::openTag)
                     state.redEnvelope?.let { RedEnvelopeBanner(it) }
                     val body = @Composable {
                       SelectionContainer {

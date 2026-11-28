@@ -48,6 +48,8 @@ data class ReaderState(
     /** Set when the thread on screen is the saved copy because the server was unreachable. */
     val offlineSavedAt: Long? = null,
     val title: String = "",
+    /** As saved (`tags[]`), not the localised label; each opens its tag page. */
+    val tags: List<String> = emptyList(),
     val categoryId: Int? = null,
     val nodeName: String = "",
     val nodeSlug: String = "",
@@ -377,6 +379,7 @@ class ReaderViewModel : ViewModel() {
                     lottery = first?.lottery,
                     redEnvelope = topic.redEnvelope,
                     canAccept = topic.canAccept ?: topic.tagNames.any { it.equals(HELP_TAG, ignoreCase = true) },
+                    tags = topic.tagNames,
                     totalReplyCount = ((topic.postsCount ?: 1) - 1).coerceAtLeast(0),
                 )
                 loadedId = topicId
