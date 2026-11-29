@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="nodeloc_bg">#FFFFFF</color>
+    <!-- The splash loader's green: nodeloc-loading-green-on-light.svg. -->
+    <color name="splash_loader_ink">#029A68</color>
+    <!-- The loop behind it: that green at 22% on the ground, mixed ahead of time. -->
+    <color name="splash_loader_track">#C7E9DE</color>
 </resources>

@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="nodeloc_bg">#0B0F0E</color>
+    <!-- nodeloc-loading-green-on-dark.svg: lighter, to read on the dark ground. -->
+    <color name="splash_loader_ink">#5CC79A</color>
+    <color name="splash_loader_track">#1D372D</color>
 </resources>

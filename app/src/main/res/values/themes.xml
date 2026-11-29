@@ -4,11 +4,11 @@
         <item name="android:windowBackground">@color/nodeloc_bg</item>
     </style>
 
-    <!-- Splash: brand colour plus the mark, matching Theme.bg in both schemes. -->
+    <!-- Splash: the ground of Theme.bg and the green node loader, light and dark from the same resources. -->
     <style name="Theme.Nodeloc.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/nodeloc_bg</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_animation</item>
-        <item name="windowSplashScreenAnimationDuration">800</item>
+        <item name="windowSplashScreenAnimationDuration">1800</item>
         <item name="postSplashScreenTheme">@style/Theme.Nodeloc</item>
     </style>
 </resources>
