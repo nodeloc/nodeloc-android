@@ -247,9 +247,6 @@ fun InboxScreen(
                 if (isSignedIn) {
                     SegmentRow(
                         segment = segment,
-                        notifications = state.unreadNotifications,
-                        messages = state.unreadPrivateMessages,
-                        chats = state.unreadChat,
                         onSelect = { segment = it },
                     )
                 }
@@ -699,13 +696,14 @@ private fun NotificationRow(
     }
 }
 
-/** The design's segmented button: equal cells in one outlined capsule. */
+/**
+ * The design's segmented button: equal cells in one outlined capsule, names
+ * only. The counts went: the tab bar's badge already says something is
+ * unread, and the lists below show which.
+ */
 @Composable
 private fun SegmentRow(
     segment: InboxSegment,
-    notifications: Int,
-    messages: Int,
-    chats: Int,
     onSelect: (InboxSegment) -> Unit,
 ) {
     val shape = RoundedCornerShape(20.dp)
@@ -721,11 +719,6 @@ private fun SegmentRow(
         InboxSegment.visible.forEachIndexed { index, option ->
             if (index > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(Nocturne.textTertiary))
             val selected = option == segment
-            val badge = when (option) {
-                InboxSegment.Notifications -> notifications
-                InboxSegment.Messages -> messages
-                InboxSegment.Chats -> chats
-            }
             Row(
                 Modifier
                     .weight(1f)
@@ -743,13 +736,6 @@ private fun SegmentRow(
                     color = if (selected) Nocturne.accent700 else Nocturne.text,
                     maxLines = 1,
                 )
-                if (badge > 0) {
-                    Text(
-                        if (badge > 99) "99+" else "$badge",
-                        style = Type.body(14, FontWeight.Medium),
-                        color = if (selected) Nocturne.accent700 else Nocturne.text,
-                    )
-                }
             }
         }
     }
