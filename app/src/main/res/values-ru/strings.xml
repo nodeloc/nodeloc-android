@@ -2280,4 +2280,5 @@
     <string name="special_go_envelope">Получить</string>
     <string name="special_go_trade">Открыть</string>
     <string name="special_see_result">Итоги</string>
+    <string name="sidebar_joined_nodes">Мои узлы</string>
 </resources>

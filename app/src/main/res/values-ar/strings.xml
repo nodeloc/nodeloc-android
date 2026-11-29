@@ -2303,4 +2303,5 @@
     <string name="special_go_envelope">استلم</string>
     <string name="special_go_trade">عرض</string>
     <string name="special_see_result">النتائج</string>
+    <string name="sidebar_joined_nodes">العُقد التي انضممت إليها</string>
 </resources>

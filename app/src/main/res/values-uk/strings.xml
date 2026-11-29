@@ -2280,4 +2280,5 @@
     <string name="special_go_envelope">Отримати</string>
     <string name="special_go_trade">Відкрити</string>
     <string name="special_see_result">Підсумки</string>
+    <string name="sidebar_joined_nodes">Мої вузли</string>
 </resources>

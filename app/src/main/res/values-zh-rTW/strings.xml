@@ -2247,4 +2247,5 @@
     <string name="special_go_envelope">去領</string>
     <string name="special_go_trade">查看</string>
     <string name="special_see_result">看結果</string>
+    <string name="sidebar_joined_nodes">我加入的節點</string>
 </resources>

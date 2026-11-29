@@ -2248,4 +2248,5 @@
     <string name="special_go_envelope">Klaim</string>
     <string name="special_go_trade">Lihat</string>
     <string name="special_see_result">Hasil</string>
+    <string name="sidebar_joined_nodes">Node yang diikuti</string>
 </resources>

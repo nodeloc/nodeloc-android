@@ -2259,4 +2259,5 @@
     <string name="special_go_envelope">Claim</string>
     <string name="special_go_trade">View</string>
     <string name="special_see_result">Results</string>
+    <string name="sidebar_joined_nodes">Joined nodes</string>
 </resources>

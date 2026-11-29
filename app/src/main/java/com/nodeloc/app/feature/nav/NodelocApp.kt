@@ -123,7 +123,6 @@ fun NodelocApp(startDestination: Any = Route.Home) {
                 onOpenRank = { navigator.openWealthRank(); scope.launch { drawerState.close() } },
                 onOpenInvite = { navigator.openInvite(); scope.launch { drawerState.close() } },
                 onOpenDrafts = { navigator.openDrafts(); scope.launch { drawerState.close() } },
-                onOpenApp = { navigator.openApp(it); scope.launch { drawerState.close() } },
                 onOpenProfile = { navigator.openMe(); scope.launch { drawerState.close() } },
                 onOpenModDashboard = { navigator.openModDashboard(it); scope.launch { drawerState.close() } },
                 onOpenBookmarks = { navigator.openBookmarks(); scope.launch { drawerState.close() } },
@@ -134,6 +133,7 @@ fun NodelocApp(startDestination: Any = Route.Home) {
                     navigator.openUrl(context, "${com.nodeloc.app.core.network.DiscourseConfig.BASE_URL}/guidelines")
                     scope.launch { drawerState.close() }
                 },
+                onOpenSettings = { navigator.openSettings(); scope.launch { drawerState.close() } },
                 onOpenFeed = { id, name -> navigator.openCustomFeed(id, name); scope.launch { drawerState.close() } },
                 onCreateFeed = { navigator.openCreateCustomFeed(); scope.launch { drawerState.close() } },
                 visible = drawerState.targetValue == DrawerValue.Open,

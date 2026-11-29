@@ -2246,4 +2246,5 @@
     <string name="special_go_envelope">受け取る</string>
     <string name="special_go_trade">見る</string>
     <string name="special_see_result">結果を見る</string>
+    <string name="sidebar_joined_nodes">参加中のノード</string>
 </resources>
