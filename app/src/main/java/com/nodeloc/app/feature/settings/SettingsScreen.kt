@@ -614,6 +614,11 @@ private fun PrefsRows(top: Int) {
             }
         }
     }
+    val autoTranslate by preferences.autoTranslate.collectAsState(initial = true)
+    val autoTranslateTitle = stringResource(R.string.settings_auto_translate)
+    SetRow(autoTranslateTitle, desc = stringResource(R.string.settings_auto_translate_d)) {
+        SetSwitch(autoTranslate, autoTranslateTitle) { scope.launch { preferences.setAutoTranslate(!autoTranslate) } }
+    }
     val listTitle = stringResource(R.string.settings2_list_view)
     SetRow(listTitle, desc = stringResource(R.string.settings2_list_view_d)) {
         SetChoiceButton(listTitle, NodeReadingMode.entries.map { it to stringResource(it.labelRes) }, readingMode) { mode ->

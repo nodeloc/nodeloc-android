@@ -189,6 +189,9 @@ fun ReaderScreen(
         )
     }
     val isSignedIn by app.isSignedIn.collectAsState()
+    // What 翻译 translates into, and what decides whether a post looks foreign.
+    val serverLanguage by com.nodeloc.app.core.util.AppLocale.serverTag.collectAsState()
+    val readerCode = remember(serverLanguage) { com.nodeloc.app.core.util.AppLocale.readingLanguage() }
     val currentUser by app.currentUser.collectAsState()
     // Node moderators count too: on 2.0 the node's own moderators pin, lock
     // and delete in it, not only site staff.
@@ -408,11 +411,16 @@ fun ReaderScreen(
                     // them does not. One container each rather than one around
                     // both, so a drag cannot run from the title through the
                     // banner between them and come out holding all three.
+                    // A translation asked for under the opening post brings its title along.
+                    val opTranslation = state.firstPostId
+                        ?.let { state.translations[it] ?: state.firstPostServerTranslation }
+                        ?.takeUnless { it.showingOriginal }
+                    val opContent = opTranslation?.content ?: state.content
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (state.lottery != null) LotteryTitleBadge()
                         SelectionContainer(Modifier.weight(1f)) {
                             Text(
-                                state.title,
+                                opTranslation?.title ?: state.title,
                                 style = Type.heading(18, FontWeight.SemiBold),
                                 color = Nocturne.text,
                             )
@@ -423,7 +431,7 @@ fun ReaderScreen(
                     val body = @Composable {
                       SelectionContainer {
                         PostContentView(
-                            content = state.content,
+                            content = opContent,
                             // A notch under the component default: a forum post
                             // is dense text, and 16sp reads like a pull quote.
                             baseSize = 15,
@@ -432,7 +440,7 @@ fun ReaderScreen(
                                 navigator.openUrl(context, it)
                             },
                             onOpenImage = { image ->
-                                viewer = imageViewerFor(state.content.images, image, state.imageViewerSource())
+                                viewer = imageViewerFor(opContent.images, image, state.imageViewerSource())
                             },
                             onOpenVideo = { video ->
                                 videoUrl = DiscourseConfig.absoluteUrl(video.src)
@@ -467,6 +475,20 @@ fun ReaderScreen(
                         ) { body() }
                     } else {
                         body()
+                    }
+                    state.firstPostId?.let { opId ->
+                        // Reading in another language: the opening post comes translated.
+                        LaunchedEffect(opId, state.content, readerCode) {
+                            viewModel.autoTranslate(opId, state.content, state.firstPostSourceLocale)
+                        }
+                        TranslateLine(
+                            content = state.content,
+                            sourceLocale = state.firstPostSourceLocale,
+                            translation = state.translations[opId] ?: state.firstPostServerTranslation,
+                            translating = opId in state.translating,
+                            readerCode = readerCode,
+                            onTranslate = { viewModel.translate(opId) },
+                        )
                     }
                     state.lottery?.let { lottery ->
                         LotteryCard(
@@ -563,6 +585,10 @@ fun ReaderScreen(
                             .background(Nocturne.surface),
                     )
                 }
+                // Each reply as it comes into view, not the whole thread at once.
+                if (!comment.isLoadMore && !comment.deleted) {
+                    LaunchedEffect(comment.id, readerCode) { viewModel.autoTranslate(comment.id, comment.content, comment.sourceLocale) }
+                }
                 ReplyRow(
                     comment = comment,
                     collapsed = comment.postNumber in state.collapsed,
@@ -631,6 +657,12 @@ fun ReaderScreen(
                         viewer = imageViewerFor(comment.content.images, image, state.imageViewerSource(withActions = false))
                     },
                     onLoadMoreChildren = viewModel::loadMoreChildren,
+                    translation = state.translations[comment.id] ?: comment.translatedContent?.let { translated ->
+                        PostTranslation(sourceName = comment.sourceName ?: comment.sourceLocale.orEmpty(), content = translated, title = null)
+                    },
+                    translating = comment.id in state.translating,
+                    readerCode = readerCode,
+                    onTranslate = { viewModel.translate(comment.id) },
                     onOpenVideo = { videoUrl = DiscourseConfig.absoluteUrl(it.src) },
                     isOp = opName != null && comment.author.equals(opName, ignoreCase = true),
                     isAccepted = comment.postNumber == state.acceptedPostNumber,

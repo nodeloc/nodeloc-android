@@ -143,7 +143,7 @@ class LegacyMappingTest {
 
     @Test
     fun `report reasons round-trip through the old action type ids`() {
-        val types = Legacy.reportTypes(chinese = false)
+        val types = Legacy.reportTypes()
         types.forEach { assertEquals(it.nameKey, Legacy.reportReasonFor(it.id)) }
         assertTrue(types.all { it.isFlag && "Post" in it.appliesTo })
     }
@@ -284,5 +284,29 @@ class LegacyMappingTest {
 
         assertNull(Legacy.topicListItem(row("""{"kind":"auction"}"""), null).special)
         assertNull(Legacy.topicListItem(json.decodeFromString(ApiTopicSummary.serializer(), """{"id":2,"title":"t"}"""), null).special)
+    }
+
+    @Test
+    fun `a translated topic keeps the original as its body and the translation beside it`() {
+        val page = NodelocApi.json.decodeFromString(ApiTopicPage.serializer(), """
+            {"topic":{"id":7,"title":"Pretty awkward!","title_translated":true,"original_title":"很尴尬的事！"},
+             "posts":[
+               {"id":1,"post_number":1,"html":"<p>The day before</p>","original_html":"<p>前天</p>",
+                "translated":true,"source_locale":"zh-CN","source_name":"简体中文"},
+               {"id":2,"post_number":2,"html":"<p>It is fine</p>","source_locale":"en","source_name":"English"}
+             ]}
+        """.trimIndent())
+        val topic = Legacy.topicResponse(page, nodeId = null, viewer = Legacy.Viewer(null, false))
+        assertEquals("很尴尬的事！", topic.title)
+        assertEquals("Pretty awkward!", topic.fancyTitle)
+        assertEquals(true, topic.fancyTitleLocalized)
+        val (first, second) = topic.postStream.posts
+        assertEquals("<p>前天</p>", first.cooked)
+        assertEquals("<p>The day before</p>", first.translatedCooked)
+        assertEquals("简体中文", first.sourceName)
+        // Already in the reader's language: no translation, the language still named.
+        assertEquals("<p>It is fine</p>", second.cooked)
+        assertNull(second.translatedCooked)
+        assertEquals("en", second.sourceLocale)
     }
 }

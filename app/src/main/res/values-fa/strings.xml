@@ -2259,4 +2259,20 @@
     <string name="special_go_trade">مشاهده</string>
     <string name="special_see_result">نتیجه</string>
     <string name="sidebar_joined_nodes">گره‌های عضوشده</string>
+    <string name="report_reason_spam">هرزنامه</string>
+    <string name="report_reason_inappropriate">محتوای نامناسب</string>
+    <string name="report_reason_harassment">آزار یا توهین</string>
+    <string name="report_reason_off_topic">خارج از موضوع</string>
+    <string name="report_reason_illegal">محتوای غیرقانونی</string>
+    <string name="report_reason_copyright">نقض حق نشر</string>
+    <string name="report_reason_other">دلیل دیگر</string>
+    <string name="apps_by_author">از %1$s</string>
+    <string name="post_translate">ترجمه</string>
+    <string name="post_translating">در حال ترجمه…</string>
+    <string name="post_translated_from">ترجمه از %1$s</string>
+    <string name="post_show_original">نمایش متن اصلی</string>
+    <string name="post_show_translation">نمایش ترجمه</string>
+    <string name="post_translate_same">این نوشته از قبل به %1$s است</string>
+    <string name="settings_auto_translate">ترجمه خودکار</string>
+    <string name="settings_auto_translate_d">نوشته‌هایی که به زبان دیگری هستند به زبان شما نمایش داده شوند</string>
 </resources>

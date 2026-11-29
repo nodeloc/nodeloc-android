@@ -2247,4 +2247,20 @@
     <string name="special_go_trade">見る</string>
     <string name="special_see_result">結果を見る</string>
     <string name="sidebar_joined_nodes">参加中のノード</string>
+    <string name="report_reason_spam">スパム</string>
+    <string name="report_reason_inappropriate">不適切な内容</string>
+    <string name="report_reason_harassment">嫌がらせ・攻撃</string>
+    <string name="report_reason_off_topic">話題外</string>
+    <string name="report_reason_illegal">違法な内容</string>
+    <string name="report_reason_copyright">著作権侵害</string>
+    <string name="report_reason_other">その他</string>
+    <string name="apps_by_author">作者 %1$s</string>
+    <string name="post_translate">翻訳</string>
+    <string name="post_translating">翻訳中…</string>
+    <string name="post_translated_from">%1$sから翻訳</string>
+    <string name="post_show_original">原文を表示</string>
+    <string name="post_show_translation">翻訳を表示</string>
+    <string name="post_translate_same">原文はすでに%1$sです</string>
+    <string name="settings_auto_translate">自動翻訳</string>
+    <string name="settings_auto_translate_d">他の言語で書かれた投稿をあなたの言語で表示します</string>
 </resources>

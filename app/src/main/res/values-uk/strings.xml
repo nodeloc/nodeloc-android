@@ -2281,4 +2281,20 @@
     <string name="special_go_trade">Відкрити</string>
     <string name="special_see_result">Підсумки</string>
     <string name="sidebar_joined_nodes">Мої вузли</string>
+    <string name="report_reason_spam">Спам</string>
+    <string name="report_reason_inappropriate">Неприйнятний вміст</string>
+    <string name="report_reason_harassment">Образи або цькування</string>
+    <string name="report_reason_off_topic">Не по темі</string>
+    <string name="report_reason_illegal">Незаконний вміст</string>
+    <string name="report_reason_copyright">Порушення авторських прав</string>
+    <string name="report_reason_other">Інше</string>
+    <string name="apps_by_author">Автор: %1$s</string>
+    <string name="post_translate">Перекласти</string>
+    <string name="post_translating">Переклад…</string>
+    <string name="post_translated_from">Перекладено з: %1$s</string>
+    <string name="post_show_original">Показати оригінал</string>
+    <string name="post_show_translation">Показати переклад</string>
+    <string name="post_translate_same">Допис уже мовою: %1$s</string>
+    <string name="settings_auto_translate">Автопереклад</string>
+    <string name="settings_auto_translate_d">Показувати дописи іншими мовами в перекладі на вашу</string>
 </resources>

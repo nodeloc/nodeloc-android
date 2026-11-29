@@ -2248,4 +2248,20 @@
     <string name="special_go_trade">Xem</string>
     <string name="special_see_result">Xem kết quả</string>
     <string name="sidebar_joined_nodes">Node đã tham gia</string>
+    <string name="report_reason_spam">Thư rác</string>
+    <string name="report_reason_inappropriate">Nội dung không phù hợp</string>
+    <string name="report_reason_harassment">Quấy rối hoặc công kích</string>
+    <string name="report_reason_off_topic">Lạc đề</string>
+    <string name="report_reason_illegal">Nội dung vi phạm pháp luật</string>
+    <string name="report_reason_copyright">Vi phạm bản quyền</string>
+    <string name="report_reason_other">Lý do khác</string>
+    <string name="apps_by_author">bởi %1$s</string>
+    <string name="post_translate">Dịch</string>
+    <string name="post_translating">Đang dịch…</string>
+    <string name="post_translated_from">Dịch từ %1$s</string>
+    <string name="post_show_original">Xem bản gốc</string>
+    <string name="post_show_translation">Xem bản dịch</string>
+    <string name="post_translate_same">Bài viết đã ở %1$s</string>
+    <string name="settings_auto_translate">Tự động dịch</string>
+    <string name="settings_auto_translate_d">Hiển thị bài viết bằng ngôn ngữ khác đã được dịch sang ngôn ngữ của bạn</string>
 </resources>

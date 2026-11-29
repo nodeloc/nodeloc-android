@@ -550,7 +550,7 @@ fun AppDetailScreen(slug: String, navigator: Navigator) {
                 Column(Modifier.weight(1f)) {
                     Text(detail.name, style = Type.heading(20, FontWeight.SemiBold), color = Nocturne.text)
                     detail.author?.username?.let {
-                        Text("by $it", style = Type.body(12), color = Nocturne.muted(0.45f))
+                        Text(stringResource(R.string.apps_by_author, it), style = Type.body(12), color = Nocturne.muted(0.45f))
                     }
                 }
             }

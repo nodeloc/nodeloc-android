@@ -132,6 +132,23 @@ data class ApiTopicSpecial(
 @Serializable
 data class ApiPollLeading(val option: String = "", val percent: Int = 0)
 
+/**
+ * `POST /api/v1/posts/{id}/translation`: the post in the asked language.
+ * `html` is the translation whenever there is one. `same` is not "no
+ * translation": the server also sets it for one made on the spot and not
+ * stored, html and all; only an empty html means the original already is
+ * that language. `title` only for an opening post.
+ */
+@Serializable
+data class ApiPostTranslation(
+    val sourceLocale: String = "",
+    val sourceName: String = "",
+    val locale: String = "",
+    val same: Boolean = false,
+    val title: String? = null,
+    val html: String? = null,
+)
+
 @Serializable
 data class ApiCardMedia(
     val images: List<ApiCardImage> = emptyList(),
@@ -196,12 +213,26 @@ data class ApiPost(
     // Thread view only.
     val depth: Int? = null,
     val replies: Int? = null,
+    /**
+     * The reader's language, from stored translations only (2026-11-29):
+     * `translated` means `html` is the translation and `original_html` the
+     * post as written. `source_locale` / `source_name` say what it was written
+     * in, translated or not; empty when the server never worked it out.
+     */
+    val sourceLocale: String? = null,
+    val sourceName: String? = null,
+    val translated: Boolean = false,
+    val originalHtml: String? = null,
 )
 
 @Serializable
 data class ApiTopicDetail(
     val id: Int = 0,
+    /** In the reader's language, the same title the lists show; see [originalTitle]. */
     val title: String = "",
+    val titleTranslated: Boolean = false,
+    /** The title as written, only when [title] is a translation. */
+    val originalTitle: String? = null,
     val nodeSlug: String? = null,
     val nodeName: String? = null,
     val author: String? = null,

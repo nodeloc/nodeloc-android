@@ -82,17 +82,40 @@ object DiscourseFormat {
         return at.format(monthDayTime())
     }
 
+    /**
+     * "5 分钟前", "5m ago", "5 分前" — how long ago, in the app's language.
+     *
+     * ICU's narrow style, through the default locale: callers are ViewModels
+     * and mappers with no Context to ask, and AppLocale keeps the default in
+     * step with the language picked in Settings. It was a hand-rolled "5m",
+     * which every language but English read as a typo. The formatter is
+     * looked up per call (ICU caches it) so a language switch takes effect on
+     * the next row mapped, not at the next process start.
+     */
     fun relative(raw: String?): String {
         val instant = instant(raw) ?: return ""
         val seconds = ((System.currentTimeMillis() - instant.toEpochMilli()) / 1000).coerceAtLeast(0)
-        return when {
-            seconds < 60 -> "now"
-            seconds < 3600 -> "${seconds / 60}m"
-            seconds < 86_400 -> "${seconds / 3600}h"
-            seconds < 604_800 -> "${seconds / 86_400}d"
-            seconds < 2_629_800 -> "${seconds / 604_800}w"
-            else -> "${seconds / 2_629_800}mo"
+        val formatter = android.icu.text.RelativeDateTimeFormatter.getInstance(
+            android.icu.util.ULocale.forLocale(java.util.Locale.getDefault()),
+            null,
+            android.icu.text.RelativeDateTimeFormatter.Style.NARROW,
+            android.icu.text.DisplayContext.CAPITALIZATION_FOR_STANDALONE,
+        )
+        if (seconds < 60) {
+            return formatter.format(
+                android.icu.text.RelativeDateTimeFormatter.Direction.PLAIN,
+                android.icu.text.RelativeDateTimeFormatter.AbsoluteUnit.NOW,
+            )
         }
+        val (amount, unit) = when {
+            seconds < 3600 -> seconds / 60 to android.icu.text.RelativeDateTimeFormatter.RelativeUnit.MINUTES
+            seconds < 86_400 -> seconds / 3600 to android.icu.text.RelativeDateTimeFormatter.RelativeUnit.HOURS
+            seconds < 604_800 -> seconds / 86_400 to android.icu.text.RelativeDateTimeFormatter.RelativeUnit.DAYS
+            seconds < 2_629_800 -> seconds / 604_800 to android.icu.text.RelativeDateTimeFormatter.RelativeUnit.WEEKS
+            seconds < 31_557_600 -> seconds / 2_629_800 to android.icu.text.RelativeDateTimeFormatter.RelativeUnit.MONTHS
+            else -> seconds / 31_557_600 to android.icu.text.RelativeDateTimeFormatter.RelativeUnit.YEARS
+        }
+        return formatter.format(amount.toDouble(), android.icu.text.RelativeDateTimeFormatter.Direction.LAST, unit)
     }
 
     private val dayFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd").withZone(ZoneId.systemDefault())

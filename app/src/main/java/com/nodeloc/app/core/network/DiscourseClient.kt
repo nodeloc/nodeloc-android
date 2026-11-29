@@ -185,6 +185,12 @@ class DiscourseClient(
     @Volatile private var nodes: List<ApiNode> = emptyList()
     @Volatile private var nodesAt: Long = 0
 
+    /** Drops the cached directory: node names and descriptions come back in the reader's language. */
+    fun forgetNodeDirectory() {
+        nodes = emptyList()
+        nodesAt = 0
+    }
+
     /** Every node, cached briefly: ids, slugs and the tree are needed on most screens. */
     suspend fun nodeDirectory(force: Boolean = false): List<ApiNode> = nodeMutex.withLock {
         val fresh = System.currentTimeMillis() - nodesAt < 5 * 60_000
@@ -329,7 +335,7 @@ class DiscourseClient(
             .map { AuthProvider(name = it.name, prettyNameOverride = it.label, providerUrl = it.url, iconOverride = it.icon) }
         return SiteResponse(
             categories = all.map { Legacy.category(it) },
-            postActionTypes = Legacy.reportTypes(Locale.getDefault().language == "zh"),
+            postActionTypes = Legacy.reportTypes(),
             // The server folds a reply whose score drops below -5; the app folds
             // at or below its threshold.
             voteCollapseScoreThreshold = -6,
@@ -1091,6 +1097,10 @@ class DiscourseClient(
     suspend fun unlikePost(id: Int) {
         castVote(id, VoteDirection.None)
     }
+
+    /** A post in [locale] (a server language code), stored or translated now; see ApiPostTranslation. */
+    suspend fun translatePost(postId: Int, locale: String): ApiPostTranslation =
+        send("POST", "api/v1/posts/$postId/translation", buildJsonObject { put("locale", JsonPrimitive(locale)) })
 
     /** Bookmarks are keyed by post; the "bookmark id" handed back is the post id. */
     suspend fun bookmark(postId: Int): BookmarkCreated {

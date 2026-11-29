@@ -88,7 +88,7 @@ class PushRepository(
         PushCategory.entries.forEach { category ->
             val channel = NotificationChannel(
                 category.id,
-                appContext.getString(category.titleRes),
+                com.nodeloc.app.core.util.AppLocale.localized(appContext).getString(category.titleRes),
                 NotificationManager.IMPORTANCE_DEFAULT,
             ).apply { description = appContext.getString(category.detailRes) }
             manager.createNotificationChannel(channel)
@@ -98,7 +98,7 @@ class PushRepository(
         manager.createNotificationChannel(
             NotificationChannel(
                 SERVER_CHANNEL_ID,
-                appContext.getString(R.string.inbox_notifications),
+                com.nodeloc.app.core.util.AppLocale.localized(appContext).getString(R.string.inbox_notifications),
                 NotificationManager.IMPORTANCE_DEFAULT,
             ),
         )
@@ -257,7 +257,7 @@ class PushRepository(
         // The server already wrote the sentence, in the reader's own language
         // and with the site's own wording. Rewriting it here would be a second
         // place for it to be wrong.
-        val title = payload["title"].orEmpty().ifBlank { appContext.getString(R.string.app_name) }
+        val title = payload["title"].orEmpty().ifBlank { com.nodeloc.app.core.util.AppLocale.localized(appContext).getString(R.string.app_name) }
         val body = payload["body"].orEmpty()
 
         val intent = Intent(appContext, MainActivity::class.java).apply {

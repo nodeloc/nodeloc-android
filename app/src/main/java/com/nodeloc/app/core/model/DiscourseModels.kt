@@ -464,7 +464,13 @@ data class TopicPost(
     val name: String? = null,
     val avatarTemplate: String? = null,
     val createdAt: String? = null,
+    /** The post as written. */
     val cooked: String? = null,
+    /** The server's translation into the reader's language, when it has one. */
+    val translatedCooked: String? = null,
+    /** What it was written in: a code (`zh-CN`) and that language's own name (简体中文). */
+    val sourceLocale: String? = null,
+    val sourceName: String? = null,
     val postNumber: Int? = null,
     val replyToPostNumber: Int? = null,
     val actionsSummary: List<ActionSummary>? = null,

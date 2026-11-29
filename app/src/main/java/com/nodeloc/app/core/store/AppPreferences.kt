@@ -53,6 +53,7 @@ class AppPreferences(context: Context) {
 
         val readTopics = stringSetPreferencesKey("read_topics")
         val videoMuted = booleanPreferencesKey("video_muted")
+        val autoTranslate = booleanPreferencesKey("auto_translate")
 
         /**
          * The day the account last checked in, as the server counted it.
@@ -292,6 +293,19 @@ class AppPreferences(context: Context) {
 
     suspend fun setVideoMuted(value: Boolean) {
         store.edit { it[Keys.videoMuted] = value }
+    }
+
+    // ------------------------------------------------------- translation
+
+    /**
+     * 设置 › 偏好 › 自动翻译: posts in another language arrive translated in
+     * the reader. On unless turned off, as on iOS. This device only — the 2.0
+     * site has no account setting for it.
+     */
+    val autoTranslate: Flow<Boolean> = flow { it[Keys.autoTranslate] ?: true }
+
+    suspend fun setAutoTranslate(value: Boolean) {
+        store.edit { it[Keys.autoTranslate] = value }
     }
 
     // ---------------------------------------------------------- check-in

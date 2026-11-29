@@ -152,6 +152,13 @@ fun ReplyRow(
     /** The source, once opened. */
     revealedSource: String? = null,
     onToggleOriginal: () -> Unit = {},
+    /** A translation asked for under this reply; see [PostTranslation]. */
+    translation: PostTranslation? = null,
+    translating: Boolean = false,
+    /** The reader's server language; [TranslateLine] offers 翻译 against it. */
+    readerCode: String = "",
+    /** Null hides 翻译 altogether. */
+    onTranslate: (() -> Unit)? = null,
 ) {
     if (comment.isLoadMore) {
         LoadMoreRow(comment, isLoadingChildren) { onLoadMoreChildren(comment.loadMoreParent) }
@@ -202,9 +209,10 @@ fun ReplyRow(
                 exit = if (motion) shrinkVertically(CollapseSize) + fadeOut(CollapseAlpha) else ExitTransition.None,
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.s2)) {
+                    val shown = translation?.takeUnless { it.showingOriginal }?.content ?: comment.content
                     val body = @Composable {
                         PostContentView(
-                            content = comment.content,
+                            content = shown,
                             baseSize = 15,
                             lineExtra = 7,
                             onOpenLink = onOpenLink,
@@ -226,6 +234,17 @@ fun ReplyRow(
                     // a folded post is how it gets unfolded for everyone.
                     if (lowScore) LowScoreFold(maxHeight = 64.dp, onExpand = onExpandLowScore) { body() }
                     else body()
+
+                    if (onTranslate != null && !comment.deleted) {
+                        TranslateLine(
+                            content = comment.content,
+                            sourceLocale = comment.sourceLocale,
+                            translation = translation,
+                            translating = translating,
+                            readerCode = readerCode,
+                            onTranslate = onTranslate,
+                        )
+                    }
 
                     comment.redEnvelopeClaim?.pointsReceived?.let { points ->
                         TagChip(stringResource(R.string.reader_claimed_points, points), style = TagStyle.Accent2)

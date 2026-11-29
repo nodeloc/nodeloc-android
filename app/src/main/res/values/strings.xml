@@ -2260,4 +2260,20 @@
     <string name="special_go_trade">View</string>
     <string name="special_see_result">Results</string>
     <string name="sidebar_joined_nodes">Joined nodes</string>
+    <string name="report_reason_spam">Spam</string>
+    <string name="report_reason_inappropriate">Inappropriate</string>
+    <string name="report_reason_harassment">Harassment</string>
+    <string name="report_reason_off_topic">Off-topic</string>
+    <string name="report_reason_illegal">Illegal</string>
+    <string name="report_reason_copyright">Copyright</string>
+    <string name="report_reason_other">Something else</string>
+    <string name="apps_by_author">by %1$s</string>
+    <string name="post_translate">Translate</string>
+    <string name="post_translating">Translating…</string>
+    <string name="post_translated_from">Translated from %1$s</string>
+    <string name="post_show_original">Show original</string>
+    <string name="post_show_translation">Show translation</string>
+    <string name="post_translate_same">This post is already in %1$s</string>
+    <string name="settings_auto_translate">Translate automatically</string>
+    <string name="settings_auto_translate_d">Show posts written in another language translated into yours</string>
 </resources>

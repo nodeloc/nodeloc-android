@@ -106,7 +106,13 @@ data class PostComment(
     val source: String? = null,
     val authorName: String? = null,
     val time: String,
+    /** The post as written. */
     val content: PostContent,
+    /** The server's translation into the reader's language, when it has one; the reader shows it first. */
+    val translatedContent: PostContent? = null,
+    /** What it was written in (`zh-CN`, 简体中文); null when the server does not know. */
+    val sourceLocale: String? = null,
+    val sourceName: String? = null,
     val redEnvelopeClaim: RedEnvelopeClaim? = null,
     /**
      * A reply can hold a poll like any other post. These used to be dropped on

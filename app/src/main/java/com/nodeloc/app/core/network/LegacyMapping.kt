@@ -143,7 +143,12 @@ object Legacy {
             username = post.author,
             avatarTemplate = post.authorAvatar,
             createdAt = post.createdAt,
-            cooked = post.html,
+            // The original stays the post's body; a translation rides beside
+            // it, so the reader can offer 查看原文 without asking again.
+            cooked = post.originalHtml?.takeIf { post.translated && it.isNotEmpty() } ?: post.html,
+            translatedCooked = post.html.takeIf { post.translated && !post.originalHtml.isNullOrEmpty() },
+            sourceLocale = post.sourceLocale?.takeIf { it.isNotEmpty() },
+            sourceName = post.sourceName?.takeIf { it.isNotEmpty() },
             postNumber = post.postNumber,
             replyToPostNumber = post.replyToPostNumber,
             actionsSummary = listOf(ActionSummary(id = 2, count = likes, acted = post.viewerVote > 0)),
@@ -200,7 +205,10 @@ object Legacy {
         val replies = topic.replyCount ?: (posts.size - 1).coerceAtLeast(0)
         return TopicResponse(
             id = topic.id,
-            title = topic.title,
+            // As written; the translation goes where 1.x put a localized title.
+            title = topic.originalTitle?.takeIf { topic.titleTranslated && it.isNotEmpty() } ?: topic.title,
+            fancyTitle = topic.title.takeIf { topic.titleTranslated && !topic.originalTitle.isNullOrEmpty() },
+            fancyTitleLocalized = topic.titleTranslated && !topic.originalTitle.isNullOrEmpty(),
             archetype = "regular",
             highestPostNumber = topic.highestPostNumber,
             postsCount = replies + 1,
@@ -605,19 +613,16 @@ object Legacy {
 
     fun reportReasonFor(actionTypeId: Int): String = reportReasons.getOrNull(actionTypeId - 1) ?: "other"
 
-    fun reportTypes(chinese: Boolean): List<PostActionType> = reportReasons.mapIndexed { index, reason ->
-        val (zh, en) = when (reason) {
-            "spam" -> "垃圾广告" to "Spam"
-            "inappropriate" -> "不当内容" to "Inappropriate"
-            "harassment" -> "骚扰或攻击" to "Harassment"
-            "off_topic" -> "离题" to "Off-topic"
-            "illegal" -> "违法内容" to "Illegal"
-            "copyright" -> "侵犯版权" to "Copyright"
-            else -> "其他" to "Something else"
-        }
+    /**
+     * The reasons as action types. [PostActionType.name] is only a fallback:
+     * the report dialog shows each reason in the app's language by its
+     * [PostActionType.nameKey]. It used to pick between a Chinese and an
+     * English name here, which left the other eight languages in English.
+     */
+    fun reportTypes(): List<PostActionType> = reportReasons.mapIndexed { index, reason ->
         PostActionType(
             id = index + 1,
-            name = if (chinese) zh else en,
+            name = reason,
             nameKey = reason,
             appliesTo = listOf("Post"),
             position = index,

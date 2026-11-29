@@ -39,6 +39,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -119,6 +121,17 @@ data class ReaderState(
     val expandedLowScore: Set<Int> = emptySet(),
     val polls: List<PostPoll> = emptyList(),
     val myPollVotes: Map<String, List<String>> = emptyMap(),
+    /**
+     * Posts whose translation the reader has touched, by post id: fetched on
+     * request, or the server's with 查看原文 flipped. Wins over the server's.
+     */
+    val translations: Map<Int, PostTranslation> = emptyMap(),
+    /** The opening post in the reader's language, as the topic arrived; see [PostComment.translatedContent]. */
+    val firstPostServerTranslation: PostTranslation? = null,
+    /** What the opening post was written in, when the server knows. */
+    val firstPostSourceLocale: String? = null,
+    /** Posts whose translation is on its way. */
+    val translating: Set<Int> = emptySet(),
     val lottery: PostLottery? = null,
     val redEnvelope: TopicRedEnvelope? = null,
     val totalReplyCount: Int = 0,
@@ -332,11 +345,9 @@ class ReaderViewModel : ViewModel() {
                 val counterpart = others.singleOrNull()
 
                 _state.value = _state.value.copy(
-                    title = DiscourseFormat.displayTitle(
-                        topic.fancyTitle,
-                        topic.fancyTitleLocalized,
-                        topic.title,
-                    ),
+                    // As written: the translated title travels with the opening
+                    // post's translation, so 查看原文 can bring both back together.
+                    title = topic.title,
                     categoryId = topic.categoryId,
                     nodeName = category?.name.orEmpty(),
                     nodeSlug = category?.slug.orEmpty(),
@@ -356,6 +367,10 @@ class ReaderViewModel : ViewModel() {
                     pinned = topic.pinned,
                     featured = topic.featured,
                     content = first?.let { contentFor(it) } ?: PostContent.Empty,
+                    firstPostServerTranslation = first?.let { post ->
+                        serverTranslation(post, title = topic.fancyTitle.takeIf { topic.fancyTitleLocalized == true })
+                    },
+                    firstPostSourceLocale = first?.sourceLocale,
                     firstPostId = first?.id,
                     firstPostVersion = first?.version ?: 1,
                     firstPostCanEdit = first?.canEdit == true,
@@ -989,6 +1004,9 @@ class ReaderViewModel : ViewModel() {
                 time = DiscourseFormat.relative(post.createdAt),
                 source = post.mobileSource,
                 content = contentFor(post),
+                translatedContent = translatedContentFor(post),
+                sourceLocale = post.sourceLocale,
+                sourceName = post.sourceName,
                 // Only on the post that claimed it; see RedEnvelopeClaim.
                 redEnvelopeClaim = post.redEnvelopeClaim?.takeIf { it.postId == post.id },
                 votes = post.likeCount + likeDelta(post),
@@ -1073,6 +1091,25 @@ class ReaderViewModel : ViewModel() {
         ParsedContentCache.get(cacheKey(post)) ?: PostHtmlParser.parseSync(post.cooked)
             .also { ParsedContentCache.put(cacheKey(post), it) }
 
+    /** Keyed by language too: switching it must not hand back the last one's text. */
+    private fun translatedKey(post: TopicPost) =
+        "${cacheKey(post)}-tr-${com.nodeloc.app.core.util.AppLocale.readingLanguage()}"
+
+    private fun translatedContentFor(post: TopicPost): PostContent? {
+        val html = post.translatedCooked ?: return null
+        return ParsedContentCache.get(translatedKey(post)) ?: PostHtmlParser.parseSync(html)
+            .also { ParsedContentCache.put(translatedKey(post), it) }
+    }
+
+    private fun serverTranslation(post: TopicPost, title: String? = null): PostTranslation? {
+        val content = translatedContentFor(post) ?: return null
+        return PostTranslation(
+            sourceName = post.sourceName ?: post.sourceLocale.orEmpty(),
+            content = content,
+            title = title?.takeIf { it.isNotBlank() },
+        )
+    }
+
     /**
      * Parses every body in one concurrent pass so the row builder stays
      * synchronous. Default dispatcher: this is CPU work, not I/O.
@@ -1081,8 +1118,11 @@ class ReaderViewModel : ViewModel() {
         val pending = posts.filter { ParsedContentCache.get(cacheKey(it)) == null }
         if (pending.isEmpty()) return
         withContext(Dispatchers.Default) {
-            pending.map { post ->
-                async { cacheKey(post) to PostHtmlParser.parseSync(post.cooked) }
+            pending.flatMap { post ->
+                listOfNotNull(
+                    async { cacheKey(post) to PostHtmlParser.parseSync(post.cooked) },
+                    post.translatedCooked?.let { html -> async { translatedKey(post) to PostHtmlParser.parseSync(html) } },
+                )
             }.awaitAll()
         }.forEach { (key, content) -> ParsedContentCache.put(key, content) }
     }
@@ -1512,6 +1552,94 @@ class ReaderViewModel : ViewModel() {
      * id is either the one the topic arrived with or the one creating it just
      * handed back.
      */
+    /**
+     * 翻译 under a post: fetches the translation the first time, then flips
+     * between it and the original. The endpoint wants a signed-in reader.
+     */
+    fun translate(postId: Int) {
+        (_state.value.translations[postId] ?: serverTranslationOf(postId))?.let { known ->
+            _state.update { it.copy(translations = it.translations + (postId to known.copy(showingOriginal = !known.showingOriginal))) }
+            return
+        }
+        if (postId in _state.value.translating) return
+        if (!services.session.isSignedIn.value) {
+            com.nodeloc.app.feature.nav.LoginGate.show()
+            return
+        }
+        fetchTranslation(postId, automatic = false)
+    }
+
+    /** Posts the automatic pass already tried, this reading; a failure is not retried on every scroll. */
+    private val autoTried = mutableSetOf<Int>()
+
+    /** 设置 › 偏好 › 自动翻译; the button works either way. */
+    private val autoTranslateOn = services.preferences.autoTranslate
+        .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, true)
+
+    /** Set once the hourly allowance for fresh translations runs out: the rest keep their 翻译 button. */
+    private var autoPaused = false
+
+    /**
+     * Shows a post on screen in the reader's language without being asked,
+     * when it looks like another one — what reading in English should mean.
+     * Called as each post comes into view rather than for the whole thread:
+     * stored translations cost nothing, but a fresh one counts against the
+     * reader's 30 an hour, and a thread of 200 replies would spend that on
+     * posts nobody scrolled to. Quiet on failure; the button remains.
+     */
+    fun autoTranslate(postId: Int, content: PostContent, sourceLocale: String?) {
+        if (!autoTranslateOn.value || autoPaused || postId in autoTried) return
+        if (!services.session.isSignedIn.value) return
+        val state = _state.value
+        if (postId in state.translations || postId in state.translating) return
+        // The server already sent it in the reader's language: nothing to ask for.
+        if (serverTranslationOf(postId) != null) return
+        val reader = com.nodeloc.app.core.util.AppLocale.readingLanguage()
+        if (!offersTranslation(content.excerpt(400), sourceLocale, reader)) return
+        autoTried += postId
+        fetchTranslation(postId, automatic = true)
+    }
+
+    private fun fetchTranslation(postId: Int, automatic: Boolean) {
+        _state.update { it.copy(translating = it.translating + postId) }
+        viewModelScope.launch {
+            runCatchingCancellable { client.translatePost(postId, com.nodeloc.app.core.util.AppLocale.readingLanguage()) }
+                .onSuccess { answer ->
+                    // The html decides, not `same`: a translation made on the
+                    // spot but not kept (`Translate` sets same = !stored) comes
+                    // back with same=true and the translated html beside it,
+                    // which is how replies — translated on request, rarely
+                    // stored — got "already in 简体中文" instead of their text.
+                    val html = answer.html
+                    if (html.isNullOrBlank()) {
+                        if (!automatic) ToastCenter.show(R.string.post_translate_same, answer.sourceName.ifBlank { answer.locale })
+                    } else {
+                        val content = withContext(Dispatchers.Default) { PostHtmlParser.parseSync(html) }
+                        val translation = PostTranslation(
+                            sourceName = answer.sourceName.ifBlank { answer.sourceLocale },
+                            content = content,
+                            title = answer.title?.takeIf { it.isNotBlank() },
+                        )
+                        _state.update { it.copy(translations = it.translations + (postId to translation)) }
+                    }
+                }
+                .onFailure { error ->
+                    if (!automatic) ToastCenter.showError(error)
+                    else if ((error as? com.nodeloc.app.core.network.DiscourseError)?.isRateLimited == true) autoPaused = true
+                }
+            _state.update { it.copy(translating = it.translating - postId) }
+        }
+    }
+
+    /** The translation the topic arrived with, for the opening post or a reply on screen. */
+    private fun serverTranslationOf(postId: Int): PostTranslation? {
+        val state = _state.value
+        if (postId == state.firstPostId) return state.firstPostServerTranslation
+        val comment = state.comments.firstOrNull { it.id == postId } ?: return null
+        val content = comment.translatedContent ?: return null
+        return PostTranslation(sourceName = comment.sourceName ?: comment.sourceLocale.orEmpty(), content = content, title = null)
+    }
+
     fun bookmarkPost(postId: Int) {
         val bookmarked = isBookmarked(postId)
         setBookmarked(postId, !bookmarked)

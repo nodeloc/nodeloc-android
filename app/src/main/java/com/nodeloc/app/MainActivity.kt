@@ -57,9 +57,25 @@ class MainActivity : ComponentActivity() {
         // the very first sign-in it arrives while the user is looking at it.
         // The collector's first emission is the language this activity was
         // built with, so a start in the right language costs nothing.
-        val builtWith = AppLocale.tag.value
+        //
+        // Both languages count: the app's words, and the one the server writes
+        // titles, translations and node names in (한국어 changes only that one).
+        // recreate() alone kept every ViewModel, and with it every list already
+        // fetched in the old language, until it happened to be refreshed; so
+        // the caches go, and the screens are rebuilt with new ViewModels that
+        // ask again. The back stack itself survives, restored from saved state.
+        val builtWith = AppLocale.tag.value to AppLocale.serverTag.value
+        var relaunching = false
         lifecycleScope.launch {
-            AppLocale.tag.collect { if (it != builtWith) recreate() }
+            kotlinx.coroutines.flow.combine(AppLocale.tag, AppLocale.serverTag) { app, server -> app to server }
+                .collect { now ->
+                    // Once: the two languages usually change together.
+                    if (now == builtWith || relaunching) return@collect
+                    relaunching = true
+                    services.languageChanged()
+                    viewModelStore.clear()
+                    recreate()
+                }
         }
         // Errors reach the user as friendly text; status codes never do.
         ToastCenter.attach(this)

@@ -2248,4 +2248,20 @@
     <string name="special_go_trade">查看</string>
     <string name="special_see_result">看结果</string>
     <string name="sidebar_joined_nodes">我加入的节点</string>
+    <string name="report_reason_spam">垃圾广告</string>
+    <string name="report_reason_inappropriate">不当内容</string>
+    <string name="report_reason_harassment">骚扰或攻击</string>
+    <string name="report_reason_off_topic">离题</string>
+    <string name="report_reason_illegal">违法内容</string>
+    <string name="report_reason_copyright">侵犯版权</string>
+    <string name="report_reason_other">其他</string>
+    <string name="apps_by_author">作者 %1$s</string>
+    <string name="post_translate">翻译</string>
+    <string name="post_translating">翻译中…</string>
+    <string name="post_translated_from">译自%1$s</string>
+    <string name="post_show_original">查看原文</string>
+    <string name="post_show_translation">查看译文</string>
+    <string name="post_translate_same">原文就是%1$s，无需翻译</string>
+    <string name="settings_auto_translate">自动翻译</string>
+    <string name="settings_auto_translate_d">以其他语言发布的帖子直接显示为你的语言</string>
 </resources>

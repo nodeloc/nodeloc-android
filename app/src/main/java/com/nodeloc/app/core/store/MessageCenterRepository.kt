@@ -325,12 +325,14 @@ data class MessageCenterState(
  * rather than each running its own fetch.
  */
 class MessageCenterRepository(
-    private val context: Context,
+    private val baseContext: Context,
     private val client: DiscourseClient,
     private val session: SessionRepository,
     private val bus: MessageBusClient,
     private val snapshots: com.nodeloc.app.core.network.SnapshotStore,
 ) : AccountScoped {
+    /** Read per use: the rows are built in the app's language, which can change while this lives. */
+    private val context: Context get() = com.nodeloc.app.core.util.AppLocale.localized(baseContext)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var badgeSubscription: MessageBusClient.Subscription? = null
 

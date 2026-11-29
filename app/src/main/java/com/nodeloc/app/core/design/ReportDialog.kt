@@ -161,7 +161,7 @@ private fun ReportReason(
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Text(
-            reason.title(authorName).orEmpty(),
+            reasonLabel(reason) ?: reason.title(authorName).orEmpty(),
             style = Type.body(14, if (selected) FontWeight.SemiBold else FontWeight.Normal),
             color = if (selected) Nocturne.accent else Nocturne.text,
         )
@@ -223,6 +223,22 @@ private val TAG = Regex("<[^>]+>")
  * The reason's name with `@%{username}` filled in, or null where it names
  * somebody this screen does not know.
  */
+/**
+ * The reasons the app itself lists (LegacyMapping.reportReasons), in the app's
+ * language; null for anything else, which keeps the name it arrived with.
+ */
+@Composable
+private fun reasonLabel(type: PostActionType): String? = when (type.nameKey) {
+    "spam" -> R.string.report_reason_spam
+    "inappropriate" -> R.string.report_reason_inappropriate
+    "harassment" -> R.string.report_reason_harassment
+    "off_topic" -> R.string.report_reason_off_topic
+    "illegal" -> R.string.report_reason_illegal
+    "copyright" -> R.string.report_reason_copyright
+    "other" -> R.string.report_reason_other
+    else -> null
+}?.let { androidx.compose.ui.res.stringResource(it) }
+
 private fun PostActionType.title(author: String?): String? {
     if (!name.contains(PLACEHOLDER)) return name
     val who = author?.takeIf { it.isNotBlank() } ?: return null

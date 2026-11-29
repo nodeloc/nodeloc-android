@@ -23,6 +23,7 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * Hand-rolled container. The graph is a dozen singletons with no cycles, so a
@@ -77,6 +78,21 @@ class ServiceLocator private constructor(context: Context) {
     // Which UpdateController this is depends on the flavour: the github build
     // installs an APK, the play build opens the store listing.
     val updates = UpdateController(appContext, client)
+
+    /**
+     * The reading language changed: everything held in memory or on disk that
+     * the server wrote in the old one goes, so the next read asks again —
+     * node names, the inbox, and the disk snapshots a cold start would replay.
+     * The screens themselves are rebuilt by MainActivity.
+     */
+    fun languageChanged() {
+        client.forgetNodeDirectory()
+        snapshots.clear()
+        appScope.launch {
+            siteRepository.refresh()
+            runCatching { messageCenter.reload() }
+        }
+    }
 
     init {
         // A rejection from any call, not just the current-user fetch.

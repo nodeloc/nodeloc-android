@@ -125,9 +125,9 @@ class AuthViewModel : ViewModel() {
     private val client = services.client
     private val session = services.session
     private val preferences = services.preferences
-    // The application context: held for string resources, never an Activity.
-    @android.annotation.SuppressLint("StaticFieldLeak")
-    private val context = services.appContext
+    // The application context in the app's language, for string resources;
+    // never an Activity. Read per use, as the language can change meanwhile.
+    private val context get() = com.nodeloc.app.core.util.AppLocale.localized(services.appContext)
 
     private val _login = MutableStateFlow(LoginState())
     val login: StateFlow<LoginState> = _login.asStateFlow()

@@ -2304,4 +2304,20 @@
     <string name="special_go_trade">عرض</string>
     <string name="special_see_result">النتائج</string>
     <string name="sidebar_joined_nodes">العُقد التي انضممت إليها</string>
+    <string name="report_reason_spam">رسائل مزعجة</string>
+    <string name="report_reason_inappropriate">محتوى غير لائق</string>
+    <string name="report_reason_harassment">تحرش أو إساءة</string>
+    <string name="report_reason_off_topic">خارج الموضوع</string>
+    <string name="report_reason_illegal">محتوى غير قانوني</string>
+    <string name="report_reason_copyright">انتهاك حقوق النشر</string>
+    <string name="report_reason_other">سبب آخر</string>
+    <string name="apps_by_author">بواسطة %1$s</string>
+    <string name="post_translate">ترجمة</string>
+    <string name="post_translating">جارٍ الترجمة…</string>
+    <string name="post_translated_from">مترجم من %1$s</string>
+    <string name="post_show_original">عرض الأصل</string>
+    <string name="post_show_translation">عرض الترجمة</string>
+    <string name="post_translate_same">المنشور مكتوب أصلًا بـ%1$s</string>
+    <string name="settings_auto_translate">ترجمة تلقائية</string>
+    <string name="settings_auto_translate_d">عرض المنشورات المكتوبة بلغة أخرى مترجمةً إلى لغتك</string>
 </resources>

@@ -66,6 +66,33 @@ object AppLocale {
         return base.createConfigurationContext(config)
     }
 
+    @Volatile private var localizedCache: Pair<String?, Context>? = null
+
+    /**
+     * The application context speaking the app's language, for strings built
+     * outside an activity — notification rows, push channels, a ViewModel's
+     * error text. The bare application context speaks the phone's language,
+     * which is not this app's once one is picked in Settings: an English phone
+     * set to 简体中文 had "liked your post" in its Chinese inbox.
+     *
+     * No side effects, unlike [wrap]; read it at the moment of use, since the
+     * language can change while the process lives.
+     */
+    fun localized(context: Context): Context {
+        val app = context.applicationContext ?: context
+        val tag = _tag.value
+        localizedCache?.let { (cachedTag, cached) -> if (cachedTag == tag) return cached }
+        val result = if (tag == null) app else {
+            val locale = Locale.forLanguageTag(tag)
+            val config = Configuration(app.resources.configuration)
+            config.setLocale(locale)
+            config.setLocales(LocaleList(locale))
+            app.createConfigurationContext(config)
+        }
+        localizedCache = tag to result
+        return result
+    }
+
     fun install(context: Context) {
         appContext = context.applicationContext
         _tag.value = stored(context)
@@ -162,8 +189,39 @@ object AppLocale {
     /** The language chosen in Settings, as the picker shows it (may be one with no app strings, such as 한국어). */
     val serverTag: StateFlow<String?> = _serverTag.asStateFlow()
 
-    /** What Accept-Language should ask for: the chosen server language when there is one, else the app's. */
-    fun requestLanguage(): String = _serverTag.value ?: Locale.getDefault().toLanguageTag()
+    /**
+     * What Accept-Language should ask for: the chosen server language when
+     * there is one, else the app's.
+     *
+     * With English behind any language the server cannot write in (Ukrainian,
+     * Persian, a system language it lacks): asked for one it does not know,
+     * the server answers in the site default, Chinese, and a reader who picked
+     * Українська would get every title and notification in Chinese rather
+     * than in the English the app falls back to itself.
+     */
+    fun requestLanguage(): String {
+        val tag = _serverTag.value ?: Locale.getDefault().toLanguageTag()
+        return if (serverCodeFor(tag) == tag || tag.startsWith("en")) tag else "$tag, en;q=0.8"
+    }
+
+    /** The server language the reader reads in — what a post is translated into. */
+    fun readingLanguage(): String = serverCodeFor(_serverTag.value ?: Locale.getDefault().toLanguageTag())
+
+    /**
+     * The server language for an app or system language tag: itself when the
+     * server writes in it, the same language under the server's spelling
+     * (`zh-Hant-TW` → `zh-TW`, `ja-JP` → `ja`), else English.
+     */
+    private fun serverCodeFor(tag: String): String {
+        if (tag in serverLanguages) return tag
+        val locale = Locale.forLanguageTag(tag)
+        val language = locale.language.let { if (it == "in") "id" else it }
+        if (language == "zh") {
+            val traditional = locale.script == "Hant" || locale.country in setOf("TW", "HK", "MO")
+            return if (traditional) "zh-TW" else "zh-CN"
+        }
+        return serverLanguages.keys.firstOrNull { it == language } ?: "en"
+    }
 
     /** The closest language this app has its own strings for. */
     private fun appTagFor(code: String): String = when {
@@ -177,6 +235,12 @@ object AppLocale {
      * system. The app's own words switch at once (to the closest language it
      * has strings in); the server is told, which also keeps it on a signed-in
      * account. A refusal puts everything back and returns the failure.
+     *
+     * The server is told every time, not only for a language it has: for a
+     * signed-in reader the account's saved language outranks Accept-Language,
+     * so going back to the system's language, or to one only the app speaks,
+     * used to leave the account on the old one — the app's words changed and
+     * every title, translation and notification stayed as they were.
      */
     suspend fun chooseLanguage(code: String?, tellServer: suspend (String) -> Unit): Throwable? {
         val context = appContext ?: return null
@@ -184,18 +248,18 @@ object AppLocale {
         val previousApp = _tag.value
         setServer(context, code)
         set(code?.let(::appTagFor))
-        if (code != null && code in serverLanguages) {
-            try {
-                tellServer(code)
-                // What the account holds now, so the next sign-in's `user.locale`
-                // reads as "in agreement" rather than "changed elsewhere".
-                prefs(context).edit { putString(KEY_SYNCED, code) }
-            } catch (error: Throwable) {
-                error.rethrowIfCancellation()
-                setServer(context, previousServer)
-                set(previousApp)
-                return error
-            }
+        // After set(): following the system again restores the system default first.
+        val serverCode = serverCodeFor(code ?: Locale.getDefault().toLanguageTag())
+        try {
+            tellServer(serverCode)
+            // What the account holds now, so the next sign-in's `user.locale`
+            // reads as "in agreement" rather than "changed elsewhere".
+            prefs(context).edit { putString(KEY_SYNCED, serverCode) }
+        } catch (error: Throwable) {
+            error.rethrowIfCancellation()
+            setServer(context, previousServer)
+            set(previousApp)
+            return error
         }
         return null
     }
