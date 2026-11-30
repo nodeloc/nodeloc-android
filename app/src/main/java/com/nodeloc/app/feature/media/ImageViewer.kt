@@ -5,7 +5,12 @@ import android.content.pm.PackageManager.PERMISSION_GRANTED
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateDecay
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.rememberSplineBasedDecay
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
@@ -13,6 +18,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -68,7 +74,10 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.util.lerp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -107,8 +116,11 @@ import com.nodeloc.app.core.network.DiscourseConfig
 import com.nodeloc.app.core.util.DiscourseFormat
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+
+private const val MAX_ZOOM = 6f
 
 /**
  * What the viewer can say about where the picture came from.
@@ -253,7 +265,6 @@ fun ImageViewerOverlay(
         // needs to animate, and that is the one place a coroutine is used.
         var dragY by remember { mutableFloatStateOf(0f) }
         var settle by remember { mutableStateOf<Job?>(null) }
-        var zoomed by remember { mutableStateOf(false) }
         var chromeVisible by remember { mutableStateOf(true) }
 
         val context = LocalContext.current
@@ -290,16 +301,17 @@ fun ImageViewerOverlay(
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = backdropAlpha))) {
             HorizontalPager(
                 state = pagerState,
-                userScrollEnabled = !zoomed,
+                // Enabled while zoomed too: the zoomed page consumes its own
+                // pans, and leaves a swipe past its edge for the pager.
                 modifier = Modifier.fillMaxSize(),
             ) { page ->
                 ZoomableImage(
                     url = images[page],
+                    isCurrent = page == pagerState.settledPage,
                     // Only the page being dragged follows the finger; the
                     // pager's neighbours are not part of the gesture.
                     dragY = if (page == pagerState.currentPage) dragY else 0f,
                     shrink = if (page == pagerState.currentPage) shrink else 1f,
-                    onZoomChanged = { zoomed = it },
                     onTap = { chromeVisible = !chromeVisible },
                     onDragStart = { settle?.cancel() },
                     onDragDelta = { delta -> dragY = (dragY + delta).coerceAtLeast(0f) },
@@ -538,9 +550,9 @@ internal fun LightSystemBarIcons() {
 @Composable
 private fun ZoomableImage(
     url: String,
+    isCurrent: Boolean,
     dragY: Float,
     shrink: Float,
-    onZoomChanged: (Boolean) -> Unit,
     onTap: () -> Unit,
     onDragStart: () -> Unit,
     onDragDelta: (Float) -> Unit,
@@ -555,7 +567,22 @@ private fun ZoomableImage(
     val painter = rememberAsyncImagePainter(url)
     val state by painter.state.collectAsState()
 
-    LaunchedEffect(isZoomed) { onZoomChanged(isZoomed) }
+    val scope = rememberCoroutineScope()
+    val decay = rememberSplineBasedDecay<Float>()
+    // The double-tap animation or the fling after a pan. A finger landing
+    // cancels it, so a moving picture can be caught where it is.
+    var motion by remember { mutableStateOf<Job?>(null) }
+
+    // A picture swiped away while zoomed comes back at 1×, as in every
+    // gallery — finding it still magnified on a corner reads as a glitch.
+    LaunchedEffect(isCurrent) {
+        if (!isCurrent) {
+            motion?.cancel()
+            zoom = 1f
+            offsetX = 0f
+            offsetY = 0f
+        }
+    }
 
     /**
      * How far the image may be moved on each axis: half of however much of it
@@ -580,6 +607,78 @@ private fun ZoomableImage(
         )
     }
 
+    /**
+     * The offset that keeps the point under [focus] (container pixels) where
+     * it is while the zoom goes to [newZoom], clamped to what that zoom allows.
+     * Zooming about the centre instead made a pinch slide the picture out from
+     * between the fingers, and a double tap land somewhere other than the tap.
+     */
+    fun offsetFor(focus: Offset, newZoom: Float): Offset {
+        if (newZoom <= 1.02f) return Offset.Zero
+        val rel = focus - Offset(containerSize.width / 2f, containerSize.height / 2f)
+        val ratio = newZoom / zoom
+        val limit = maxPan(newZoom)
+        return Offset(
+            (rel.x - ratio * (rel.x - offsetX)).coerceIn(-limit.x, limit.x),
+            (rel.y - ratio * (rel.y - offsetY)).coerceIn(-limit.y, limit.y),
+        )
+    }
+
+    /** How far double tap goes: 2.5×, or far enough to fill the screen — a
+     *  long screenshot at 2.5× is still a strip down the middle. */
+    fun doubleTapZoom(): Float {
+        val intrinsic = painter.intrinsicSize
+        if (containerSize.width == 0 || intrinsic == Size.Unspecified ||
+            intrinsic.width <= 0f || intrinsic.height <= 0f
+        ) {
+            return 2.5f
+        }
+        val fit = min(containerSize.width / intrinsic.width, containerSize.height / intrinsic.height)
+        val fill = max(containerSize.width / intrinsic.width, containerSize.height / intrinsic.height)
+        return max(2.5f, fill / fit).coerceAtMost(MAX_ZOOM)
+    }
+
+    fun animateZoom(target: Float, focus: Offset) {
+        motion?.cancel()
+        val fromZoom = zoom
+        val fromX = offsetX
+        val fromY = offsetY
+        val to = offsetFor(focus, target)
+        motion = scope.launch {
+            animate(0f, 1f, animationSpec = tween(280, easing = FastOutSlowInEasing)) { t, _ ->
+                zoom = lerp(fromZoom, target, t)
+                offsetX = lerp(fromX, to.x, t)
+                offsetY = lerp(fromY, to.y, t)
+            }
+        }
+    }
+
+    /**
+     * Carries a pan on after the finger lifts. Without it the picture stopped
+     * dead on release, so a quick flick moved it only as far as the finger
+     * itself travelled — a few millimetres — and panning across a zoomed
+     * picture took a dozen short drags.
+     */
+    fun fling(velocity: Velocity) {
+        motion?.cancel()
+        motion = scope.launch {
+            launch {
+                AnimationState(offsetX, velocity.x).animateDecay(decay) {
+                    val limit = maxPan(zoom).x
+                    offsetX = value.coerceIn(-limit, limit)
+                    if (offsetX != value) cancelAnimation()
+                }
+            }
+            launch {
+                AnimationState(offsetY, velocity.y).animateDecay(decay) {
+                    val limit = maxPan(zoom).y
+                    offsetY = value.coerceIn(-limit, limit)
+                    if (offsetY != value) cancelAnimation()
+                }
+            }
+        }
+    }
+
     Box(
         Modifier
             .fillMaxSize()
@@ -590,14 +689,8 @@ private fun ZoomableImage(
             .pointerInput(Unit) {
                 detectTapGestures(
                     onTap = { onTap() },
-                    onDoubleTap = {
-                        if (zoom > 1.02f) {
-                            zoom = 1f
-                            offsetX = 0f
-                            offsetY = 0f
-                        } else {
-                            zoom = 2.5f
-                        }
+                    onDoubleTap = { at ->
+                        if (zoom > 1.02f) animateZoom(1f, at) else animateZoom(doubleTapZoom(), at)
                     },
                 )
             }
@@ -608,27 +701,63 @@ private fun ZoomableImage(
             // pager needs — changing picture barely worked. At 1x only a second
             // finger may start a zoom; everything else belongs to the pager or
             // to the dismiss gesture below.
+            //
+            // Zoomed, a one-finger drag is ours unless it starts by pushing
+            // sideways past an edge the picture is already against: that one
+            // is left unconsumed for the pager, so the next picture is still a
+            // swipe away rather than a double tap and a swipe.
             .pointerInput(Unit) {
                 awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false)
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    motion?.cancel()
+                    val tracker = VelocityTracker()
+                    var travelled = Offset.Zero
+                    tracker.addPosition(down.uptimeMillis, travelled)
+                    var pending = Offset.Zero
+                    var decided = false
+                    var mine = false
                     do {
                         val event = awaitPointerEvent()
-                        val canTransform = zoom > 1.02f || event.changes.count { it.pressed } > 1
-                        if (canTransform) {
+                        var pan = event.calculatePan()
+                        if (!decided) {
+                            if (event.changes.count { it.pressed } > 1) {
+                                decided = true
+                                mine = true
+                            } else if (zoom > 1.02f) {
+                                pending += pan
+                                if (pending.getDistance() > viewConfiguration.touchSlop) {
+                                    decided = true
+                                    val limit = maxPan(zoom)
+                                    val sideways = abs(pending.x) > abs(pending.y)
+                                    val againstEdge = (pending.x > 0f && offsetX >= limit.x - 0.5f) ||
+                                        (pending.x < 0f && offsetX <= -limit.x + 0.5f)
+                                    mine = !(sideways && againstEdge)
+                                    // The slop is movement too; dropping it made
+                                    // the picture start behind the finger.
+                                    pan = pending
+                                }
+                            }
+                        }
+                        if (mine) {
                             val gestureZoom = event.calculateZoom()
-                            val pan = event.calculatePan()
-                            zoom = (zoom * gestureZoom).coerceIn(1f, 6f)
-                            if (zoom > 1.02f) {
-                                val limit = maxPan(zoom)
-                                offsetX = (offsetX + pan.x).coerceIn(-limit.x, limit.x)
-                                offsetY = (offsetY + pan.y).coerceIn(-limit.y, limit.y)
+                            val newZoom = (zoom * gestureZoom).coerceIn(1f, MAX_ZOOM)
+                            val centroid = event.calculateCentroid(useCurrent = true)
+                            val focused = if (centroid.isSpecified) offsetFor(centroid, newZoom) else Offset(offsetX, offsetY)
+                            zoom = newZoom
+                            if (newZoom > 1.02f) {
+                                val limit = maxPan(newZoom)
+                                offsetX = (focused.x + pan.x).coerceIn(-limit.x, limit.x)
+                                offsetY = (focused.y + pan.y).coerceIn(-limit.y, limit.y)
                             } else {
                                 offsetX = 0f
                                 offsetY = 0f
                             }
+                            travelled += pan
+                            event.changes.firstOrNull()?.let { tracker.addPosition(it.uptimeMillis, travelled) }
                             event.changes.forEach { if (it.positionChanged()) it.consume() }
                         }
                     } while (event.changes.any { it.pressed })
+                    if (mine && zoom > 1.02f) fling(tracker.calculateVelocity())
                 }
             }
             // Installed only at 1×, which is exactly when a downward drag means
