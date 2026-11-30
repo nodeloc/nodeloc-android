@@ -2,13 +2,18 @@
 <!--
   The knot mark from the green logo pack (app-icon-green-*), rendered to PNG
   per density because its strokes are cut by SVG masks, which a vector drawable
-  cannot express. The pack's 1024 icon already sizes the mark so its farthest
-  point is 36dp from the centre of a 108dp canvas, the edge of the round mask,
-  so the layers are the pack's icons with their ground taken off.
+  cannot express.
 
-  Light mode is the pack's "brand" icon (white mark on brand green); night is
-  its "default" (light-green mark on deep green), from mipmap-night-*. The
-  monochrome layer is the pack's mono mark, for themed icons.
+  Sized to VI 06's Android masks, not to the pack's 1024 iOS master: there the
+  knot fills 78% of the tile, which on a 108dp layer would put the dots on the
+  edge of the 72dp circle mask and clip them. Here the knot spans 50dp
+  (dot edge to dot edge), about 70% of the visible shape, so it stays inside
+  the 66dp safe zone under every launcher mask. The VI's own mask drawings
+  sit nearer 64% (46dp), which read too small beside other icons on device.
+
+  One variant in both themes: VI 06's default "Night" (light-green knot, orange
+  nodes, deep-green ground). The monochrome layer is the pack's mono mark at
+  the same scale, for themed icons.
 -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ic_launcher_background" />

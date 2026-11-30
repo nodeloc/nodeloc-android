@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The light app icon's ground (the pack's "brand" icon). `values-night`
-         carries the dark one; a launcher that follows the system theme picks
-         the matching pair. -->
-    <color name="ic_launcher_background">#029A68</color>
+    <!-- VI 06's default icon is "Night" in both system themes. The brand-green
+         and light variants are for marketing surfaces, not the launcher. -->
+    <color name="ic_launcher_background">#0B1F18</color>
 </resources>
