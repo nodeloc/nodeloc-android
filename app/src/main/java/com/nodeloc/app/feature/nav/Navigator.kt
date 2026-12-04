@@ -122,6 +122,13 @@ class Navigator(private val controller: NavHostController) {
 
     fun openApp(slug: String) = push(Route.AppDetail(slug))
 
+    /** A game link: its page, which starts the game as soon as it knows it is one. */
+    fun openGame(slug: String, room: String?) = push(Route.AppDetail(slug, autoStart = true, room = room))
+
+    fun openGameSettings() = push(Route.SettingsGames)
+
+    fun openGameEnergyHistory() = push(Route.GameEnergyHistory)
+
     fun openSettings() = push(Route.Settings)
 
     fun openSettingsRoute(route: Any) = push(route)
@@ -207,6 +214,7 @@ class Navigator(private val controller: NavHostController) {
             is LinkDestination.Tag -> openTag(destination.name)
             LinkDestination.GroupInbox -> openInbox()
             is LinkDestination.InAppBrowser -> openBrowser(destination.url)
+            is LinkDestination.Game -> openGame(destination.slug, destination.room)
             is LinkDestination.External -> runCatching {
                 context.startActivity(Intent(Intent.ACTION_VIEW, destination.url.toUri()))
             }

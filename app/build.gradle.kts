@@ -259,6 +259,8 @@ dependencies {
     implementation(libs.firebase.analytics)
 
     implementation(libs.androidx.browser)
+    implementation(libs.androidx.webkit)
+    implementation(libs.tink.android)
     implementation(libs.androidx.exifinterface)
     implementation(libs.icons.lucide)
     implementation(libs.zxing.core)

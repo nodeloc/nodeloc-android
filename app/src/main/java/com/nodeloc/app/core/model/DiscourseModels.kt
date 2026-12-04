@@ -1466,6 +1466,9 @@ data class DirectoryApp(
 ) {
     val isWebview: Boolean get() = surface == "webview"
 
+    /** Runs in the native game container rather than the mini-app shell. */
+    val isGame: Boolean get() = surface == "game"
+
     /** Topic id from `home_url` — the first all-digit segment after "t". */
     val hostTopicId: Int?
         get() {
