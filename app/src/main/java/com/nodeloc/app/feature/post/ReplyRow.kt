@@ -63,6 +63,7 @@ import com.nodeloc.app.core.design.ConfirmDialog
 import com.nodeloc.app.core.design.BadgeTitleText
 import com.nodeloc.app.core.design.Nocturne
 import com.nodeloc.app.core.design.NodelocLoader
+import com.nodeloc.app.core.design.NodeFlairChip
 import com.nodeloc.app.core.design.PillTone
 import com.nodeloc.app.core.design.RemoteAvatar
 import com.nodeloc.app.core.design.Space
@@ -419,6 +420,7 @@ private fun AuthorRow(
             comment.flairUrl?.let {
                 RemoteAvatar(it, "", size = 14.dp)
             }
+            comment.nodeFlair?.let { NodeFlairChip(it) }
             comment.authorTitle?.takeIf { it.isNotBlank() }?.let {
                 BadgeTitleText(it, size = 11, modifier = Modifier.weight(1f, fill = false))
             }
