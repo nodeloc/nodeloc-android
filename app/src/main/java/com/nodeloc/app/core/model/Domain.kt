@@ -149,6 +149,8 @@ data class PostComment(
     val flairName: String? = null,
     val flairBgColor: String? = null,
     val flairColor: String? = null,
+    /** The author's badge in this topic's node (节点用户标识). */
+    val nodeFlair: NodeFlair? = null,
     val isLiked: Boolean = false,
     /**
      * Whether this reply is already bookmarked.

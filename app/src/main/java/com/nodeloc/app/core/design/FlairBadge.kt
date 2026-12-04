@@ -1,6 +1,11 @@
 package com.nodeloc.app.core.design
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.style.TextOverflow
+import com.nodeloc.app.core.model.NodeFlair
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -139,4 +144,30 @@ private fun parseFlairColor(raw: String?): Color? {
         else -> return null
     }
     return expanded.toLongOrNull(16)?.let { Color(it or 0xFF000000L) }
+}
+
+/**
+ * The author's badge inside a node (节点用户标识), drawn like the web's tag
+ * chip in the node's own colour: `solid` fills it, `outline` rings it, and
+ * anything else (`soft`) is a wash of the colour under text in that colour.
+ */
+@Composable
+fun NodeFlairChip(flair: NodeFlair, modifier: Modifier = Modifier) {
+    if (flair.text.isBlank()) return
+    val tint = parseFlairColor(flair.color) ?: Nocturne.accent
+    val shape = RoundedCornerShape(4.dp)
+    val (fg, bg) = when (flair.style) {
+        "solid" -> Color.White to tint
+        "outline" -> tint to Color.Transparent
+        else -> tint to tint.copy(alpha = 0.14f)
+    }
+    Box(
+        modifier
+            .clip(shape)
+            .background(bg)
+            .then(if (flair.style == "outline") Modifier.border(1.dp, tint, shape) else Modifier)
+            .padding(horizontal = 5.dp, vertical = 1.dp),
+    ) {
+        Text(flair.text, style = Type.body(10), color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }
