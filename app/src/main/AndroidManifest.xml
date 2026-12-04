@@ -128,6 +128,22 @@
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density|fontScale"
             android:theme="@style/Theme.Nodeloc" />
 
+        <!--
+            A game from the games directory (feature/games): full screen, bars
+            hidden, in the orientation its manifest asks for, which is set at
+            run time; fullUser until then. In the app's own task, so leaving it
+            returns to where it was opened. singleTop lets an invite for the
+            game already open reach it instead of stacking a copy.
+        -->
+        <activity
+            android:name=".feature.games.GameActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:screenOrientation="fullUser"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale"
+            android:theme="@style/Theme.Nodeloc" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

@@ -53,13 +53,16 @@ object Route {
     @Serializable data class NodeSearch(val slug: String)
 
     @Serializable data object Apps
-    @Serializable data class AppDetail(val slug: String)
+    /** [autoStart]: opened from a game link, so the game starts once the page knows it is one. */
+    @Serializable data class AppDetail(val slug: String, val autoStart: Boolean = false, val room: String? = null)
+    @Serializable data object GameEnergyHistory
 
     @Serializable data object Settings
     @Serializable data object SettingsPush
     @Serializable data object SettingsPostSource
     @Serializable data object SettingsSecurity
     @Serializable data object SettingsBlocked
+    @Serializable data object SettingsGames
     @Serializable data object ProfileEdit
 
     @Serializable data object Auth

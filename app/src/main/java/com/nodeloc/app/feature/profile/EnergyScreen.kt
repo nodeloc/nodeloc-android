@@ -124,6 +124,9 @@ fun EnergyScreen(navigator: Navigator) {
                     onTransfer = { transferring = true },
                 )
             }
+            item(key = "game-energy") {
+                com.nodeloc.app.feature.games.GameEnergyLine(onClick = navigator::openGameEnergyHistory)
+            }
             item(key = "filters") {
                 Filters(
                     state,

@@ -43,6 +43,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -80,6 +83,10 @@ import com.nodeloc.app.core.network.ApiDirectoryApp
 import com.nodeloc.app.core.network.DiscourseConfig
 import com.nodeloc.app.core.network.PersonalApi
 import com.nodeloc.app.feature.feed.RowsSkeleton
+import com.nodeloc.app.feature.games.GameFlags
+import com.nodeloc.app.feature.games.GameLauncher
+import com.nodeloc.app.feature.games.GamePrewarmer
+import com.nodeloc.app.feature.games.gameLaunch
 import com.nodeloc.app.feature.moderation.ModScaffold
 import com.nodeloc.app.feature.nav.Navigator
 import kotlinx.coroutines.Job
@@ -249,7 +256,13 @@ fun AppsScreen(navigator: Navigator) {
     val gridState = rememberLazyGridState()
     val context = LocalContext.current
 
-    LaunchedEffect(Unit) { viewModel.loadDirectory() }
+    LaunchedEffect(Unit) {
+        viewModel.loadDirectory()
+        // A game is a likely next tap from here.
+        GamePrewarmer.warmWebView(context)
+        GamePrewarmer.schedule(context)
+    }
+    val gamesOn by GameFlags.enabled.collectAsState()
 
     // Paged at 24: the next page is asked for as the last cards come into view.
     val nearEnd by remember {
@@ -301,6 +314,12 @@ fun AppsScreen(navigator: Navigator) {
             if (games.isNotEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     GameStrip(games) { game ->
+                        // A packaged game runs in the native container; the rest
+                        // are web apps placed in a post.
+                        if (game.isGame) {
+                            if (gamesOn) GameLauncher.launch(context, game.gameLaunch()) else navigator.openApp(game.slug)
+                            return@GameStrip
+                        }
                         viewModel.startGame(
                             game,
                             onLaunch = { url, topicId ->
@@ -494,12 +513,22 @@ private fun AppCard(app: ApiDirectoryApp, onClick: () -> Unit) {
 }
 
 @Composable
-fun AppDetailScreen(slug: String, navigator: Navigator) {
+fun AppDetailScreen(slug: String, navigator: Navigator, autoStart: Boolean = false, room: String? = null) {
     val viewModel: AppsViewModel = viewModel()
     val app by viewModel.detail.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
+    val gamesOn by GameFlags.enabled.collectAsState()
+    val context = LocalContext.current
 
     LaunchedEffect(slug) { viewModel.loadApp(slug) }
+    // Opened from a game link: start once the page knows it is a game, once.
+    var autoStarted by rememberSaveable(slug) { mutableStateOf(false) }
+    LaunchedEffect(app, gamesOn) {
+        val detail = app ?: return@LaunchedEffect
+        if (!autoStart || autoStarted || detail.slug != slug || !detail.isGame || !gamesOn) return@LaunchedEffect
+        autoStarted = true
+        GameLauncher.launch(context, detail.gameLaunch(room))
+    }
 
     Column(
         Modifier
@@ -559,9 +588,14 @@ fun AppDetailScreen(slug: String, navigator: Navigator) {
                 Text(it, style = Type.body(14), color = Nocturne.muted(0.62f))
             }
 
-            if (detail.isWebview) {
+            if (detail.isGame) {
+                if (gamesOn) {
+                    PrimaryButton(stringResource(R.string.game_start)) { GameLauncher.launch(context, detail.gameLaunch()) }
+                } else {
+                    Text(stringResource(R.string.game_unavailable), style = Type.body(12), color = Nocturne.muted(0.45f))
+                }
+            } else if (detail.isWebview) {
                 val installId by viewModel.installId.collectAsState()
-                val context = LocalContext.current
                 PrimaryButton(stringResource(R.string.apps_open), enabled = installId != null) {
                     installId?.let {
                         MiniAppActivity.launch(

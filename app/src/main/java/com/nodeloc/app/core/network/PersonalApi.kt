@@ -194,4 +194,14 @@ data class ApiDirectoryApp(
     val logoUrl: String? = null,
     /** `/t/<topic>?post=<n>`, the first public place the app is put; absent when it is placed nowhere public. */
     val homeUrl: String? = null,
-)
+    /** "game" runs in the native game container; "webview" in the mini-app shell. */
+    val surface: String? = null,
+    val approvedScopes: List<String>? = null,
+    val author: ApiDirectoryAuthor? = null,
+) {
+    val isGame: Boolean get() = surface == "game"
+}
+
+/** Only the name: the directory's author object is not guaranteed to carry an id. */
+@kotlinx.serialization.Serializable
+data class ApiDirectoryAuthor(val username: String = "")

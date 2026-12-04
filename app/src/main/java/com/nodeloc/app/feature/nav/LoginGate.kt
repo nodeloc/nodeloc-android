@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ArrowUp
+import com.composables.icons.lucide.Gamepad2
 import com.composables.icons.lucide.Lock
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MessageCircle
@@ -68,6 +69,7 @@ sealed class LoginPromptContext(@StringRes val titleRes: Int, @StringRes val mes
     data class JoinNode(val name: String) : LoginPromptContext(R.string.login_prompt_join, R.string.login_prompt_join_d, Lucide.Users)
     data object Content : LoginPromptContext(R.string.login_prompt_content, R.string.login_prompt_content_d, Lucide.Lock)
     data object Chat : LoginPromptContext(R.string.login_prompt_chat, R.string.login_prompt_chat_d, Lucide.MessagesSquare)
+    data object Game : LoginPromptContext(R.string.game_sign_in_title, R.string.game_sign_in_message, Lucide.Gamepad2)
     data object Generic : LoginPromptContext(R.string.login_prompt_generic, R.string.login_prompt_generic_d, Lucide.User)
 }
 

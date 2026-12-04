@@ -159,4 +159,23 @@ class LinkRouterTest {
             LinkRouter.resolve("https://www.nodeloc.com/javascript:alert(1)"),
         )
     }
+
+    @Test
+    fun `game links open the game, with the room an invite carries`() {
+        assertEquals(LinkDestination.Game("doudizhu", null), LinkRouter.resolve("https://www.nodeloc.com/games/doudizhu"))
+        assertEquals(LinkDestination.Game("doudizhu", "A1B2"), LinkRouter.resolve("https://www.nodeloc.com/games/doudizhu?room=A1B2"))
+        assertEquals(LinkDestination.Game("wuziqi", null), LinkRouter.resolve("/games/wuziqi?room="))
+    }
+
+    @Test
+    fun `the games pages that aren't games stay on the web`() {
+        assertEquals(
+            LinkDestination.InAppBrowser("https://www.nodeloc.com/games/pay"),
+            LinkRouter.resolve("https://www.nodeloc.com/games/pay"),
+        )
+        assertEquals(
+            LinkDestination.InAppBrowser("https://www.nodeloc.com/games"),
+            LinkRouter.resolve("https://www.nodeloc.com/games"),
+        )
+    }
 }
