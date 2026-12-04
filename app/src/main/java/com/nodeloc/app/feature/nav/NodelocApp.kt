@@ -175,6 +175,8 @@ fun NodelocApp(startDestination: Any = Route.Home) {
     }
 
     LoginGateSheet(app, onOpenAuth = { signup -> navigator.openAuth(signup = signup) })
+    // The age and consent dialogs a game launch may raise, from any screen.
+    com.nodeloc.app.feature.games.GameLaunchDialogs()
     // Sign-in from any screen may need a human-verification token first.
     com.nodeloc.app.feature.auth.CaptchaHost()
 }
@@ -376,14 +378,17 @@ private fun NodelocNavHost(
 
         composable<Route.Apps> { AppsScreen(navigator) }
         composable<Route.AppDetail> { entry ->
-            AppDetailScreen(entry.toRoute<Route.AppDetail>().slug, navigator)
+            val route = entry.toRoute<Route.AppDetail>()
+            AppDetailScreen(route.slug, navigator, autoStart = route.autoStart, room = route.room)
         }
+        composable<Route.GameEnergyHistory> { com.nodeloc.app.feature.games.GameEnergyHistoryScreen(navigator) }
 
         composable<Route.Settings> { SettingsScreen(app, navigator) }
         composable<Route.SettingsPush> { PushSettingsScreen(navigator) }
         composable<Route.SettingsPostSource> { PostSourceScreen(navigator) }
         composable<Route.SettingsSecurity> { SecurityScreen(navigator) }
         composable<Route.SettingsBlocked> { BlockedUsersScreen(navigator) }
+        composable<Route.SettingsGames> { com.nodeloc.app.feature.games.GameSettingsScreen(navigator) }
         composable<Route.ProfileEdit> { ProfileEditScreen(navigator) }
 
         composable<Route.Auth> { AuthNavHost(app, navigator) }

@@ -22,6 +22,9 @@ sealed interface LinkDestination {
     data class InAppBrowser(val url: String) : LinkDestination
     data class External(val url: String) : LinkDestination
 
+    /** `/games/{slug}`, with `?room=` when it is an invite to a table. */
+    data class Game(val slug: String, val room: String?) : LinkDestination
+
     /**
      * A scheme that is only ever an injection vector. Kept distinct from `null`
      * so a WebView can refuse it silently — a `javascript:` href is page
@@ -137,7 +140,23 @@ object LinkRouter {
                     ?: LinkDestination.InAppBrowser(absolute)
             }
 
+            // /games/{slug}?room={code} is a game, or an invite to one of its
+            // rooms. /games/pay and /games/deposit are web pages, not games.
+            "games" -> segments.getOrNull(1)
+                ?.takeIf { segments.size == 2 && it !in GAME_PAGES }
+                ?.let { LinkDestination.Game(it, queryParameter(absolute, "room")) }
+                ?: LinkDestination.InAppBrowser(absolute)
+
             else -> LinkDestination.InAppBrowser(absolute)
         }
     }
+
+    private val GAME_PAGES = setOf("pay", "deposit")
+
+    private fun queryParameter(url: String, name: String): String? =
+        url.substringAfter('?', "").substringBefore('#').split('&')
+            .firstOrNull { it.substringBefore('=') == name }
+            ?.substringAfter('=', "")
+            ?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrNull() }
+            ?.takeIf { it.isNotBlank() }
 }

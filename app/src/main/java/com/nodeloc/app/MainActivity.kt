@@ -84,6 +84,8 @@ class MainActivity : ComponentActivity() {
         // Scheduled work does not survive a force-stop, and enabling push was
         // the only thing that ever scheduled it.
         lifecycleScope.launch { services.pushRepository.rescheduleIfEnabled() }
+        // The games switch the server holds; the last answer stands until this one lands.
+        lifecycleScope.launch { com.nodeloc.app.feature.games.GameFlags.refresh(this@MainActivity) }
 
         // Quiet unless there is something to say: a check that finds nothing
         // is not news, and this one runs whether or not anybody asked.
@@ -130,6 +132,8 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // The in-app badge supersedes anything sitting in the shade.
         ServiceLocator.get.pushRepository.clearDeliveredNotifications()
+        // Throttled and unmetered-only inside; most resumes do nothing.
+        com.nodeloc.app.feature.games.GamePrewarmer.schedule(this)
     }
 
     /**

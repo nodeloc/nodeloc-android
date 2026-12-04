@@ -165,7 +165,7 @@ fun SettingsScreen(app: AppViewModel, navigator: Navigator) {
             )
             if (!isSignedIn) {
                 SetPage {
-                    PrefsRows(top = 12)
+                    PrefsRows(top = 12, onGames = navigator::openGameSettings)
                     AboutRows(navigator)
                 }
             } else {
@@ -197,7 +197,7 @@ fun SettingsScreen(app: AppViewModel, navigator: Navigator) {
                     else -> when (tab) {
                         SettingsTab.Account -> AccountTab(state, viewModel, app, navigator)
                         SettingsTab.Privacy -> PrivacyTab(state, viewModel, navigator)
-                        SettingsTab.Prefs -> SetPage { PrefsRows(top = 20) }
+                        SettingsTab.Prefs -> SetPage { PrefsRows(top = 20, onGames = navigator::openGameSettings) }
                         SettingsTab.Notify -> NotifyTab(state, viewModel, navigator)
                         SettingsTab.Profile -> Unit
                     }
@@ -572,7 +572,7 @@ private fun PrivacyTab(state: AccountSettingsState, viewModel: AccountSettingsVi
  * nothing in this app reads them, so they are not offered here.
  */
 @Composable
-private fun PrefsRows(top: Int) {
+private fun PrefsRows(top: Int, onGames: () -> Unit) {
     val services = ServiceLocator.get
     val preferences = services.preferences
     val scope = rememberCoroutineScope()
@@ -632,6 +632,14 @@ private fun PrefsRows(top: Int) {
             listOf("hot", "rising", "latest", "featured", "following", "best").map { it to stringResource(homeLabel(it)) },
             defaultHome,
         ) { value -> scope.launch { preferences.setDefaultHome(value) } }
+    }
+    // 小游戏: the game wallet, self-limits and the package cache. Shown while
+    // games are on, and after, as long as there are packages left to clear.
+    val gamesOn by com.nodeloc.app.feature.games.GameFlags.enabled.collectAsState()
+    val gameCache by com.nodeloc.app.feature.games.GamePackageManager.version.collectAsState()
+    val hasGameCache = remember(gameCache) { com.nodeloc.app.feature.games.GamePackageManager.totalBytes > 0 }
+    if (gamesOn || hasGameCache) {
+        LinkRow(stringResource(R.string.game_settings_title), onClick = onGames)
     }
 }
 

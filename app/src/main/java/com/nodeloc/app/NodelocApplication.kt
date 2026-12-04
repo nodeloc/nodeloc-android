@@ -22,6 +22,9 @@ class NodelocApplication : Application(), SingletonImageLoader.Factory {
         super.onCreate()
         val services = ServiceLocator.init(this)
         services.authService.restore()
+        // Read once, before any screen asks whether games are on or what is cached.
+        com.nodeloc.app.feature.games.GamePackageManager.init(this)
+        com.nodeloc.app.feature.games.GameFlags.init(this)
 
         // An open long-poll is not free to hold. Now that one bus serves the
         // whole app rather than dying with a conversation screen, something has

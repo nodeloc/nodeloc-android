@@ -12,3 +12,7 @@
 # OkHttp
 -dontwarn okhttp3.**
 -dontwarn okio.**
+
+# Tink (Ed25519 for game packages). Its annotations are compile-only.
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn javax.annotation.**
