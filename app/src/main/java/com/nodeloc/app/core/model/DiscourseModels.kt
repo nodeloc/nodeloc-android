@@ -455,6 +455,15 @@ data class RedEnvelopeClaim(
     val createdAt: String? = null,
 )
 
+/** A member's badge inside a node (节点用户标识): text, hex colour, `solid`/`soft`/`outline`. */
+@Serializable
+data class NodeFlair(
+    val text: String = "",
+    val color: String? = null,
+    val style: String? = null,
+    val icon: String? = null,
+)
+
 @Serializable
 data class TopicPost(
     val id: Int,
@@ -494,6 +503,8 @@ data class TopicPost(
     val flairUrl: String? = null,
     val flairBgColor: String? = null,
     val flairColor: String? = null,
+    /** The author's badge in this post's node, when they wear one. */
+    val nodeFlair: NodeFlair? = null,
     /**
      * What this reader may do to this post, as the server's own Guardian
      * decided it.

@@ -1,6 +1,7 @@
 package com.nodeloc.app.core.network
 
 import kotlinx.serialization.Serializable
+import com.nodeloc.app.core.model.NodeFlair
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
@@ -223,6 +224,12 @@ data class ApiPost(
     val sourceName: String? = null,
     val translated: Boolean = false,
     val originalHtml: String? = null,
+    /**
+     * The author's badge in this post's node (节点用户标识). Topic pages,
+     * `/thread` (parent= pages too) and `/replies` all carry it; absent when
+     * the author wears none there.
+     */
+    val authorFlair: NodeFlair? = null,
 )
 
 @Serializable

@@ -132,6 +132,7 @@ import com.nodeloc.app.core.design.Radius
 import com.nodeloc.app.core.design.RemoteAvatar
 import com.nodeloc.app.core.design.Space
 import com.nodeloc.app.core.design.TagChip
+import com.nodeloc.app.core.design.NodeFlairChip
 import com.nodeloc.app.core.design.ToastCenter
 import com.nodeloc.app.core.design.Type
 import com.nodeloc.app.core.design.floatingHeaderInset
@@ -1148,6 +1149,7 @@ private fun AuthorHeader(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
+                state.firstAuthorNodeFlair?.let { NodeFlairChip(it) }
                 state.firstAuthorTitle?.takeIf { it.isNotBlank() }?.let {
                     BadgeTitleText(it, size = 11)
                 }
