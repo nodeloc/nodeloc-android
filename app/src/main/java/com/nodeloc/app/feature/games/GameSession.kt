@@ -77,6 +77,8 @@ class GameSession(val launch: GameLaunch, private val host: GameHost) {
 
     var phase: Phase by mutableStateOf(Phase.Preparing(GamePreparePhase.Checking))
         private set
+    // The JVM names keep the private setters clear of setLoadingProgress()/setMuted() below.
+    @set:JvmName("assignLoadingProgress")
     var loadingProgress by mutableDoubleStateOf(0.0)
         private set
     var pkg: GamePackage? by mutableStateOf(null)
@@ -115,6 +117,7 @@ class GameSession(val launch: GameLaunch, private val host: GameHost) {
     var showsAbout by mutableStateOf(false)
     var showsSignInPrompt by mutableStateOf(false)
         private set
+    @set:JvmName("assignMuted")
     var isMuted by mutableStateOf(false)
         private set
 

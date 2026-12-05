@@ -74,6 +74,8 @@ class GameAudioModule(
     private var focusRequest: AudioFocusRequest? = null
 
     private val mutedKey get() = "game.audio.muted.${pkg.gameId}"
+    // Without this the private setter and setMuted() below share a JVM signature.
+    @set:JvmName("assignMuted")
     var isMuted: Boolean
         get() = prefs.getBoolean(mutedKey, false)
         private set(value) {
