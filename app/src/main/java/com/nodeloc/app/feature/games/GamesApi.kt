@@ -18,7 +18,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /*
- * The game container's calls to the server, all under `/api/v1/games/*`
+ * The game container's calls to the server, all under `/api/v1/games/`
  * (game-container-design.md §4.1, §7.2, §9.4). Kept apart from the mini-app
  * calls: games run in their own container and share nothing with the
  * sandboxed mini apps but the directory. Shapes follow the Go handlers in
