@@ -10,7 +10,11 @@ App 签到时，后端要能确认一件事：这个请求来自一台真实手�
 1. 账号第一次在这台设备上签到时，app 生成密钥并把证书链交给后端登记。
 2. 以后每次签到，app 用这把密钥签一个后端刚发的一次性挑战。
 
-Android 端用的是 Key Attestation，不依赖 Google Play 服务：GitHub 版和没有 GMS 的手机都能用。iOS 端对应 App Attest，见第 6 节。
+Android 端用的是 Key Attestation，运行时不依赖 Google Play 服务，GitHub 版也能用。但证书链必须追溯到 Google 的根：
+- 出厂时由 Google 预置证明密钥的手机能通过。
+- 没有 Google 认证的手机（例如部分华为机型）证书链到的是厂商自己的根，会被拒，这些用户拿不到加成。
+
+上线后要看日志里这类拒绝有多少，再决定要不要认可某些厂商的根。iOS 端对应 App Attest，见第 6 节。
 
 Android 端已实现：`app/src/main/java/com/nodeloc/app/core/network/AppAttestation.kt`，签名串的格式有单元测试 `AppAttestationTest` 固定住。
 
@@ -21,6 +25,7 @@ Android 端已实现：`app/src/main/java/com/nodeloc/app/core/network/AppAttest
 - **证明失败不影响签到。** 证明缺失、校验不过、命中风控，签到照常成功并发普通积分，只是不发 app 加成。只有签到本身的原因（今天已签、限流）才让签到失败。
 - **挑战接口就是总开关。** 客户端先请求挑战接口：
   - 返回 404 时，客户端本次运行内不再尝试，签到不带请求体，和现在完全一样。
+  - 登记返回 `invalid_attestation` 或 `attestation_untrusted` 时，说明这台设备过不了，客户端 7 天内不再为这个账号尝试。
   - 其他错误只跳过这一次。
   - 后端上线前，或要紧急关掉这个功能时，让挑战接口返回 404 即可。
 - **请求体严格校验的影响。** 现在 `POST /checkin` 多一个字段就返回 400。客户端只有拿到挑战之后才会在签到里带 `attestation` 字段，所以第 3 节的签到改动必须**不晚于**挑战接口上线。
