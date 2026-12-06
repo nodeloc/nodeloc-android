@@ -543,7 +543,15 @@ data class ApiCheckinStatus(
 )
 
 @Serializable
-data class ApiCheckinResult(val points: Int? = null, val balance: Long? = null, val day: String? = null)
+data class ApiCheckinResult(
+    /** Everything awarded, the app bonus included. */
+    val points: Int? = null,
+    val balance: Long? = null,
+    val day: String? = null,
+    /** The part of [points] that the attested app check-in earned. */
+    val appBonus: Int? = null,
+    val attestation: ApiAttestationVerdict? = null,
+)
 
 @Serializable
 data class ApiPointsSummary(val balance: Long = 0)

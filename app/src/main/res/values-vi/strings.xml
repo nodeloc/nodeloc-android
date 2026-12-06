@@ -628,6 +628,7 @@
     <string name="checkin_action">Điểm danh</string>
     <string name="checkin_done">Hôm nay điểm danh rồi</string>
     <string name="checkin_success">Đã điểm danh — %1$d năng lượng</string>
+    <string name="checkin_success_app_bonus">Đã điểm danh — %1$d năng lượng (gồm %2$d thưởng ứng dụng)</string>
 
     <!-- Tiến độ thăng cấp -->
     <string name="upgrade_title">Tiến độ thăng cấp</string>

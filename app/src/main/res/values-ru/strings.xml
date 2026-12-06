@@ -658,6 +658,7 @@
     <string name="checkin_action">Отметиться</string>
     <string name="checkin_done">Сегодня вы уже отметились</string>
     <string name="checkin_success">Отметка есть — %1$d энергии</string>
+    <string name="checkin_success_app_bonus">Отметка засчитана — %1$d энергии (из них %2$d — бонус приложения)</string>
 
     <!-- Прогресс уровня -->
     <string name="upgrade_title">Прогресс уровня</string>

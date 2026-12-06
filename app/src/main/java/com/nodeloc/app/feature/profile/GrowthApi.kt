@@ -3,6 +3,7 @@ package com.nodeloc.app.feature.profile
 import androidx.compose.ui.graphics.Color
 import com.nodeloc.app.ServiceLocator
 import com.nodeloc.app.core.network.ApiCheckinResult
+import com.nodeloc.app.core.network.AppAttestation
 import com.nodeloc.app.core.network.ApiCheckinStatus
 import com.nodeloc.app.core.network.ApiPointsSummary
 import com.nodeloc.app.core.network.NodelocApi
@@ -18,7 +19,7 @@ import kotlinx.serialization.json.put
  * directly. Every field is optional because one mistyped field fails the
  * whole response, and these endpoints are still moving.
  */
-class GrowthApi(private val api: NodelocApi) {
+class GrowthApi(private val api: NodelocApi, private val attestation: AppAttestation? = null) {
 
     /** Mine: every achievement with progress. Fetching it also unlocks anything already earned. */
     suspend fun achievements(): ApiAchOverview = api.get("api/v1/achievements")
@@ -85,7 +86,8 @@ class GrowthApi(private val api: NodelocApi) {
 
     suspend fun checkinStatus(): ApiCheckinStatus = api.get("api/v1/checkin")
 
-    suspend fun checkin(): ApiCheckinResult = api.send("POST", "api/v1/checkin")
+    /** Through the attestation when there is one, so the app bonus is claimed from every check-in button. */
+    suspend fun checkin(): ApiCheckinResult = attestation?.checkin() ?: api.send("POST", "api/v1/checkin")
 
     /** All-time balances only: the server keeps no weekly or monthly board, and no movement. */
     suspend fun leaderboard(limit: Int = LEADERBOARD_LIMIT): List<ApiLeaderRow> =
@@ -108,7 +110,7 @@ class GrowthApi(private val api: NodelocApi) {
         /** The server's ceiling for one board request. */
         const val LEADERBOARD_LIMIT = 100
 
-        val shared: GrowthApi by lazy { GrowthApi(ServiceLocator.get.client.api) }
+        val shared: GrowthApi by lazy { ServiceLocator.get.client.let { GrowthApi(it.api, it.attestation) } }
     }
 }
 

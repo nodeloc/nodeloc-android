@@ -31,7 +31,7 @@ suspend fun claimDailyCheckin(growth: GrowthApi = GrowthApi.shared): CheckinOutc
     return try {
         val result = growth.checkin()
         preferences.setCheckinDate(result.day ?: LocalDate.now().toString())
-        result.points?.let { ToastCenter.show(R.string.checkin_success, it) } ?: ToastCenter.show(R.string.checkin_done)
+        showCheckinToast(result.points, result.appBonus)
         CheckinOutcome.Claimed
     } catch (error: Throwable) {
         error.rethrowIfCancellation()
@@ -45,6 +45,15 @@ suspend fun claimDailyCheckin(growth: GrowthApi = GrowthApi.shared): CheckinOutc
             ToastCenter.showError(error)
             CheckinOutcome.Failed
         }
+    }
+}
+
+/** No points means a claim the server did not count afresh; a bonus is named only when granted. */
+fun showCheckinToast(points: Int?, appBonus: Int?) {
+    when {
+        points == null -> ToastCenter.show(R.string.checkin_done)
+        appBonus != null && appBonus > 0 -> ToastCenter.show(R.string.checkin_success_app_bonus, points, appBonus)
+        else -> ToastCenter.show(R.string.checkin_success, points)
     }
 }
 

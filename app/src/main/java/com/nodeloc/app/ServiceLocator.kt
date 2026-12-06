@@ -42,7 +42,9 @@ class ServiceLocator private constructor(context: Context) {
     val secureStore = SecureStore(appContext)
     val cookieJar = PersistentCookieJar(secureStore.cookieStorage)
     val auth = DiscourseAuth()
-    val client = DiscourseClient(DiscourseConfig.clientId(appContext), auth, cookieJar)
+    val client = DiscourseClient(DiscourseConfig.clientId(appContext), auth, cookieJar).also {
+        it.attestation = com.nodeloc.app.core.network.AppAttestation(it.api, appContext)
+    }
     val authService = AuthService(appContext, client, secureStore)
     val chatDiskCache = ChatDiskCache(appContext)
 
