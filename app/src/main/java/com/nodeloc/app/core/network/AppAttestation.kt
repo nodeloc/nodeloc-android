@@ -71,8 +71,9 @@ class AppAttestation(private val api: NodelocApi, context: Context) {
     private suspend fun checkinProof(): JsonObject? {
         if (serverLacksIt) return null
         val user = api.auth.username?.lowercase() ?: return null
+        val alias = alias(user)
+        if (System.currentTimeMillis() < prefs.getLong(refusedKey(alias), 0L)) return null
         return try {
-            val alias = alias(user)
             val keyId = registeredKey(alias)
             val challenge = challenge(PURPOSE_CHECKIN)
             val signature = withContext(Dispatchers.IO) { sign(alias, message(PURPOSE_CHECKIN, challenge)) }
@@ -135,6 +136,12 @@ class AppAttestation(private val api: NodelocApi, context: Context) {
             // An unregistered key is useless, and keeping it would skip
             // registration next time.
             forget(alias)
+            // A refused device (a chain not rooted at Google, software-only
+            // keystore) is refused again tomorrow; making a key and asking
+            // every day would only spend the server's registration limit.
+            if (error is DiscourseError.BadResponse && error.fault?.type in DEVICE_REFUSED) {
+                prefs.edit { putLong(refusedKey(alias), System.currentTimeMillis() + REFUSED_BACKOFF_MS) }
+            }
             throw error
         }
         prefs.edit { putString(alias, keyId) }
@@ -207,6 +214,10 @@ class AppAttestation(private val api: NodelocApi, context: Context) {
         const val PURPOSE_REGISTER = "register"
         const val PURPOSE_CHECKIN = "checkin"
         private const val VERDICT_KEY_UNKNOWN = "key_unknown"
+        private val DEVICE_REFUSED = setOf("invalid_attestation", "attestation_untrusted")
+        private const val REFUSED_BACKOFF_MS = 7L * 24 * 60 * 60 * 1000
+
+        private fun refusedKey(alias: String) = "$alias.refusedUntil"
 
         /** The usernames stay out of the keystore's alias list. */
         fun alias(user: String): String = "nodeloc.attest." + sha256Url(user.toByteArray(Charsets.UTF_8)).take(22)
