@@ -658,6 +658,7 @@
     <string name="checkin_action">Відмітитися</string>
     <string name="checkin_done">Сьогодні ви вже відмітилися</string>
     <string name="checkin_success">Відмітку зараховано — %1$d енергії</string>
+    <string name="checkin_success_app_bonus">Відмітку зараховано — %1$d енергії (з них %2$d — бонус застосунку)</string>
 
     <!-- Поступ рівня -->
     <string name="upgrade_title">Поступ рівня</string>

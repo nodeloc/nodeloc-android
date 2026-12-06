@@ -131,6 +131,9 @@ class DiscourseClient(
 ) {
     val api = NodelocApi(auth, cookieJar, baseUrl)
 
+    /** Set after construction by `ServiceLocator`: it needs a Context, which this class never holds. */
+    @Volatile var attestation: AppAttestation? = null
+
     val http: OkHttpClient get() = api.http
 
     companion object {
@@ -1080,8 +1083,8 @@ class DiscourseClient(
 
     /** The daily check-in. Already-claimed answers 4xx; reported as not checked in, with the reason. */
     suspend fun checkin(): CheckinResponse = try {
-        val result = send<ApiCheckinResult>("POST", "api/v1/checkin")
-        CheckinResponse(success = FlexibleBool(true), points = result.points, userDate = result.day)
+        val result = attestation?.checkin() ?: send<ApiCheckinResult>("POST", "api/v1/checkin")
+        CheckinResponse(success = FlexibleBool(true), points = result.points, appBonus = result.appBonus, userDate = result.day)
     } catch (error: DiscourseError.BadResponse) {
         if (error.code in 400..499 && error.code != 401 && error.code != 429) {
             CheckinResponse(success = FlexibleBool(false), message = error.serverMessage)

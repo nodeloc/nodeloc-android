@@ -638,6 +638,7 @@
     <string name="checkin_action">ثبت حضور</string>
     <string name="checkin_done">امروز حضورتان ثبت شده است</string>
     <string name="checkin_success">حضور ثبت شد — %1$d انرژی</string>
+    <string name="checkin_success_app_bonus">حضور ثبت شد — %1$d انرژی (شامل %2$d پاداش برنامه)</string>
 
     <!-- پیشرفت ارتقا -->
     <string name="upgrade_title">پیشرفت ارتقا</string>

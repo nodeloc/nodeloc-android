@@ -1,0 +1,236 @@
+# App 签到加成：设备证明接口说明
+
+App 签到时，后端要能确认一件事：这个请求来自一台真实手机上的、用我们的发布密钥签名的 NodeLoc app。确认之后再发 app 加成。
+
+光看 bearer token 和 `NodeLoc/…` User-Agent 证明不了这一点，两者都能复制进脚本。能证明的是手机安全芯片里生成的一把密钥：
+- **证书链：** 它的证书链由 Google 签发，证书里写着生成它的 app 包名和签名证书。
+- **私钥：** 私钥离不开芯片。
+
+一次绑定，每次签到签名：
+1. 账号第一次在这台设备上签到时，app 生成密钥并把证书链交给后端登记。
+2. 以后每次签到，app 用这把密钥签一个后端刚发的一次性挑战。
+
+Android 端用的是 Key Attestation，不依赖 Google Play 服务：GitHub 版和没有 GMS 的手机都能用。iOS 端对应 App Attest，见第 6 节。
+
+Android 端已实现：`app/src/main/java/com/nodeloc/app/core/network/AppAttestation.kt`，签名串的格式有单元测试 `AppAttestationTest` 固定住。
+
+---
+
+## 0. 总原则
+
+- **证明失败不影响签到。** 证明缺失、校验不过、命中风控，签到照常成功并发普通积分，只是不发 app 加成。只有签到本身的原因（今天已签、限流）才让签到失败。
+- **挑战接口就是总开关。** 客户端先请求挑战接口：
+  - 返回 404 时，客户端本次运行内不再尝试，签到不带请求体，和现在完全一样。
+  - 其他错误只跳过这一次。
+  - 后端上线前，或要紧急关掉这个功能时，让挑战接口返回 404 即可。
+- **请求体严格校验的影响。** 现在 `POST /checkin` 多一个字段就返回 400。客户端只有拿到挑战之后才会在签到里带 `attestation` 字段，所以第 3 节的签到改动必须**不晚于**挑战接口上线。
+- **风控数值放配置里。** 第 5 节只列需要哪些开关，不写具体数值。这份文档在公开仓库里，阈值写出来就等于告诉刷号的人怎么绕。
+
+## 1. `POST /api/v1/app-attest/challenge`
+
+需要登录。
+
+```json
+// 请求
+{"purpose": "register"}        // 或 "checkin"
+
+// 200
+{"challenge": "q3Vb…", "expires_at": "2026-12-06T10:05:00Z"}
+```
+
+- `challenge`：32 字节随机数，base64url 编码，**不带填充**。
+- 后端保存 `(challenge, user_id, purpose, expires_at, used)`，有效期 5 分钟，只能用一次。用过、过期、换了账号、`purpose` 不对，一律无效。
+- 限流按用户计，比如每小时 10 次，正常使用一天只需要 1～2 次。
+- `purpose` 不是这两个值时返回 400。
+
+## 2. `POST /api/v1/app-attest/keys`：登记密钥
+
+需要登录。每个账号在每台设备（每次安装）上登记一次。
+
+客户端流程：
+1. 请求 `purpose=register` 的挑战。
+2. 生成 EC P-256 密钥，把挑战解码后的原始字节写进证书（`setAttestationChallenge`）。
+3. 有 StrongBox 时用 StrongBox，没有就用 TEE。
+4. 用新密钥对登记内容签名后提交。
+
+```json
+// 请求
+{
+  "platform": "android",
+  "key_id": "base64url(sha256(SubjectPublicKeyInfo DER))，不带填充",
+  "challenge": "第 1 步拿到的挑战原文",
+  "certificate_chain": ["base64(DER) 叶子证书", "…中间证书…", "根证书"],
+  "device_hint": "base64url(sha256(ANDROID_ID))，不带填充",
+  "signature": "base64(DER 编码的 ECDSA 签名)"
+}
+
+// 201
+{"key_id": "…", "status": "active"}
+```
+
+签名内容（UTF-8，冒号连接）：
+
+```
+nodeloc-attest:v1:register:<challenge>:<key_id>:<device_hint>
+```
+
+后端依次校验：
+
+1. **挑战**：属于当前用户、`purpose=register`、没过期、没用过。校验后立即标记为已用。不管后面成不成功都标记，防止重放。
+2. **证书链**：
+   - **逐级签名：** 每张证书都由下一张签发。
+   - **根证书：** 最后一张的公钥必须是 Google 硬件证明根证书之一。根证书以官方文档为准：<https://developer.android.com/privacy-and-security/security-key-attestation#root_certificate>。根有多把且会轮换，要按列表配置，不要写死一个。
+   - **吊销：** 链上每张证书的序列号都不能出现在吊销列表 <https://android.googleapis.com/attestation/status> 里。这个列表每天缓存一次即可。
+   - **有效期：** 不要因为叶子证书的有效期拒绝。很多设备在叶子证书里写的是占位日期。
+3. **证明扩展**（叶子证书，OID `1.3.6.1.4.1.11129.2.1.17`，`KeyDescription`；ASN.1 结构见上面的官方文档）：
+   - `attestationChallenge` 必须等于 `challenge` 经 base64url 解码后的字节。
+   - `attestationSecurityLevel` 必须是 1（TEE）或 2（StrongBox）。0（Software）说明是模拟器或纯软件实现，不予登记，返回 400 `attestation_untrusted`。
+   - `attestationApplicationId`（tag 709，在 `softwareEnforced` 里）：
+     - `package_name` 必须在包名白名单里。
+     - `signature_digests` 必须包含白名单里的签名摘要（见下表）。
+   - `rootOfTrust`（tag 704，在 `hardwareEnforced`/`teeEnforced` 里）：
+     - 标准是 `deviceLocked = true` 且 `verifiedBootState = 0`（Verified）。
+     - 不满足时**仍然登记**，记 `status: "limited"`，不发加成，但留作风控参考。这类通常是解锁了 bootloader 或 root 过的手机。
+4. **key_id**：等于 base64url(SHA-256(叶子证书的 `RawSubjectPublicKeyInfo`))。
+5. **签名**：用叶子证书公钥验证上面的签名串，算法 ECDSA P-256 + SHA-256，签名是 DER 格式（Go 用 `ecdsa.VerifyASN1`）。
+6. **唯一性**：`key_id` 全局唯一，已经绑在别的账号上的返回 409 `key_in_use`。
+
+白名单（2026-12 取得）：
+
+| 用途 | 包名 | 签名证书 SHA-256 |
+|---|---|---|
+| GitHub 发布版 | `com.nodeloc.app` | `c28ab4d91f49c22e885f13df0cd28bdaf72b369eff21b716d56219633511cfa2` |
+| Google Play 版（Play 应用签名密钥） | `com.nodeloc.app` | `da4e4613b206f19a5c5193fb92be8623d798d768656161dc836b1bc0982b647e` |
+| 调试版（只用于测试环境，**不要**放进生产配置） | `com.nodeloc.app.debug` | 各开发者本机 debug.keystore 的摘要，按需添加 |
+
+Play 版是 Google 用 Play 应用签名密钥重新签名的，和 GitHub 版的摘要不一样，两个都要配。上表的摘要分别取自 GitHub Release v2.0.4 的 APK，以及从 Play 安装到真机上的 2.0.4。
+
+错误码：
+
+| 状态 | `error.code` | 含义 |
+|---|---|---|
+| 400 | `invalid_challenge` | 挑战无效、过期或已用 |
+| 400 | `invalid_attestation` | 证书链、扩展或签名校验不过 |
+| 400 | `attestation_untrusted` | 安全级别是 Software |
+| 409 | `key_in_use` | key_id 已绑定其他账号 |
+| 429 | `rate_limited` | 登记过于频繁 |
+
+客户端登记失败时删除这把密钥，下次签到重新生成。
+
+## 3. `POST /api/v1/checkin`：签到（改动）
+
+请求体两种形式都要接受：
+
+```json
+{}                                                   // 现有形式，不变
+{"attestation": {"key_id": "…", "challenge": "…", "signature": "…"}}
+```
+
+- `challenge` 来自 `purpose=checkin` 的挑战。
+- `signature` 是对下面这个签名串的签名：
+
+  ```
+  nodeloc-attest:v1:checkin:<challenge>
+  ```
+
+后端处理顺序：
+1. 照现在的逻辑签到。今天已签、限流等情况照旧返回 4xx。
+2. 签到成功后，校验 `attestation`：
+   - 挑战属于当前用户、`purpose=checkin`、有效、没用过，校验后标记为已用。
+   - key 属于当前用户，且状态是 `active`。
+   - 签名验证通过。
+3. 按第 5 节的风控规则决定是否发加成。加成和签到积分写在**同一个事务**里。
+
+响应在现有字段基础上增加两个：
+
+```json
+{
+  "points": 15,          // 本次总共发放，含加成
+  "balance": 1234,
+  "day": "2026-12-06",
+  "app_bonus": 5,        // 其中 app 加成；没有加成时省略或为 0
+  "attestation": {"status": "ok"}   // 没带 attestation 时省略
+}
+```
+
+`attestation.status` 的取值：
+
+| 值 | 含义 | 客户端动作 |
+|---|---|---|
+| `ok` | 校验通过，已发加成 | 提示里显示加成 |
+| `ineligible` | 校验通过，但风控不给加成（冷却期、设备账号数超限、账号门槛等） | 无 |
+| `invalid` | 挑战或签名不对 | 无 |
+| `key_unknown` | 这个账号下没有这把 key，或 key 已被吊销 | 删除本地密钥，下次重新登记 |
+
+`ineligible` 不要在响应里写具体是哪条规则，原因只记在后端日志里。
+
+## 4. 数据
+
+```sql
+CREATE TABLE app_attest_keys (
+    key_id          text PRIMARY KEY,
+    user_id         bigint NOT NULL REFERENCES users(id),
+    platform        text NOT NULL,              -- android / ios
+    device_hint     text,                       -- 已经是哈希，不要再存原文
+    security_level  smallint,                   -- 1 TEE / 2 StrongBox
+    boot_verified   boolean NOT NULL,           -- deviceLocked && Verified
+    package_name    text NOT NULL,
+    status          text NOT NULL,              -- active / limited / revoked
+    created_at      timestamptz NOT NULL DEFAULT now(),
+    last_used_at    timestamptz,
+    revoked_at      timestamptz
+);
+CREATE INDEX ON app_attest_keys (user_id);
+CREATE INDEX ON app_attest_keys (device_hint);
+```
+
+挑战存 Redis（带 TTL）或数据库都可以。另外建议在签到流水上记下 `key_id`，方便以后查账和追回。
+
+`device_hint` 说明：它是 ANDROID_ID 的哈希。Android 8 起，ANDROID_ID 对同一签名密钥的 app 是固定的：
+- 重装、清数据都不会变，只有恢复出厂才变。
+- 密钥会随卸载丢失，所以靠它把新 key 关联回同一台设备。
+- GitHub 版和 Play 版的签名不同，同一台手机上两个版本的 `device_hint` 也不同。
+
+它本身不受硬件证明保护，但已经包含在登记签名里。在锁着 bootloader 的手机上，想伪造它就得改 app，改了 app 签名证书就对不上。
+
+## 5. 风控开关（数值放后端配置，不写进公开文档）
+
+| 开关 | 作用 |
+|---|---|
+| 新 key 冷却天数 | key 登记后若干天内不发加成。清数据或重装换新 key 都要重新等，刷号成本按天计 |
+| 同 `device_hint` 每日加成账号数 | 一台手机每天只给有限个账号发加成 |
+| 同 `device_hint` 累计绑定账号上限 | 超过后新绑的账号都是 `ineligible` |
+| 每个账号的有效 key 数和换机冷却 | 防止一个账号在多台设备之间轮换 |
+| 账号门槛 | 注册天数、信任等级不够的不发加成 |
+| `limited` key 是否发加成 | 默认不发 |
+| 加成到账方式 | 可以延迟几天才能转赠，或者单独记账，给追回留时间 |
+| 吊销 | 管理员可以吊销 key（`status=revoked`），之后返回 `key_unknown` |
+
+建议同时观察这些指标：
+- 签到后当天没有其他活动的账号比例。
+- 同一 IP 段或机房网络（ASN）里的账号集中度。
+- 每个 `device_hint` 绑定的账号数分布。
+- `invalid` 和 `attestation_untrusted` 的数量。
+
+## 6. iOS（待 iOS 端实现时细化）
+
+结构相同，接口共用，`platform: "ios"`。
+
+- **登记：**
+  - `DCAppAttestService.generateKey()` 生成密钥，`attestKey(keyId, clientDataHash: SHA256(签名串))` 拿到证明对象。
+  - 证明对象放在 `attestation_object` 字段，不传 `certificate_chain` 和 `signature`。`key_id` 用 Apple 返回的 keyId。
+  - 后端按 Apple 文档 *Validating apps that connect to your server* 校验：
+    - App ID 是 `<TeamID>.<bundle id>`。
+    - 生产环境的 `aaguid` 是 `appattest`。
+    - 证书链到 Apple App Attestation 根。
+- **签到：**
+  - `generateAssertion(keyId, clientDataHash: SHA256("nodeloc-attest:v1:checkin:<challenge>"))`。
+  - 断言放在 `assertion` 字段，代替 `signature`。
+  - 后端验签，并要求计数器严格递增。
+- **`device_hint`：** 用 `identifierForVendor` 的哈希。
+
+## 7. 上线顺序
+
+1. 后端实现第 3 节：`/checkin` 接受 `attestation` 字段，并返回 `app_bonus` 和 `attestation`。这一步对现有客户端没有影响。
+2. 后端实现第 1、2 节，先在测试环境配好调试版白名单。我们用调试包在真机上把登记、签到走通。
+3. 生产环境打开挑战接口，加成数值先设小，观察一到两周的指标再调整。

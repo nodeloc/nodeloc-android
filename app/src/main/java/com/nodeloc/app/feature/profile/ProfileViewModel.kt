@@ -342,8 +342,7 @@ class ProfileViewModel : ViewModel() {
                     val date = response.userDate ?: LocalDate.now().toString()
                     services.preferences.setCheckinDate(date)
                     _state.value = _state.value.copy(checkinDate = date)
-                    response.points?.let { ToastCenter.show(R.string.checkin_success, it) }
-                        ?: ToastCenter.show(R.string.checkin_done)
+                    showCheckinToast(response.points, response.appBonus)
                     // The energy total on this very page is now stale.
                     refreshPoints()
                 }

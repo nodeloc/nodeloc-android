@@ -629,6 +629,7 @@
     <string name="checkin_action">Absen</string>
     <string name="checkin_done">Hari ini sudah absen</string>
     <string name="checkin_success">Sudah absen — %1$d energi</string>
+    <string name="checkin_success_app_bonus">Sudah absen — %1$d energi (termasuk bonus aplikasi %2$d)</string>
 
     <!-- Kemajuan naik tingkat -->
     <string name="upgrade_title">Kemajuan naik tingkat</string>

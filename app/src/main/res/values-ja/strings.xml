@@ -627,6 +627,7 @@
     <string name="checkin_action">チェックイン</string>
     <string name="checkin_done">今日はチェックイン済みです</string>
     <string name="checkin_success">チェックイン完了 — %1$d エナジー</string>
+    <string name="checkin_success_app_bonus">チェックイン完了 — %1$d エネルギー（うちアプリボーナス %2$d）</string>
 
     <!-- 昇格の進捗 -->
     <string name="upgrade_title">昇格の進捗</string>

@@ -679,6 +679,7 @@
     <string name="checkin_action">تسجيل حضور</string>
     <string name="checkin_done">سجّلت حضورك اليوم</string>
     <string name="checkin_success">سُجّل الحضور — %1$d طاقة</string>
+    <string name="checkin_success_app_bonus">سُجّل الحضور — %1$d طاقة (منها %2$d مكافأة التطبيق)</string>
 
     <!-- تقدم الترقية -->
     <string name="upgrade_title">تقدم الترقية</string>

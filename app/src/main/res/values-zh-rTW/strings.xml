@@ -628,6 +628,7 @@
     <string name="checkin_action">簽到</string>
     <string name="checkin_done">今天已經簽到了</string>
     <string name="checkin_success">簽到成功，獲得 %1$d 能量</string>
+    <string name="checkin_success_app_bonus">簽到成功，獲得 %1$d 能量（含 App 加成 %2$d）</string>
 
     <!-- 升級進度 -->
     <string name="upgrade_title">升級進度</string>

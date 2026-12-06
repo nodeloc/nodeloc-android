@@ -642,6 +642,7 @@
     <string name="checkin_action">Check in</string>
     <string name="checkin_done">Already checked in today</string>
     <string name="checkin_success">Checked in — %1$d energy</string>
+    <string name="checkin_success_app_bonus">Checked in — %1$d energy, %2$d of it the app bonus</string>
 
     <!-- Upgrade progress -->
     <string name="upgrade_title">Upgrade progress</string>

@@ -1772,6 +1772,8 @@ data class CheckinResponse(
     val success: FlexibleBool? = null,
     /** Energy awarded, present only on the first check-in of the day. */
     val points: Int? = null,
+    /** The part of [points] that the attested app check-in earned. */
+    val appBonus: Int? = null,
     /** The server's idea of today, in [timezone] — the day this counted for. */
     val userDate: String? = null,
     val timezone: String? = null,
