@@ -657,7 +657,7 @@ class ChatViewModel : ViewModel() {
 
             // Checked here rather than in the editor: chat leaves before the
             // encode, so this is the first moment there is a size to check.
-            if (media.file.length() > com.nodeloc.app.feature.media.UPLOAD_MAX_BYTES) {
+            if (media.file.length() > com.nodeloc.app.feature.media.uploadMaxBytes(media)) {
                 withContext(Dispatchers.IO) { runCatching { media.file.delete() } }
                 ToastCenter.show(R.string.trim_too_large)
                 _state.value = _state.value.copy(

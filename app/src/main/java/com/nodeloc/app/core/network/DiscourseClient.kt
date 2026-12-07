@@ -1462,7 +1462,8 @@ class DiscourseClient(
     }
 
     private suspend fun uploadVideo(body: okhttp3.RequestBody, fileName: String, mimeType: String): DiscourseUpload {
-        val raw = api.multipart("api/v1/videos", emptyMap(), fileName, mimeType, body)
+        // `POST /api/v1/videos`, field `file`; the post then carries `[video id=<sha1>]`.
+        val raw = api.multipart("api/v1/videos", emptyMap(), fileName, mimeType, body, NodelocApi.Channel.Upload)
         val upload = Legacy.videoUpload(api.decode<ApiVideoEnvelope>(raw).video, fileName)
         // Chat attaches by upload id; a video's "id" points at its tag instead.
         upload.shortUrl?.let { uploadUrls[upload.id] = it }

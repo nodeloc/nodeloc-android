@@ -302,11 +302,17 @@ data class VideoSendRequest(
 }
 
 /**
- * What the site is likely to take.
+ * The most the server can take for [media], so a file it would refuse is
+ * stopped here with something that says why, not after a long upload.
  *
- * Discourse's own default is ten megabytes and it is not readable from any
- * endpoint this app can reach, so this is a guess made out loud: past it the
- * clip is refused with something that says why, rather than after a long
- * upload with an error that says nothing.
+ * A clip goes to `POST /api/v1/videos`, whose limit is an admin setting
+ * (500 MB by default) that no endpoint this app reads exposes; 2048 MB is the
+ * highest it can be set to, and anything between the two is refused by the
+ * server in its own words ("视频超过 N MB"). A GIF is an image upload
+ * (`POST /api/v1/uploads`), which stops at 15 MB.
  */
-const val UPLOAD_MAX_BYTES = 50L * 1024 * 1024
+fun uploadMaxBytes(media: TrimmedMedia): Long =
+    if (media.mimeType.startsWith("video/")) VIDEO_UPLOAD_MAX_BYTES else IMAGE_UPLOAD_MAX_BYTES
+
+const val VIDEO_UPLOAD_MAX_BYTES = 2048L * 1024 * 1024
+const val IMAGE_UPLOAD_MAX_BYTES = 15L * 1024 * 1024

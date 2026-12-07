@@ -293,7 +293,7 @@ fun VideoEditorDialog(
                                     .onSuccess { media ->
                                         // Said here rather than by the server
                                         // after a minute of uploading.
-                                        if (media.file.length() > UPLOAD_MAX_BYTES) {
+                                        if (media.file.length() > uploadMaxBytes(media)) {
                                             media.file.delete()
                                             ToastCenter.show(R.string.trim_too_large)
                                         } else {
