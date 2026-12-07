@@ -94,6 +94,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -748,8 +749,8 @@ fun ComposeScreen(route: Route.Compose, navigator: Navigator) {
     if (pollBuilderOpen) {
         PollBuilderSheet(
             onDismiss = { pollBuilderOpen = false },
-            onInsert = { options, multiple ->
-                viewModel.insertPoll(options, multiple)
+            onInsert = { options, settings ->
+                viewModel.insertPoll(options, settings)
                 pollBuilderOpen = false
             },
         )
@@ -847,12 +848,15 @@ private fun ToolbarIcon(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun PollBuilderSheet(onDismiss: () -> Unit, onInsert: (List<String>, Boolean) -> Unit) {
-    val sheetState = rememberModalBottomSheetState()
+private fun PollBuilderSheet(onDismiss: () -> Unit, onInsert: (List<String>, PollSettings) -> Unit) {
+    // Tall enough now that half-expanded would hide the insert button.
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var options by remember { mutableStateOf(listOf("", "")) }
-    var multiple by remember { mutableStateOf(false) }
+    var settings by remember { mutableStateOf(PollSettings()) }
+    val multiple = settings.multiple
+    val filled = options.count { it.isNotBlank() }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = Nocturne.bg) {
         Column(
@@ -893,18 +897,82 @@ private fun PollBuilderSheet(onDismiss: () -> Unit, onInsert: (List<String>, Boo
                     color = if (multiple) Nocturne.accent else Nocturne.muted(0.5f),
                     modifier = Modifier
                         .clip(CircleShape)
-                        .clickable { multiple = !multiple }
+                        .clickable { settings = settings.copy(multiple = !multiple) }
                         .padding(horizontal = 8.dp),
                 )
             }
+            if (multiple && filled > 2) {
+                PollSettingLabel(stringResource(R.string.poll_builder_max))
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Space.s2),
+                    verticalArrangement = Arrangement.spacedBy(Space.s2),
+                ) {
+                    PollChoiceChip(stringResource(R.string.poll_builder_any), settings.maxChoices == null) {
+                        settings = settings.copy(maxChoices = null)
+                    }
+                    (2 until filled).forEach { n ->
+                        PollChoiceChip(stringResource(R.string.poll_builder_up_to, n), settings.maxChoices == n) {
+                            settings = settings.copy(maxChoices = n)
+                        }
+                    }
+                }
+            }
+            PollSettingLabel(stringResource(R.string.poll_builder_duration))
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Space.s2),
+                verticalArrangement = Arrangement.spacedBy(Space.s2),
+            ) {
+                PollChoiceChip(stringResource(R.string.poll_builder_no_end), settings.closeInDays == null) {
+                    settings = settings.copy(closeInDays = null)
+                }
+                listOf(1, 3, 7, 14).forEach { days ->
+                    PollChoiceChip(
+                        pluralStringResource(R.plurals.poll_builder_days, days, days),
+                        settings.closeInDays == days,
+                    ) { settings = settings.copy(closeInDays = days) }
+                }
+            }
+            com.nodeloc.app.core.design.SettingsToggleRow(
+                title = stringResource(R.string.poll_builder_public),
+                detail = stringResource(R.string.poll_builder_public_detail),
+                checked = settings.isPublic,
+            ) { settings = settings.copy(isPublic = it) }
+            com.nodeloc.app.core.design.SettingsToggleRow(
+                title = stringResource(R.string.poll_builder_change),
+                detail = stringResource(R.string.poll_builder_change_detail),
+                checked = settings.allowChangeVote,
+            ) { settings = settings.copy(allowChangeVote = it) }
             FilledAccentButton(
                 stringResource(R.string.poll_insert),
-                enabled = options.count { it.isNotBlank() } >= 2,
-            ) { onInsert(options, multiple) }
+                enabled = filled >= 2,
+            ) {
+                // A cap that no longer fits the options left is dropped, not clamped.
+                val max = settings.maxChoices?.takeIf { multiple && it < filled }
+                onInsert(options, settings.copy(maxChoices = max))
+            }
         }
     }
 }
 
+@Composable
+private fun PollSettingLabel(text: String) {
+    Text(text, style = Type.body(13, FontWeight.SemiBold), color = Nocturne.textSecondary)
+}
+
+@Composable
+private fun PollChoiceChip(text: String, selected: Boolean, onClick: () -> Unit) {
+    Text(
+        text,
+        style = Type.body(13, if (selected) FontWeight.SemiBold else FontWeight.Normal),
+        color = if (selected) Nocturne.accent else Nocturne.text,
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(if (selected) Nocturne.selected else Nocturne.surface)
+            .border(1.dp, if (selected) Nocturne.accent else Nocturne.divider, CircleShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+    )
+}
 
 /**
  * A run of uploads, as a strip.

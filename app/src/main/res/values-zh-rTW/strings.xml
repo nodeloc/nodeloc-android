@@ -2416,4 +2416,35 @@
     <plurals name="game_days">
         <item quantity="other">%d 天</item>
     </plurals>
+    <string name="poll_results_on_close">投票結束後公布結果。</string>
+    <string name="poll_results_staff_only">僅管理人員可查看結果。</string>
+    <string name="poll_end">結束投票</string>
+    <string name="poll_reopen">重新開啟</string>
+    <string name="poll_end_confirm_title">結束這個投票？</string>
+    <string name="poll_end_confirm_body">結束後不再接受投票，之後可以重新開啟。</string>
+    <string name="poll_reopen_confirm_title">重新開啟這個投票？</string>
+    <string name="poll_reopen_confirm_body">將重新開始接受投票，截止時間會被清除。</string>
+    <string name="poll_rule_public">公開投票人</string>
+    <string name="poll_rule_final">投票後不可更改</string>
+    <string name="poll_ended_at">已於 %1$s 結束</string>
+    <string name="poll_ending_now">即將結束</string>
+    <string name="poll_ending_soon">剩不到 1 小時</string>
+    <string name="poll_builder_max">每人最多選</string>
+    <string name="poll_builder_any">不限</string>
+    <string name="poll_builder_up_to">最多 %1$d 項</string>
+    <string name="poll_builder_duration">持續時間</string>
+    <string name="poll_builder_no_end">不截止</string>
+    <string name="poll_builder_public">公開投票人</string>
+    <string name="poll_builder_public_detail">所有人都能看到誰選了哪一項。</string>
+    <string name="poll_builder_change">允許改票</string>
+    <string name="poll_builder_change_detail">關閉後，投了就不能改投或撤回。</string>
+    <plurals name="poll_days_left">
+        <item quantity="other">還剩 %1$d 天</item>
+    </plurals>
+    <plurals name="poll_hours_left">
+        <item quantity="other">還剩 %1$d 小時</item>
+    </plurals>
+    <plurals name="poll_builder_days">
+        <item quantity="other">%1$d 天</item>
+    </plurals>
 </resources>

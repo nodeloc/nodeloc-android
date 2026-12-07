@@ -86,4 +86,28 @@ class ComposerBlockTest {
     fun `markup that is not a poll is ignored`() {
         assertEquals("", nextPollName(listOf("[wrap=discourse-lottery]\n[/wrap]")))
     }
+
+    @Test
+    fun `a default poll writes only what an older server knows`() {
+        assertEquals(
+            "[poll type=regular]\n* a\n* b\n[/poll]",
+            pollMarkup(listOf("a", " ", "b"), PollSettings(), ""),
+        )
+    }
+
+    @Test
+    fun `poll settings become attributes`() {
+        val now = java.time.Instant.parse("2026-12-07T08:30:15.250Z")
+        val settings = PollSettings(multiple = true, maxChoices = 2, closeInDays = 3, isPublic = true, allowChangeVote = false)
+        assertEquals(
+            "[poll type=multiple min=1 max=2 close=2026-12-10T08:30:15Z public=true change=false name=poll2]\n* a\n* b\n* c\n[/poll]",
+            pollMarkup(listOf("a", "b", "c"), settings, " name=poll2", now),
+        )
+    }
+
+    @Test
+    fun `a cap that covers every option is no cap`() {
+        val markup = pollMarkup(listOf("a", "b"), PollSettings(multiple = true, maxChoices = 2), "")
+        assertEquals("[poll type=multiple]\n* a\n* b\n[/poll]", markup)
+    }
 }

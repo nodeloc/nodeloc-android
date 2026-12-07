@@ -2477,4 +2477,50 @@
         <item quantity="many">%d يومًا</item>
         <item quantity="other">%d يوم</item>
     </plurals>
+    <string name="poll_results_on_close">تظهر النتائج عند انتهاء الاستطلاع.</string>
+    <string name="poll_results_staff_only">النتائج مرئية للمشرفين فقط.</string>
+    <string name="poll_end">إنهاء الاستطلاع</string>
+    <string name="poll_reopen">إعادة الفتح</string>
+    <string name="poll_end_confirm_title">إنهاء هذا الاستطلاع؟</string>
+    <string name="poll_end_confirm_body">لن تُقبل أصوات جديدة. يمكنك إعادة فتحه لاحقًا.</string>
+    <string name="poll_reopen_confirm_title">إعادة فتح هذا الاستطلاع؟</string>
+    <string name="poll_reopen_confirm_body">سيُستأنف التصويت وسيُزال موعد الانتهاء.</string>
+    <string name="poll_rule_public">المصوّتون علنيون</string>
+    <string name="poll_rule_final">التصويت نهائي</string>
+    <string name="poll_ended_at">انتهى %1$s</string>
+    <string name="poll_ending_now">ينتهي الآن</string>
+    <string name="poll_ending_soon">أقل من ساعة متبقية</string>
+    <string name="poll_builder_max">أقصى عدد اختيارات للفرد</string>
+    <string name="poll_builder_any">بلا حد</string>
+    <string name="poll_builder_up_to">حتى %1$d</string>
+    <string name="poll_builder_duration">ينتهي بعد</string>
+    <string name="poll_builder_no_end">بلا نهاية</string>
+    <string name="poll_builder_public">إظهار المصوّتين</string>
+    <string name="poll_builder_public_detail">يرى الجميع من اختار كل خيار.</string>
+    <string name="poll_builder_change">السماح بتغيير التصويت</string>
+    <string name="poll_builder_change_detail">معطّل: لا يمكن تغيير التصويت أو سحبه.</string>
+    <plurals name="poll_days_left">
+        <item quantity="zero">متبقٍ %1$d يوم</item>
+        <item quantity="one">متبقٍ %1$d يوم</item>
+        <item quantity="two">متبقٍ %1$d يوم</item>
+        <item quantity="few">متبقٍ %1$d يوم</item>
+        <item quantity="many">متبقٍ %1$d يوم</item>
+        <item quantity="other">متبقٍ %1$d يوم</item>
+    </plurals>
+    <plurals name="poll_hours_left">
+        <item quantity="zero">متبقٍ %1$d ساعة</item>
+        <item quantity="one">متبقٍ %1$d ساعة</item>
+        <item quantity="two">متبقٍ %1$d ساعة</item>
+        <item quantity="few">متبقٍ %1$d ساعة</item>
+        <item quantity="many">متبقٍ %1$d ساعة</item>
+        <item quantity="other">متبقٍ %1$d ساعة</item>
+    </plurals>
+    <plurals name="poll_builder_days">
+        <item quantity="zero">%1$d يوم</item>
+        <item quantity="one">%1$d يوم</item>
+        <item quantity="two">%1$d يوم</item>
+        <item quantity="few">%1$d يوم</item>
+        <item quantity="many">%1$d يوم</item>
+        <item quantity="other">%1$d يوم</item>
+    </plurals>
 </resources>

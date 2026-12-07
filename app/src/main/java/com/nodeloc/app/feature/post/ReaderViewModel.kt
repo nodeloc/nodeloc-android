@@ -28,6 +28,7 @@ import com.nodeloc.app.core.network.servesSnapshot
 import com.nodeloc.app.core.model.TopicRedEnvelope
 import com.nodeloc.app.core.model.UserProfileTarget
 import com.nodeloc.app.core.model.VoteDirection
+import com.nodeloc.app.core.network.ApiPollVoter
 import com.nodeloc.app.core.network.DiscourseConfig
 import com.nodeloc.app.core.util.DiscourseFormat
 import kotlinx.coroutines.Dispatchers
@@ -1964,6 +1965,27 @@ class ReaderViewModel : ViewModel() {
                 }
             pollsInFlight.remove(target to pollName)
         }
+    }
+
+    /** The author or staff close a poll early, or reopen one closed by hand. */
+    fun setPollClosed(pollName: String, closed: Boolean, postId: Int? = null) {
+        val target = postId ?: _state.value.firstPostId ?: return
+        if (!pollsInFlight.add(target to pollName)) return
+        val isReply = target != _state.value.firstPostId
+        viewModelScope.launch {
+            runCatchingCancellable { client.setPollClosed(target, pollName, closed) }
+                .onSuccess { poll ->
+                    poll?.let { if (isReply) recordReplyPoll(target, pollName, it) else replacePoll(it, pollName) }
+                }
+                .onFailure { ToastCenter.showError(it) }
+            pollsInFlight.remove(target to pollName)
+        }
+    }
+
+    /** A public poll's voters by option id; empty when the server will not say. */
+    suspend fun pollVoters(pollName: String, postId: Int? = null): Map<String, List<ApiPollVoter>> {
+        val target = postId ?: _state.value.firstPostId ?: return emptyMap()
+        return runCatchingCancellable { client.pollVoters(target, pollName) }.getOrDefault(emptyMap())
     }
 
     private fun replacePoll(poll: PostPoll, name: String) {

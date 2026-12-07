@@ -2429,4 +2429,38 @@
         <item quantity="one">%d day</item>
         <item quantity="other">%d days</item>
     </plurals>
+    <string name="poll_results_on_close">Results appear when the poll ends.</string>
+    <string name="poll_results_staff_only">Only staff can see the results.</string>
+    <string name="poll_end">End poll</string>
+    <string name="poll_reopen">Reopen poll</string>
+    <string name="poll_end_confirm_title">End this poll?</string>
+    <string name="poll_end_confirm_body">No more votes will be taken. You can reopen it later.</string>
+    <string name="poll_reopen_confirm_title">Reopen this poll?</string>
+    <string name="poll_reopen_confirm_body">Voting starts again; the close time is cleared.</string>
+    <string name="poll_rule_public">Voters are public</string>
+    <string name="poll_rule_final">Votes are final</string>
+    <string name="poll_ended_at">ended %1$s</string>
+    <string name="poll_ending_now">ending now</string>
+    <string name="poll_ending_soon">less than an hour left</string>
+    <string name="poll_builder_max">Most picks per voter</string>
+    <string name="poll_builder_any">Any</string>
+    <string name="poll_builder_up_to">Up to %1$d</string>
+    <string name="poll_builder_duration">Ends after</string>
+    <string name="poll_builder_no_end">No end</string>
+    <string name="poll_builder_public">Show who voted</string>
+    <string name="poll_builder_public_detail">Everyone can see who picked each option.</string>
+    <string name="poll_builder_change">Allow changing votes</string>
+    <string name="poll_builder_change_detail">Off: a vote cannot be changed or withdrawn.</string>
+    <plurals name="poll_days_left">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <plurals name="poll_hours_left">
+        <item quantity="one">%1$d hour left</item>
+        <item quantity="other">%1$d hours left</item>
+    </plurals>
+    <plurals name="poll_builder_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
 </resources>

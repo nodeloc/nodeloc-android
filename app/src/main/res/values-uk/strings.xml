@@ -2452,4 +2452,44 @@
         <item quantity="many">%d днів</item>
         <item quantity="other">%d дня</item>
     </plurals>
+    <string name="poll_results_on_close">Результати з’являться після завершення опитування.</string>
+    <string name="poll_results_staff_only">Результати бачать лише модератори.</string>
+    <string name="poll_end">Завершити опитування</string>
+    <string name="poll_reopen">Відкрити знову</string>
+    <string name="poll_end_confirm_title">Завершити це опитування?</string>
+    <string name="poll_end_confirm_body">Нові голоси не прийматимуться. Пізніше опитування можна відкрити знову.</string>
+    <string name="poll_reopen_confirm_title">Відкрити опитування знову?</string>
+    <string name="poll_reopen_confirm_body">Голосування відновиться, термін завершення буде знято.</string>
+    <string name="poll_rule_public">Голоси відкриті</string>
+    <string name="poll_rule_final">Голос не можна змінити</string>
+    <string name="poll_ended_at">завершено %1$s</string>
+    <string name="poll_ending_now">завершується</string>
+    <string name="poll_ending_soon">лишилося менше години</string>
+    <string name="poll_builder_max">Не більше варіантів на людину</string>
+    <string name="poll_builder_any">Без обмежень</string>
+    <string name="poll_builder_up_to">До %1$d</string>
+    <string name="poll_builder_duration">Завершити через</string>
+    <string name="poll_builder_no_end">Без терміну</string>
+    <string name="poll_builder_public">Показувати, хто голосував</string>
+    <string name="poll_builder_public_detail">Усі бачитимуть, хто який варіант обрав.</string>
+    <string name="poll_builder_change">Дозволити змінювати голос</string>
+    <string name="poll_builder_change_detail">Вимк.: голос не можна змінити чи відкликати.</string>
+    <plurals name="poll_days_left">
+        <item quantity="one">лишився %1$d день</item>
+        <item quantity="few">лишилося %1$d дні</item>
+        <item quantity="many">лишилося %1$d днів</item>
+        <item quantity="other">лишилося %1$d дня</item>
+    </plurals>
+    <plurals name="poll_hours_left">
+        <item quantity="one">лишилася %1$d година</item>
+        <item quantity="few">лишилося %1$d години</item>
+        <item quantity="many">лишилося %1$d годин</item>
+        <item quantity="other">лишилося %1$d години</item>
+    </plurals>
+    <plurals name="poll_builder_days">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дні</item>
+        <item quantity="many">%1$d днів</item>
+        <item quantity="other">%1$d дня</item>
+    </plurals>
 </resources>

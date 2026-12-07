@@ -2415,4 +2415,35 @@
     <plurals name="game_days">
         <item quantity="other">%d 日</item>
     </plurals>
+    <string name="poll_results_on_close">結果は投票終了後に公開されます。</string>
+    <string name="poll_results_staff_only">結果はスタッフのみ閲覧できます。</string>
+    <string name="poll_end">投票を終了</string>
+    <string name="poll_reopen">再開する</string>
+    <string name="poll_end_confirm_title">この投票を終了しますか？</string>
+    <string name="poll_end_confirm_body">以降の投票は受け付けません。後で再開できます。</string>
+    <string name="poll_reopen_confirm_title">この投票を再開しますか？</string>
+    <string name="poll_reopen_confirm_body">投票を再び受け付け、締切は解除されます。</string>
+    <string name="poll_rule_public">投票者は公開</string>
+    <string name="poll_rule_final">投票後の変更不可</string>
+    <string name="poll_ended_at">%1$s に終了</string>
+    <string name="poll_ending_now">まもなく終了</string>
+    <string name="poll_ending_soon">残り1時間未満</string>
+    <string name="poll_builder_max">1人あたりの最大選択数</string>
+    <string name="poll_builder_any">制限なし</string>
+    <string name="poll_builder_up_to">最大 %1$d 個</string>
+    <string name="poll_builder_duration">期間</string>
+    <string name="poll_builder_no_end">期限なし</string>
+    <string name="poll_builder_public">投票者を公開</string>
+    <string name="poll_builder_public_detail">誰がどれを選んだか全員に表示されます。</string>
+    <string name="poll_builder_change">投票の変更を許可</string>
+    <string name="poll_builder_change_detail">オフ：一度投票すると変更・取り消しできません。</string>
+    <plurals name="poll_days_left">
+        <item quantity="other">残り %1$d 日</item>
+    </plurals>
+    <plurals name="poll_hours_left">
+        <item quantity="other">残り %1$d 時間</item>
+    </plurals>
+    <plurals name="poll_builder_days">
+        <item quantity="other">%1$d 日</item>
+    </plurals>
 </resources>

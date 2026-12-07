@@ -1275,6 +1275,19 @@ class DiscourseClient(
         )
     }
 
+    /** The author or staff close a poll early, or reopen one closed by hand. */
+    suspend fun setPollClosed(postId: Int, pollName: String, closed: Boolean): PostPoll? {
+        val id = pollId(postId, pollName)
+        val result = send<ApiPollEnvelope>("PUT", "api/v1/polls/$id/closed", buildJsonObject { put("closed", closed) })
+        return result.poll?.let(Legacy::poll)
+    }
+
+    /** A public poll's voters by option id (the mapped poll's option ids are the same numbers). */
+    suspend fun pollVoters(postId: Int, pollName: String): Map<String, List<ApiPollVoter>> {
+        val id = pollId(postId, pollName)
+        return get<ApiPollVoters>("api/v1/polls/$id/voters").byOption
+    }
+
     suspend fun removePollVote(postId: Int, pollName: String): PollVoteResponse {
         val id = pollId(postId, pollName)
         val result = send<ApiPollEnvelope>("PUT", "api/v1/polls/$id/votes", buildJsonObject { put("option_ids", buildJsonArray { }) })

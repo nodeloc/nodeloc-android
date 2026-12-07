@@ -51,6 +51,9 @@ import com.composables.icons.lucide.Gift
 import com.composables.icons.lucide.CircleCheck
 import com.nodeloc.app.R
 import com.nodeloc.app.core.design.Nocturne
+import com.nodeloc.app.core.design.RemoteAvatar
+import com.nodeloc.app.core.network.ApiPollVoter
+import com.nodeloc.app.core.util.runCatchingCancellable
 import com.nodeloc.app.core.design.PrimaryButton
 import com.nodeloc.app.core.design.Radius
 import com.nodeloc.app.core.design.SecondaryButton
@@ -78,6 +81,10 @@ fun PollView(
     canVote: Boolean,
     onVote: (List<String>) -> Unit,
     onRemoveVote: () -> Unit,
+    /** Ends or reopens the poll; only offered when the server says the reader may. */
+    onSetClosed: ((Boolean) -> Unit)? = null,
+    /** Who picked what, for a public poll; null hides the faces. */
+    loadVoters: (suspend () -> Map<String, List<ApiPollVoter>>)? = null,
 ) {
     var pending by remember(poll.pollName, myVotes) { mutableStateOf(myVotes.toSet()) }
     val staged = pending != myVotes.toSet()
@@ -87,6 +94,15 @@ fun PollView(
     val total = poll.totalVotes.coerceAtLeast(1)
     val leaderVotes = poll.options.orEmpty().mapNotNull { it.votes }.maxOrNull() ?: 0
     val interactive = canVote && !poll.isClosed && poll.isVotable
+    // A poll whose votes are final takes one vote and then holds it.
+    val locked = poll.votesAreFinal && hasVoted
+    var voters by remember(poll.pollName) { mutableStateOf<Map<String, List<ApiPollVoter>>>(emptyMap()) }
+    if (loadVoters != null && poll.isPublic == true && showResults) {
+        LaunchedEffect(poll.pollName, poll.totalVotes) {
+            voters = runCatchingCancellable { loadVoters() }.getOrNull() ?: voters
+        }
+    }
+    var confirmClose by remember(poll.pollName) { mutableStateOf(false) }
     val reduceMotion = LocalReduceMotion.current
     val shape = RoundedCornerShape(18.dp)
     val stagedIsValid = if (poll.isMultiple) {
@@ -132,7 +148,7 @@ fun PollView(
                         .clip(rowShape)
                         .background(Nocturne.surface)
                         .border(if (selected) 1.5.dp else 1.dp, outline, rowShape)
-                        .clickable(enabled = interactive, role = if (poll.isMultiple) Role.Checkbox else Role.RadioButton) {
+                        .clickable(enabled = interactive && !locked, role = if (poll.isMultiple) Role.Checkbox else Role.RadioButton) {
                             pending = when {
                                 !poll.isMultiple -> setOf(option.id)
                                 selected -> pending - option.id
@@ -203,10 +219,20 @@ fun PollView(
                         }
                     }
                 }
+                val faces = voters[option.id].orEmpty()
+                if (faces.isNotEmpty()) PollVoterFaces(faces)
             }
         }
 
-        if (interactive && (!hasVoted || staged)) {
+        PollRules(poll)
+        if (!showResults) {
+            when (poll.results) {
+                "on_close" -> stringResource(R.string.poll_results_on_close)
+                "staff_only" -> stringResource(R.string.poll_results_staff_only)
+                else -> null
+            }?.let { Text(it, style = Type.body(12), color = Nocturne.textSecondary) }
+        }
+        if (interactive && !locked && (!hasVoted || staged)) {
             Text(
                 if (poll.isMultiple && poll.min != null && poll.max != null) {
                     stringResource(R.string.poll_hint_multiple, pending.size, poll.min, poll.max)
@@ -217,7 +243,7 @@ fun PollView(
                 color = Nocturne.textSecondary,
             )
         }
-        if (interactive) {
+        if (interactive && !locked) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (hasVoted) SecondaryButton(stringResource(R.string.poll_revoke)) { onRemoveVote() }
                 PrimaryButton(
@@ -226,6 +252,99 @@ fun PollView(
                 ) { onVote(pending.toList()) }
             }
         }
+        if (onSetClosed != null && poll.canClose == true) {
+            androidx.compose.material3.TextButton(onClick = { confirmClose = true }) {
+                Text(
+                    stringResource(if (poll.isClosed) R.string.poll_reopen else R.string.poll_end),
+                    style = Type.body(13, FontWeight.SemiBold),
+                    color = Nocturne.accent,
+                )
+            }
+        }
+    }
+
+    if (confirmClose && onSetClosed != null) {
+        val closing = !poll.isClosed
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmClose = false },
+            containerColor = Nocturne.bg,
+            title = {
+                Text(
+                    stringResource(if (closing) R.string.poll_end_confirm_title else R.string.poll_reopen_confirm_title),
+                    style = Type.heading(20),
+                    color = Nocturne.text,
+                )
+            },
+            text = {
+                Text(
+                    stringResource(if (closing) R.string.poll_end_confirm_body else R.string.poll_reopen_confirm_body),
+                    style = Type.body(14),
+                    color = Nocturne.textSecondary,
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    confirmClose = false
+                    onSetClosed(closing)
+                }) {
+                    Text(stringResource(if (closing) R.string.poll_end else R.string.poll_reopen), color = Nocturne.accent)
+                }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { confirmClose = false }) {
+                    Text(stringResource(R.string.common_cancel), color = Nocturne.textSecondary)
+                }
+            },
+        )
+    }
+}
+
+/** 公开投票 · 投票后不可更改: the rules a voter should know before voting. */
+@Composable
+private fun PollRules(poll: PostPoll) {
+    val rules = buildList {
+        if (poll.isPublic == true) add(stringResource(R.string.poll_rule_public))
+        if (poll.votesAreFinal) add(stringResource(R.string.poll_rule_final))
+    }
+    if (rules.isEmpty()) return
+    Text(rules.joinToString(" · "), style = Type.body(12), color = Nocturne.textTertiary)
+}
+
+/** Up to eight faces of the people who picked an option, then +N. */
+@Composable
+private fun PollVoterFaces(faces: List<ApiPollVoter>) {
+    Row(
+        Modifier.padding(start = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        faces.take(8).forEach { voter ->
+            val name = voter.username
+            RemoteAvatar(voter.avatarUrl, name.take(1).uppercase(), size = 20.dp)
+        }
+        if (faces.size > 8) {
+            Text("+${faces.size - 8}", style = Type.body(11, FontWeight.SemiBold), color = Nocturne.textSecondary)
+        }
+    }
+}
+
+/** 还剩 3 天, 还剩 5 小时, or when it ended: the poll's clock in words. */
+@Composable
+private fun pollClockText(poll: PostPoll): String? {
+    if (poll.isClosed) {
+        val ended = poll.closedAt ?: poll.close ?: return null
+        val text = DiscourseFormat.dayAndTime(ended)
+        return text.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.poll_ended_at, it) }
+    }
+    val close = DiscourseFormat.instant(poll.close) ?: return null
+    val left = java.time.Duration.between(java.time.Instant.now(), close)
+    if (left.isNegative || left.isZero) return stringResource(R.string.poll_ending_now)
+    val days = left.toDays().toInt()
+    val hours = left.toHours().toInt()
+    return when {
+        days >= 1 -> pluralStringResource(R.plurals.poll_days_left, days, days)
+        hours >= 1 -> pluralStringResource(R.plurals.poll_hours_left, hours, hours)
+        else -> stringResource(R.string.poll_ending_soon)
     }
 }
 
@@ -249,9 +368,7 @@ private fun PollHeader(poll: PostPoll) {
             val voters = poll.voters ?: poll.totalVotes
             val parts = buildList {
                 add(pluralStringResource(R.plurals.poll_voters, voters, voters))
-                poll.close?.let { close ->
-                    add(stringResource(R.string.poll_closes, DiscourseFormat.dayAndTime(close)))
-                }
+                pollClockText(poll)?.let { add(it) }
                 if (poll.isMultiple && poll.min != null && poll.max != null) {
                     add(stringResource(R.string.poll_range, poll.min, poll.max))
                 }
