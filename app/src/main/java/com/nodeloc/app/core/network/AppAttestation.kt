@@ -14,6 +14,7 @@ import com.nodeloc.app.BuildConfig
 import com.nodeloc.app.core.util.rethrowIfCancellation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -54,6 +55,12 @@ class AppAttestation(private val api: NodelocApi, context: Context) {
      * check-in must go out bare.
      */
     @Volatile private var serverLacksIt = false
+
+    /**
+     * The server answered 400 to a `post` challenge: it predates posted-device
+     * proofs. Not asked again in this process, so every post skips the round trip.
+     */
+    @Volatile private var postPurposeUnknown = false
 
     /** `POST /api/v1/checkin`, carrying the proof when one could be made. */
     suspend fun checkin(): ApiCheckinResult {
@@ -96,16 +103,31 @@ class AppAttestation(private val api: NodelocApi, context: Context) {
      * has none yet) over a fresh `post` challenge, or null to post without it.
      * A server that predates the field refuses the `post` purpose, so a post
      * only ever carries it to one that reads it.
+     *
+     * The post waits on this, and the server posts without a proof just the
+     * same, so it is capped at [POST_PROOF_TIMEOUT_MS]: a slow network or a
+     * first key registration costs the badge, never the reply.
      */
     suspend fun clientDevice(raw: String): JsonObject? {
-        if (serverLacksIt) return null
+        if (serverLacksIt || postPurposeUnknown) return null
         val user = api.auth.username?.lowercase() ?: return null
         val alias = alias(user)
         if (System.currentTimeMillis() < prefs.getLong(refusedKey(alias), 0L)) return null
-        return try {
+        return withTimeoutOrNull(POST_PROOF_TIMEOUT_MS) { postProof(raw, alias) }
+    }
+
+    private suspend fun postProof(raw: String, alias: String): JsonObject? =
+        try {
+            // First, so an older server is found out in one round trip rather
+            // than after a key has been made and registered for nothing.
+            val challenge = try {
+                challenge(PURPOSE_POST)
+            } catch (error: DiscourseError.BadResponse) {
+                if (error.code == 400) postPurposeUnknown = true
+                throw error
+            }
             val userId = userId(alias)
             val keyId = registeredKey(alias)
-            val challenge = challenge(PURPOSE_POST)
             val device = PostDevice.current()
             val payload = PostDevice.payload(
                 PLATFORM, device.model, device.os, device.appVersion, userId, PostDevice.sha256Hex(raw), challenge,
@@ -126,7 +148,6 @@ class AppAttestation(private val api: NodelocApi, context: Context) {
             if (BuildConfig.DEBUG) Log.w(TAG, "post device unavailable: $error")
             null
         }
-    }
 
     /**
      * The account's numeric id, which the payload carries so a signature
@@ -155,6 +176,9 @@ class AppAttestation(private val api: NodelocApi, context: Context) {
     private suspend fun registeredKey(alias: String): String {
         val keyStore = keyStore()
         prefs.getString(alias, null)?.let { if (keyStore.containsAlias(alias)) return it }
+        if (System.currentTimeMillis() < prefs.getLong(retryKey(alias), 0L)) {
+            throw IllegalStateException("key registration backing off")
+        }
 
         // The attestation challenge is sealed into the certificate when the key
         // is made, so a key can be registered only once, to the account whose
@@ -192,6 +216,12 @@ class AppAttestation(private val api: NodelocApi, context: Context) {
             // every day would only spend the server's registration limit.
             if (error is DiscourseError.BadResponse && error.fault?.type in DEVICE_REFUSED) {
                 prefs.edit { putLong(refusedKey(alias), System.currentTimeMillis() + REFUSED_BACKOFF_MS) }
+            } else {
+                // Anything else (offline, rate-limited, the post's time cap)
+                // may pass, but not on the very next post: since posts register
+                // too, retrying at once would make a key and spend the server's
+                // registration limit on every reply.
+                prefs.edit { putLong(retryKey(alias), System.currentTimeMillis() + RETRY_BACKOFF_MS) }
             }
             throw error
         }
@@ -268,8 +298,12 @@ class AppAttestation(private val api: NodelocApi, context: Context) {
         private const val VERDICT_KEY_UNKNOWN = "key_unknown"
         private val DEVICE_REFUSED = setOf("invalid_attestation", "attestation_untrusted")
         private const val REFUSED_BACKOFF_MS = 7L * 24 * 60 * 60 * 1000
+        private const val RETRY_BACKOFF_MS = 60L * 60 * 1000
+        private const val POST_PROOF_TIMEOUT_MS = 8_000L
 
         private fun refusedKey(alias: String) = "$alias.refusedUntil"
+
+        private fun retryKey(alias: String) = "$alias.registerRetryAt"
 
         private fun userIdKey(alias: String) = "$alias.userId"
 
