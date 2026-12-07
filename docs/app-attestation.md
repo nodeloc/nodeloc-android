@@ -217,22 +217,87 @@ CREATE INDEX ON app_attest_keys (device_hint);
 - 每个 `device_hint` 绑定的账号数分布。
 - `invalid` 和 `attestation_untrusted` 的数量。
 
-## 6. iOS（待 iOS 端实现时细化）
+## 6. iOS（App Attest）
 
-结构相同，接口共用，`platform: "ios"`。
+iOS 端已实现：iOS 仓库 `nodeloc/Core/AppAttestation.swift`。挑战接口、签名串格式、`status` 取值、404 开关、7 天退避和 Android 完全一样。不同的只有证明的形式：
+- **Android：** 客户端自己签名。
+- **iOS：** Apple 的 App Attest 签名。iOS 不直接签签名串，签的是签名串的 SHA-256，Apple 叫它 `clientDataHash`。
 
-- **登记：**
-  - `DCAppAttestService.generateKey()` 生成密钥，`attestKey(keyId, clientDataHash: SHA256(签名串))` 拿到证明对象。
-  - 证明对象放在 `attestation_object` 字段，不传 `certificate_chain` 和 `signature`。`key_id` 用 Apple 返回的 keyId。
-  - 后端按 Apple 文档 *Validating apps that connect to your server* 校验：
-    - App ID 是 `<TeamID>.<bundle id>`。
-    - 生产环境的 `aaguid` 是 `appattest`。
-    - 证书链到 Apple App Attestation 根。
-- **签到：**
-  - `generateAssertion(keyId, clientDataHash: SHA256("nodeloc-attest:v1:checkin:<challenge>"))`。
-  - 断言放在 `assertion` 字段，代替 `signature`。
-  - 后端验签，并要求计数器严格递增。
-- **`device_hint`：** 用 `identifierForVendor` 的哈希。
+背景：
+- 密钥由 Secure Enclave 生成，Apple 的服务器证明它属于我们的 App ID、运行在真机上。
+- 模拟器和不支持的设备拿不到证明，按普通签到处理。
+- App Attest 在运行时不需要额外的 entitlement：开发版自动用开发环境，TestFlight 和 App Store 版自动用生产环境。
+
+### 6.1 登记 `POST /api/v1/app-attest/keys`
+
+客户端流程：
+1. 取 `purpose=register` 的挑战。
+2. `DCAppAttestService.generateKey()` 生成密钥。
+3. 调 `attestKey(keyId, clientDataHash)`，其中 `clientDataHash = SHA256(签名串)`。
+
+```json
+{
+  "platform": "ios",
+  "key_id": "base64url，不带填充：Apple keyId 的 32 字节（Apple 原样给的是标准 base64，客户端已转换）",
+  "challenge": "挑战原文",
+  "attestation_object": "base64（标准，带填充）：attestKey 返回的 CBOR",
+  "device_hint": "base64url(sha256(identifierForVendor))，不带填充"
+}
+```
+
+签名串和 Android 相同：
+
+```
+nodeloc-attest:v1:register:<challenge>:<key_id>:<device_hint>
+```
+
+后端按 Apple 文档 *Validating apps that connect to your server* 依次校验：
+
+1. **挑战：** 和 Android 一样，属于当前用户、`purpose=register`、有效、没用过，校验后立即标记已用。
+2. **解码：** 用 CBOR 解码 `attestation_object`，`fmt` 必须是 `apple-appattest`，`attStmt` 里有 `x5c`（凭证证书在前）和 `receipt`。
+3. **证书链：** `x5c` 必须逐级验到 Apple App Attestation Root CA（内置，按公钥认）。
+4. **nonce：** `clientDataHash = SHA256(签名串)`，`nonce = SHA256(authData ‖ clientDataHash)`。凭证证书扩展 OID `1.2.840.113635.100.8.2` 的内容是 `SEQUENCE { [1] EXPLICIT OCTET STRING }`，里面那 32 字节必须等于 `nonce`。
+5. **key_id：** 凭证证书公钥（X9.62 未压缩点，65 字节）的 SHA-256 必须等于 `key_id` 解码后的 32 字节。
+6. **authData：**
+   - `rpIdHash` 等于 `SHA256(App ID)`。App ID 是 `JU847GN98N.com.nodeloc.app`。
+   - `counter` 是 0。
+   - `credentialId` 等于 `key_id` 的 32 字节。
+   - `aaguid` 是 16 字节：
+     - 生产环境是 `appattest` 后接 7 个 0x00。
+     - 开发环境是 `appattestdevelop`。
+     - 开发环境的值只在测试环境认可，作用和 Android 的调试包白名单一样。
+7. **保存：** 存下公钥（凭证证书的 SubjectPublicKeyInfo，和 Android 存法一致）和 `counter=0`。`receipt` 可以存着，以后用来向 Apple 查风险分。
+
+iOS 没有 bootloader 状态，登记成功的 key 一律是 `active`。错误码和 Android 相同。
+
+认可的 App 用单独一组配置，一行「App ID 环境」，例如 `JU847GN98N.com.nodeloc.app production`。
+
+**平台还不支持时，登记请返回 404，不要返回 400。** 客户端遇到 404 时，只在这次运行内停止尝试；遇到 400 `invalid_attestation` 时会退避 7 天。后端在 iOS 校验上线之前如果返回 400，iOS 用户在它上线后最多还要等 7 天才能拿到加成。
+
+### 6.2 签到
+
+请求体：
+
+```json
+{"attestation": {"key_id": "…", "challenge": "…", "assertion": "base64（标准）：generateAssertion 返回的 CBOR"}}
+```
+
+`assertion` 代替 Android 的 `signature`。客户端调 `generateAssertion(keyId, clientDataHash)`，其中 `clientDataHash = SHA256("nodeloc-attest:v1:checkin:<challenge>")`。
+
+后端校验步骤：
+1. **挑战和 key：** 和 Android 相同。key 必须属于当前用户，且没有被吊销。
+2. **解码：** 用 CBOR 解码 `assertion`，得到 `signature`（DER 格式）和 `authenticatorData`。
+3. **验签：** `nonce = SHA256(authenticatorData ‖ clientDataHash)`。签名是 ECDSA P-256 + SHA-256，**被签的数据是 `nonce` 本身**。所以 Go 里写 `ecdsa.VerifyASN1(pub, sha256(nonce), sig)`，相当于对 nonce 再做一次 SHA-256，这一点容易写错。
+4. **rpIdHash：** `authenticatorData` 里的 `rpIdHash` 等于 `SHA256(App ID)`。
+5. **计数器：** `authenticatorData` 里的 `counter` 必须严格大于上次保存的值，通过后更新。不递增说明断言被重放，返回 `invalid`。
+
+之后的风控和加成和 Android 共用。
+
+`device_hint` 是 `identifierForVendor` 的哈希：
+- 同一开发者的 App 全部卸载后才会变。
+- 重启后设备还没解锁时取不到，客户端这次就不带证明，不会编一个值，免得把不同设备当成同一台。
+
+签到响应和 Android 相同，iOS 同样按 `key_unknown` 删掉本地记录。App Attest 的密钥无法删除，客户端只是不再使用它。
 
 ## 7. 上线顺序
 
