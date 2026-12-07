@@ -92,7 +92,6 @@ import com.nodeloc.app.R
 import com.nodeloc.app.core.design.HairLine
 import com.nodeloc.app.core.design.Nocturne
 import com.nodeloc.app.core.design.RemoteAvatar
-import com.nodeloc.app.core.design.ToastCenter
 import com.nodeloc.app.core.design.Type
 import com.nodeloc.app.core.design.pressScale
 import com.nodeloc.app.core.design.rememberPressSource
@@ -753,6 +752,7 @@ private fun HolderListSheet(
     // list reaches its end.
     var nextOffset by remember(sheet) { mutableStateOf<Int?>(null) }
     var loadingMore by remember(sheet) { mutableStateOf(false) }
+    var moreFailed by remember(sheet) { mutableStateOf(false) }
     var people by remember(sheet) {
         mutableStateOf<Result<List<LotteryParticipant>>?>((sheet as? HolderSheet.Winners)?.let { Result.success(it.people) })
     }
@@ -775,7 +775,7 @@ private fun HolderListSheet(
                     people = Result.success(people?.getOrNull().orEmpty() + page.people)
                     nextOffset = page.nextOffset
                 }
-                .onFailure { ToastCenter.show(R.string.lot2_participants_failed) }
+                .onFailure { moreFailed = true }
             loadingMore = false
         }
     }
@@ -848,9 +848,23 @@ private fun HolderListSheet(
                     }
                     if (nextOffset != null) {
                         item {
-                            LaunchedEffect(nextOffset) { loadMore() }
-                            Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator(color = Nocturne.accent, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                            if (moreFailed) {
+                                // The footer can stay on screen, so nothing would
+                                // ask again on its own: the retry is the reader's.
+                                Row(
+                                    Modifier.fillMaxWidth().height(56.dp).clickable { moreFailed = false },
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                                ) {
+                                    Text(stringResource(R.string.lot2_participants_failed), style = Type.body(13), color = Nocturne.textSecondary)
+                                    Text(stringResource(R.string.common_retry), style = Type.body(13, FontWeight.Bold), color = LotteryArt.link)
+                                }
+                            } else {
+                                // Re-enters composition when a retry clears the failure.
+                                LaunchedEffect(nextOffset) { loadMore() }
+                                Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.Center) {
+                                    CircularProgressIndicator(color = Nocturne.accent, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                                }
                             }
                         }
                     }
