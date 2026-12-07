@@ -2407,4 +2407,35 @@
     <plurals name="game_days">
         <item quantity="other">%d ngày</item>
     </plurals>
+    <string name="poll_results_on_close">Kết quả hiển thị khi cuộc bình chọn kết thúc.</string>
+    <string name="poll_results_staff_only">Chỉ ban quản trị xem được kết quả.</string>
+    <string name="poll_end">Kết thúc bình chọn</string>
+    <string name="poll_reopen">Mở lại</string>
+    <string name="poll_end_confirm_title">Kết thúc cuộc bình chọn này?</string>
+    <string name="poll_end_confirm_body">Sẽ không nhận thêm phiếu. Bạn có thể mở lại sau.</string>
+    <string name="poll_reopen_confirm_title">Mở lại cuộc bình chọn này?</string>
+    <string name="poll_reopen_confirm_body">Bình chọn bắt đầu lại; thời hạn sẽ bị xoá.</string>
+    <string name="poll_rule_public">Công khai người bình chọn</string>
+    <string name="poll_rule_final">Phiếu không thể thay đổi</string>
+    <string name="poll_ended_at">đã kết thúc %1$s</string>
+    <string name="poll_ending_now">sắp kết thúc</string>
+    <string name="poll_ending_soon">còn chưa đến 1 giờ</string>
+    <string name="poll_builder_max">Tối đa mỗi người chọn</string>
+    <string name="poll_builder_any">Không giới hạn</string>
+    <string name="poll_builder_up_to">Tối đa %1$d</string>
+    <string name="poll_builder_duration">Kết thúc sau</string>
+    <string name="poll_builder_no_end">Không hạn</string>
+    <string name="poll_builder_public">Công khai người bình chọn</string>
+    <string name="poll_builder_public_detail">Mọi người đều thấy ai chọn phương án nào.</string>
+    <string name="poll_builder_change">Cho phép đổi phiếu</string>
+    <string name="poll_builder_change_detail">Tắt: đã bỏ phiếu thì không thể đổi hay rút lại.</string>
+    <plurals name="poll_days_left">
+        <item quantity="other">còn %1$d ngày</item>
+    </plurals>
+    <plurals name="poll_hours_left">
+        <item quantity="other">còn %1$d giờ</item>
+    </plurals>
+    <plurals name="poll_builder_days">
+        <item quantity="other">%1$d ngày</item>
+    </plurals>
 </resources>

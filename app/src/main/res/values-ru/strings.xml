@@ -2443,4 +2443,44 @@
         <item quantity="many">%d дней</item>
         <item quantity="other">%d дня</item>
     </plurals>
+    <string name="poll_results_on_close">Результаты появятся после окончания опроса.</string>
+    <string name="poll_results_staff_only">Результаты видны только модераторам.</string>
+    <string name="poll_end">Завершить опрос</string>
+    <string name="poll_reopen">Открыть снова</string>
+    <string name="poll_end_confirm_title">Завершить этот опрос?</string>
+    <string name="poll_end_confirm_body">Новые голоса приниматься не будут. Позже опрос можно открыть снова.</string>
+    <string name="poll_reopen_confirm_title">Открыть опрос снова?</string>
+    <string name="poll_reopen_confirm_body">Голосование возобновится, срок окончания будет снят.</string>
+    <string name="poll_rule_public">Голоса открытые</string>
+    <string name="poll_rule_final">Голос нельзя изменить</string>
+    <string name="poll_ended_at">завершён %1$s</string>
+    <string name="poll_ending_now">завершается</string>
+    <string name="poll_ending_soon">осталось меньше часа</string>
+    <string name="poll_builder_max">Не больше вариантов на человека</string>
+    <string name="poll_builder_any">Без ограничений</string>
+    <string name="poll_builder_up_to">До %1$d</string>
+    <string name="poll_builder_duration">Завершить через</string>
+    <string name="poll_builder_no_end">Без срока</string>
+    <string name="poll_builder_public">Показывать проголосовавших</string>
+    <string name="poll_builder_public_detail">Все увидят, кто какой вариант выбрал.</string>
+    <string name="poll_builder_change">Разрешить менять голос</string>
+    <string name="poll_builder_change_detail">Выкл.: голос нельзя изменить или отозвать.</string>
+    <plurals name="poll_days_left">
+        <item quantity="one">остался %1$d день</item>
+        <item quantity="few">осталось %1$d дня</item>
+        <item quantity="many">осталось %1$d дней</item>
+        <item quantity="other">осталось %1$d дня</item>
+    </plurals>
+    <plurals name="poll_hours_left">
+        <item quantity="one">остался %1$d час</item>
+        <item quantity="few">осталось %1$d часа</item>
+        <item quantity="many">осталось %1$d часов</item>
+        <item quantity="other">осталось %1$d часа</item>
+    </plurals>
+    <plurals name="poll_builder_days">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дня</item>
+        <item quantity="many">%1$d дней</item>
+        <item quantity="other">%1$d дня</item>
+    </plurals>
 </resources>

@@ -993,19 +993,14 @@ class ComposeViewModel : ViewModel() {
     }
 
     /** Inserts a poll in Discourse's own `[poll]` markup. */
-    fun insertPoll(options: List<String>, multiple: Boolean) {
+    fun insertPoll(options: List<String>, settings: PollSettings) {
         // Named, and numbered by how many are already in the body. Discourse
         // rejects a post carrying two unnamed polls, so the second one anybody
         // added made publishing fail with nothing pointing at why.
         val name = nextPollName(
             _state.value.blocks.filterIsInstance<ComposerBlock.Markup>().map { it.markdown },
         )
-        val body = buildString {
-            append(if (multiple) "[poll type=multiple public=true$name]\n" else "[poll type=regular public=true$name]\n")
-            options.filter { it.isNotBlank() }.forEach { append("* $it\n") }
-            append("[/poll]")
-        }
-        appendBlock(ComposerBlock.Markup(body, R.string.poll_title))
+        appendBlock(ComposerBlock.Markup(pollMarkup(options, settings, name), R.string.poll_title))
     }
 
     fun submit(onCreated: (topicId: Int) -> Unit) {

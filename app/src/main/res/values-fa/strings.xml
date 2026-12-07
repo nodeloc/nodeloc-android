@@ -2419,4 +2419,38 @@
         <item quantity="one">%d روز</item>
         <item quantity="other">%d روز</item>
     </plurals>
+    <string name="poll_results_on_close">نتایج پس از پایان نظرسنجی نمایش داده می‌شود.</string>
+    <string name="poll_results_staff_only">فقط مدیران نتایج را می‌بینند.</string>
+    <string name="poll_end">پایان نظرسنجی</string>
+    <string name="poll_reopen">بازگشایی</string>
+    <string name="poll_end_confirm_title">این نظرسنجی پایان یابد؟</string>
+    <string name="poll_end_confirm_body">دیگر رأیی پذیرفته نمی‌شود. بعداً می‌توانید آن را بازگشایی کنید.</string>
+    <string name="poll_reopen_confirm_title">این نظرسنجی بازگشایی شود؟</string>
+    <string name="poll_reopen_confirm_body">رأی‌گیری دوباره آغاز می‌شود و زمان پایان حذف می‌شود.</string>
+    <string name="poll_rule_public">رأی‌دهندگان عمومی‌اند</string>
+    <string name="poll_rule_final">رأی‌ها قطعی‌اند</string>
+    <string name="poll_ended_at">پایان‌یافته در %1$s</string>
+    <string name="poll_ending_now">در حال پایان</string>
+    <string name="poll_ending_soon">کمتر از ۱ ساعت مانده</string>
+    <string name="poll_builder_max">حداکثر گزینه برای هر نفر</string>
+    <string name="poll_builder_any">بدون محدودیت</string>
+    <string name="poll_builder_up_to">تا %1$d</string>
+    <string name="poll_builder_duration">پایان پس از</string>
+    <string name="poll_builder_no_end">بدون پایان</string>
+    <string name="poll_builder_public">نمایش رأی‌دهندگان</string>
+    <string name="poll_builder_public_detail">همه می‌بینند چه کسی کدام گزینه را برگزید.</string>
+    <string name="poll_builder_change">اجازهٔ تغییر رأی</string>
+    <string name="poll_builder_change_detail">خاموش: رأی قابل تغییر یا پس‌گرفتن نیست.</string>
+    <plurals name="poll_days_left">
+        <item quantity="one">%1$d روز مانده</item>
+        <item quantity="other">%1$d روز مانده</item>
+    </plurals>
+    <plurals name="poll_hours_left">
+        <item quantity="one">%1$d ساعت مانده</item>
+        <item quantity="other">%1$d ساعت مانده</item>
+    </plurals>
+    <plurals name="poll_builder_days">
+        <item quantity="one">%1$d روز</item>
+        <item quantity="other">%1$d روز</item>
+    </plurals>
 </resources>

@@ -242,8 +242,11 @@ object Legacy {
         max = poll.max,
         options = poll.options.map { PollOptionResult(id = it.id.toString(), html = it.text, votes = it.votes) },
         voters = poll.voters,
-        close = poll.closeAt,
-        isPublic = poll.public,
+        close = poll.closeAt ?: poll.closesAt,
+        isPublic = poll.public || poll.publicVoters == true,
+        allowChangeVote = poll.allowChangeVote,
+        canClose = poll.canClose,
+        closedAt = poll.closedAt,
     )
 
     fun pollVotes(polls: List<ApiPoll>): Map<String, List<String>> =

@@ -230,3 +230,45 @@ internal fun nextPollName(existingMarkup: List<String>): String {
     val taken = polls.mapNotNull { POLL_NAME.find(it)?.groupValues?.get(1)?.toIntOrNull() }.toSet()
     return " name=poll${generateSequence(1) { it + 1 }.first { it !in taken }}"
 }
+
+/**
+ * What the poll builder lets an author choose. The defaults write the same
+ * poll an older server understood, minus the voter list being public:
+ * whether everybody sees who voted for what is the author's call.
+ */
+data class PollSettings(
+    val multiple: Boolean = false,
+    /** Most options one voter may pick in a multiple-choice poll; null is any. */
+    val maxChoices: Int? = null,
+    /** Closes this many days after it is posted; null leaves it open. */
+    val closeInDays: Int? = null,
+    val isPublic: Boolean = false,
+    val allowChangeVote: Boolean = true,
+)
+
+/**
+ * The `[poll]` markup for [options] under [settings]. `change=false` is left
+ * out unless asked for, so a server that predates it sees nothing it does not
+ * know; one that does not know `close=` or `max=` ignores them.
+ */
+internal fun pollMarkup(
+    options: List<String>,
+    settings: PollSettings,
+    name: String,
+    now: java.time.Instant = java.time.Instant.now(),
+): String = buildString {
+    append("[poll type=").append(if (settings.multiple) "multiple" else "regular")
+    val choices = options.count { it.isNotBlank() }
+    if (settings.multiple) {
+        settings.maxChoices?.takeIf { it in 1 until choices }?.let { append(" min=1 max=").append(it) }
+    }
+    settings.closeInDays?.takeIf { it > 0 }?.let { days ->
+        val close = now.plus(java.time.Duration.ofDays(days.toLong())).truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+        append(" close=").append(close)
+    }
+    if (settings.isPublic) append(" public=true")
+    if (!settings.allowChangeVote) append(" change=false")
+    append(name).append("]\n")
+    options.filter { it.isNotBlank() }.forEach { append("* ").append(it.trim()).append('\n') }
+    append("[/poll]")
+}

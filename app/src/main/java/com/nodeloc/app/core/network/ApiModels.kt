@@ -456,7 +456,37 @@ data class ApiPoll(
     val voted: Boolean = false,
     val resultsVisible: Boolean = true,
     val options: List<ApiPollOption> = emptyList(),
+    // Added by the server in 2026-12; an older one leaves them out.
+    val multiple: Boolean? = null,
+    val maxChoices: Int? = null,
+    val closesAt: String? = null,
+    /** When the author or staff closed it by hand. */
+    val closedAt: String? = null,
+    /** always / after_vote / after_close / staff_only. */
+    val resultsVisibility: String? = null,
+    val publicVoters: Boolean? = null,
+    /** False: a vote, once cast, cannot be changed or withdrawn. */
+    val allowChangeVote: Boolean? = null,
+    val canChangeVote: Boolean? = null,
+    /** The viewer may close or reopen it (the post's author, staff). */
+    val canClose: Boolean? = null,
 )
+
+/**
+ * `GET /api/v1/polls/{id}/voters`, keyed by option id. `users` (with avatars)
+ * is newer than `voters` (names only).
+ */
+@Serializable
+data class ApiPollVoters(
+    val voters: Map<String, List<String>>? = null,
+    val users: Map<String, List<ApiPollVoter>>? = null,
+) {
+    val byOption: Map<String, List<ApiPollVoter>>
+        get() = users ?: voters.orEmpty().mapValues { (_, names) -> names.map { ApiPollVoter(username = it) } }
+}
+
+@Serializable
+data class ApiPollVoter(val username: String = "", val avatarUrl: String? = null)
 
 @Serializable
 data class ApiPollList(val polls: List<ApiPoll> = emptyList())

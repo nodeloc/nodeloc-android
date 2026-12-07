@@ -88,6 +88,35 @@ class LegacyMappingTest {
     }
 
     @Test
+    fun `newer poll fields reach the reader and older ones still work`() {
+        val newer = NodelocApi.json.decodeFromString(
+            ApiPoll.serializer(),
+            """{"id":7,"name":"poll","type":"regular","closed":true,"closes_at":"2026-12-10T00:00:00Z","closed_at":"2026-12-08T00:00:00Z","public_voters":true,"allow_change_vote":false,"can_close":true}""",
+        )
+        val poll = Legacy.poll(newer)
+        assertEquals("2026-12-10T00:00:00Z", poll.close)
+        assertEquals("2026-12-08T00:00:00Z", poll.closedAt)
+        assertEquals(true, poll.isPublic)
+        assertTrue(poll.votesAreFinal)
+        assertEquals(true, poll.canClose)
+
+        val older = Legacy.poll(NodelocApi.json.decodeFromString(ApiPoll.serializer(), """{"id":7,"name":"poll","type":"regular"}"""))
+        assertFalse(older.votesAreFinal)
+        assertEquals(null, older.canClose)
+    }
+
+    @Test
+    fun `voters fall back to bare names from an older server`() {
+        val older = NodelocApi.json.decodeFromString(ApiPollVoters.serializer(), """{"voters":{"3":["alice"]}}""")
+        assertEquals(listOf(ApiPollVoter("alice")), older.byOption["3"])
+        val newer = NodelocApi.json.decodeFromString(
+            ApiPollVoters.serializer(),
+            """{"voters":{"3":["alice"]},"users":{"3":[{"username":"alice","avatar_url":"/a.png"}]}}""",
+        )
+        assertEquals("/a.png", newer.byOption["3"]?.single()?.avatarUrl)
+    }
+
+    @Test
     fun `notifications land on the types the inbox branches on`() {
         val list = decode<ApiNotificationList>("notifications")
         val mapped = list.notifications.map(Legacy::notification)

@@ -456,6 +456,8 @@ fun ReaderScreen(
                                         canVote = isSignedIn,
                                         onVote = { viewModel.vote(name, it) },
                                         onRemoveVote = { viewModel.removeVote(name) },
+                                        onSetClosed = { viewModel.setPollClosed(name, it) },
+                                        loadVoters = { viewModel.pollVoters(name) },
                                     )
                                 }
                             },
@@ -694,6 +696,8 @@ fun ReaderScreen(
                                 canVote = isSignedIn,
                                 onVote = { viewModel.vote(name, it, postId = comment.id) },
                                 onRemoveVote = { viewModel.removeVote(name, postId = comment.id) },
+                                onSetClosed = { viewModel.setPollClosed(name, it, postId = comment.id) },
+                                loadVoters = { viewModel.pollVoters(name, postId = comment.id) },
                             )
                         }
                     },

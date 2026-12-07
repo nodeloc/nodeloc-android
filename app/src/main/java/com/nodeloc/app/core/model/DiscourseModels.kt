@@ -727,10 +727,16 @@ data class PostPoll(
     val chartType: String? = null,
     val title: String? = null,
     @SerialName("public") val isPublic: Boolean? = null,
+    /** Null from an older server, which always let a vote be changed. */
+    val allowChangeVote: Boolean? = null,
+    val canClose: Boolean? = null,
+    val closedAt: String? = null,
 ) {
     /** What polls_votes and the vote endpoint key on; unnamed polls are "poll". */
     val pollName: String get() = name ?: "poll"
     val isClosed: Boolean get() = status == "closed"
+    /** Votes are final: no changing, no withdrawing. */
+    val votesAreFinal: Boolean get() = allowChangeVote == false
     val isMultiple: Boolean get() = type == "multiple"
 
     /** Ranked-choice and number polls render read-only rather than fake a vote. */

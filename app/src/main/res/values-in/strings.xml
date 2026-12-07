@@ -2408,4 +2408,35 @@
     <plurals name="game_days">
         <item quantity="other">%d hari</item>
     </plurals>
+    <string name="poll_results_on_close">Hasil muncul saat polling berakhir.</string>
+    <string name="poll_results_staff_only">Hanya staf yang bisa melihat hasil.</string>
+    <string name="poll_end">Akhiri polling</string>
+    <string name="poll_reopen">Buka lagi</string>
+    <string name="poll_end_confirm_title">Akhiri polling ini?</string>
+    <string name="poll_end_confirm_body">Tidak ada suara baru yang diterima. Anda bisa membukanya lagi nanti.</string>
+    <string name="poll_reopen_confirm_title">Buka lagi polling ini?</string>
+    <string name="poll_reopen_confirm_body">Pemungutan suara dimulai lagi; batas waktu dihapus.</string>
+    <string name="poll_rule_public">Pemilih terbuka</string>
+    <string name="poll_rule_final">Pilihan bersifat final</string>
+    <string name="poll_ended_at">berakhir %1$s</string>
+    <string name="poll_ending_now">segera berakhir</string>
+    <string name="poll_ending_soon">kurang dari 1 jam lagi</string>
+    <string name="poll_builder_max">Maksimal pilihan per orang</string>
+    <string name="poll_builder_any">Bebas</string>
+    <string name="poll_builder_up_to">Hingga %1$d</string>
+    <string name="poll_builder_duration">Berakhir setelah</string>
+    <string name="poll_builder_no_end">Tanpa batas</string>
+    <string name="poll_builder_public">Tampilkan pemilih</string>
+    <string name="poll_builder_public_detail">Semua orang bisa melihat siapa memilih apa.</string>
+    <string name="poll_builder_change">Boleh ubah pilihan</string>
+    <string name="poll_builder_change_detail">Mati: pilihan tidak bisa diubah atau ditarik.</string>
+    <plurals name="poll_days_left">
+        <item quantity="other">%1$d hari lagi</item>
+    </plurals>
+    <plurals name="poll_hours_left">
+        <item quantity="other">%1$d jam lagi</item>
+    </plurals>
+    <plurals name="poll_builder_days">
+        <item quantity="other">%1$d hari</item>
+    </plurals>
 </resources>
