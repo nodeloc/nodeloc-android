@@ -1997,6 +1997,9 @@
     <string name="lot2_participants_title">شرکت‌کنندگان (%1$,d)</string>
     <string name="lot2_holder_tickets">%1$,d بلیت</string>
     <string name="lot2_participants_empty">هنوز کسی شرکت نکرده است</string>
+    <string name="lot2_view_all">دیدن همه شرکت‌کنندگان (%1$,d)</string>
+    <string name="lot2_refunded">بازپرداخت شد</string>
+    <string name="lot2_won">برنده</string>
     <string name="lot2_participants_failed">بارگیری شرکت‌کنندگان ممکن نشد.</string>
     <string name="reader_login_required">برای خواندن این موضوع وارد شوید</string>
     <string name="settings_language">زبان</string>

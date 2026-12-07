@@ -841,7 +841,11 @@ fun ReaderScreen(
                 },
                 onBuy = viewModel::participateInLottery,
                 modifier = Modifier.align(Alignment.BottomCenter),
-                needsToJoinNode = sellingLottery.membersOnly && state.nodeJoined == false,
+                // The server's word (`viewer_is_member`) when it sent one, the
+                // node directory's otherwise. Joining or a refusal reloads
+                // the lottery, so the server's answer stays current.
+                needsToJoinNode = sellingLottery.membersOnly &&
+                    (sellingLottery.viewerIsMember ?: state.nodeJoined) == false,
                 joiningNode = joiningNode,
                 onJoinNode = viewModel::joinLotteryNode,
             )

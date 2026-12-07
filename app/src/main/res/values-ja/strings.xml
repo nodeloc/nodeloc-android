@@ -1986,6 +1986,9 @@
     <string name="lot2_participants_title">参加者（%1$,d）</string>
     <string name="lot2_holder_tickets">%1$,d 枚</string>
     <string name="lot2_participants_empty">まだ参加者はいません</string>
+    <string name="lot2_view_all">参加者 %1$,d 人をすべて見る</string>
+    <string name="lot2_refunded">返金済み</string>
+    <string name="lot2_won">当選</string>
     <string name="lot2_participants_failed">参加者を読み込めませんでした。</string>
     <string name="reader_login_required">このトピックを読むにはログインしてください</string>
     <string name="settings_language">言語</string>

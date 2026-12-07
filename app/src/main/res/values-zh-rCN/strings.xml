@@ -1987,6 +1987,9 @@
     <string name="lot2_participants_title">参与者（%1$,d）</string>
     <string name="lot2_holder_tickets">%1$,d 张</string>
     <string name="lot2_participants_empty">还没有人参与</string>
+    <string name="lot2_view_all">查看全部 %1$,d 位参与者</string>
+    <string name="lot2_refunded">已退款</string>
+    <string name="lot2_won">中奖</string>
     <string name="lot2_participants_failed">参与者加载失败。</string>
     <string name="reader_login_required">登录后才能阅读这个主题</string>
     <string name="settings_language">语言</string>

@@ -2012,6 +2012,7 @@ class ReaderViewModel : ViewModel() {
                     // stale. The bar turns into 加入本节点, and the notice
                     // offers the same; `onBought` only closes the sheet.
                     _state.value = _state.value.copy(nodeJoined = false)
+                    reloadLottery()
                     onBought()
                     val said = bad.serverMessage
                     if (said != null) {
@@ -2078,8 +2079,8 @@ class ReaderViewModel : ViewModel() {
         }
     }
 
-    suspend fun lotteryParticipants(lotteryId: Int): List<com.nodeloc.app.core.model.LotteryParticipant> =
-        client.lotteryParticipants(lotteryId)
+    suspend fun lotteryParticipants(lotteryId: Int, offset: Int): com.nodeloc.app.core.model.LotteryParticipantsPage =
+        client.lotteryParticipants(lotteryId, offset)
 
     // ------------------------------------------------------ read progress
 

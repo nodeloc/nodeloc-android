@@ -92,10 +92,12 @@ import com.nodeloc.app.R
 import com.nodeloc.app.core.design.HairLine
 import com.nodeloc.app.core.design.Nocturne
 import com.nodeloc.app.core.design.RemoteAvatar
+import com.nodeloc.app.core.design.ToastCenter
 import com.nodeloc.app.core.design.Type
 import com.nodeloc.app.core.design.pressScale
 import com.nodeloc.app.core.design.rememberPressSource
 import com.nodeloc.app.core.model.LotteryParticipant
+import com.nodeloc.app.core.model.LotteryParticipantsPage
 import com.nodeloc.app.core.model.PostLottery
 import com.nodeloc.app.core.network.DiscourseConfig
 import com.nodeloc.app.core.util.DiscourseFormat
@@ -248,7 +250,8 @@ fun LotteryCard(
     lottery: PostLottery,
     me: String?,
     onDeadline: () -> Unit,
-    loadParticipants: suspend (Int) -> List<LotteryParticipant>,
+    /** One page of everyone who bought: lottery id and offset. */
+    loadParticipants: suspend (Int, Int) -> LotteryParticipantsPage,
 ) {
     var holderSheet by remember { mutableStateOf<HolderSheet?>(null) }
     val shape = RoundedCornerShape(18.dp)
@@ -270,6 +273,11 @@ fun LotteryCard(
                 }
                 "drawn" -> ResultBanner(lottery, me)
                 "failed" -> FailedBanner(lottery)
+            }
+            // Ended lotteries keep their list of who took part (and, once
+            // drawn, who won what); the server answers it for every status.
+            if (lottery.status != "open" && (lottery.participantsCount ?: 0) > 0) {
+                ParticipantStrip(lottery) { holderSheet = HolderSheet.All(lottery.id, lottery.participantsCount ?: 0) }
             }
             PrizesPanel(lottery, me) { name, winners -> holderSheet = HolderSheet.Winners(name, winners) }
         }
@@ -548,11 +556,23 @@ private fun ParticipantStrip(lottery: PostLottery, onAll: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                BoxWithConstraints(Modifier.weight(1f)) {
-                    // As many faces as the row holds, leaving room for the "+N" pill.
-                    val fits = ((maxWidth - 8.dp - 44.dp) / 24.dp).toInt().coerceIn(1, 7)
-                    val shown = lottery.participants.orEmpty().take(fits)
-                    AvatarStack(shown, 32.dp, extra = total - shown.size, textSize = 12)
+                if (lottery.participants.isNullOrEmpty()) {
+                    // An ended lottery carries no faces, only the count.
+                    Text(
+                        stringResource(R.string.lot2_view_all, total),
+                        style = Type.body(13).merge(tabular),
+                        color = Nocturne.textSecondary,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                } else {
+                    BoxWithConstraints(Modifier.weight(1f)) {
+                        // As many faces as the row holds, leaving room for the "+N" pill.
+                        val fits = ((maxWidth - 8.dp - 44.dp) / 24.dp).toInt().coerceIn(1, 7)
+                        val shown = lottery.participants.orEmpty().take(fits)
+                        AvatarStack(shown, 32.dp, extra = total - shown.size, textSize = 12)
+                    }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(stringResource(R.string.lot2_all), style = Type.body(13, FontWeight.Bold), color = LotteryArt.link)
@@ -726,14 +746,38 @@ private sealed interface HolderSheet {
 @Composable
 private fun HolderListSheet(
     sheet: HolderSheet,
-    loadParticipants: suspend (Int) -> List<LotteryParticipant>,
+    loadParticipants: suspend (Int, Int) -> LotteryParticipantsPage,
     onDismiss: () -> Unit,
 ) {
-    val people by produceState<Result<List<LotteryParticipant>>?>(
-        initialValue = (sheet as? HolderSheet.Winners)?.let { Result.success(it.people) },
-        sheet,
-    ) {
-        if (sheet is HolderSheet.All) value = runCatchingCancellable { loadParticipants(sheet.lotteryId) }
+    // Everyone comes a page at a time; the next page is asked for when the
+    // list reaches its end.
+    var nextOffset by remember(sheet) { mutableStateOf<Int?>(null) }
+    var loadingMore by remember(sheet) { mutableStateOf(false) }
+    var people by remember(sheet) {
+        mutableStateOf<Result<List<LotteryParticipant>>?>((sheet as? HolderSheet.Winners)?.let { Result.success(it.people) })
+    }
+    LaunchedEffect(sheet) {
+        if (sheet is HolderSheet.All) {
+            val first = runCatchingCancellable { loadParticipants(sheet.lotteryId, 0) }
+            nextOffset = first.getOrNull()?.nextOffset
+            people = first.map { it.people }
+        }
+    }
+    val scope = rememberCoroutineScope()
+    fun loadMore() {
+        val all = sheet as? HolderSheet.All ?: return
+        val offset = nextOffset ?: return
+        if (loadingMore) return
+        loadingMore = true
+        scope.launch {
+            runCatchingCancellable { loadParticipants(all.lotteryId, offset) }
+                .onSuccess { page ->
+                    people = Result.success(people?.getOrNull().orEmpty() + page.people)
+                    nextOffset = page.nextOffset
+                }
+                .onFailure { ToastCenter.show(R.string.lot2_participants_failed) }
+            loadingMore = false
+        }
     }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -771,16 +815,42 @@ private fun HolderListSheet(
                                 size = 36.dp,
                                 variant = name.hashCode() and 1,
                             )
-                            Text(
-                                name,
-                                style = Type.body(15, FontWeight.Medium),
-                                color = Nocturne.text,
-                                modifier = Modifier.weight(1f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    name,
+                                    style = Type.body(15, FontWeight.Medium),
+                                    color = Nocturne.text,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (person.refunded) {
+                                    Text(stringResource(R.string.lot2_refunded), style = Type.body(12), color = Nocturne.textSecondary)
+                                }
+                            }
+                            if (person.won) {
+                                Text(
+                                    person.prizeName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.lot2_won),
+                                    style = Type.body(12, FontWeight.Bold),
+                                    color = Nocturne.accent700,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier
+                                        .widthIn(max = 120.dp)
+                                        .clip(RoundedCornerShape(11.dp))
+                                        .background(Nocturne.accent100)
+                                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                                )
+                            }
                             person.tickets?.let {
                                 Text(stringResource(R.string.lot2_holder_tickets, it), style = Type.body(13).merge(tabular), color = Nocturne.textSecondary)
+                            }
+                        }
+                    }
+                    if (nextOffset != null) {
+                        item {
+                            LaunchedEffect(nextOffset) { loadMore() }
+                            Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(color = Nocturne.accent, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
                             }
                         }
                     }

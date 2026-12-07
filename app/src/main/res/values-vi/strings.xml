@@ -1987,6 +1987,9 @@
     <string name="lot2_participants_title">Người tham gia (%1$,d)</string>
     <string name="lot2_holder_tickets">%1$,d vé</string>
     <string name="lot2_participants_empty">Chưa có ai tham gia</string>
+    <string name="lot2_view_all">Xem tất cả %1$,d người tham gia</string>
+    <string name="lot2_refunded">Đã hoàn tiền</string>
+    <string name="lot2_won">Trúng thưởng</string>
     <string name="lot2_participants_failed">Không tải được danh sách người tham gia.</string>
     <string name="reader_login_required">Đăng nhập để đọc chủ đề này</string>
     <string name="settings_language">Ngôn ngữ</string>

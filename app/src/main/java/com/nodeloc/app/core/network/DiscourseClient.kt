@@ -1304,8 +1304,10 @@ class DiscourseClient(
     suspend fun lottery(postId: Int): PostLottery? =
         optional { get<ApiLotteryEnvelope>("api/v1/posts/$postId/lottery") }?.lottery?.let(Legacy::lottery)
 
-    suspend fun lotteryParticipants(lotteryId: Int): List<LotteryParticipant> =
-        get<ApiLotteryParticipants>("api/v1/lotteries/$lotteryId/participants").participants.map(Legacy::lotteryHolder)
+    suspend fun lotteryParticipants(lotteryId: Int, offset: Int = 0, limit: Int = 100): LotteryParticipantsPage =
+        get<ApiLotteryParticipants>("api/v1/lotteries/$lotteryId/participants?offset=$offset&limit=$limit").let { page ->
+            LotteryParticipantsPage(page.participants.map(Legacy::lotteryHolder), page.nextOffset)
+        }
 
     /**
      * The composer still builds the old plugin's payload; the field names are

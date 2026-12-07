@@ -260,6 +260,7 @@ object Legacy {
         minTicketsPerUser = lottery.minTickets,
         minTrustLevel = lottery.minTrustLevel,
         membersOnly = lottery.membersOnly,
+        viewerIsMember = lottery.viewerIsMember,
         drawAt = lottery.drawAt,
         drawnAt = lottery.drawnAt,
         status = lottery.status,
@@ -285,7 +286,14 @@ object Legacy {
     )
 
     fun lotteryHolder(holder: ApiLotteryHolder): LotteryParticipant =
-        LotteryParticipant(username = holder.username, avatarTemplate = holder.avatarUrl, tickets = holder.tickets)
+        LotteryParticipant(
+            username = holder.username,
+            avatarTemplate = holder.avatarUrl,
+            tickets = holder.tickets,
+            refunded = holder.refunded,
+            won = holder.won,
+            prizeName = holder.prizeName,
+        )
 
     fun redEnvelope(envelope: ApiRedEnvelope, topicId: Int): TopicRedEnvelope {
         val total = envelope.totalCount ?: 0

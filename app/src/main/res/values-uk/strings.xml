@@ -2017,6 +2017,9 @@
     <string name="lot2_participants_title">Учасники (%1$,d)</string>
     <string name="lot2_holder_tickets">квитків: %1$,d</string>
     <string name="lot2_participants_empty">Поки ніхто не бере участі</string>
+    <string name="lot2_view_all">Усі учасники (%1$,d)</string>
+    <string name="lot2_refunded">Повернено</string>
+    <string name="lot2_won">Виграш</string>
     <string name="lot2_participants_failed">Не вдалося завантажити учасників.</string>
     <string name="reader_login_required">Увійдіть, щоб прочитати цю тему</string>
     <string name="settings_language">Мова</string>

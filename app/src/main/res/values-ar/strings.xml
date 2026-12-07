@@ -2038,6 +2038,9 @@
     <string name="lot2_participants_title">المشاركون (%1$,d)</string>
     <string name="lot2_holder_tickets">%1$,d تذكرة</string>
     <string name="lot2_participants_empty">لم يشارك أحد بعد</string>
+    <string name="lot2_view_all">عرض جميع المشاركين (%1$,d)</string>
+    <string name="lot2_refunded">تم الاسترداد</string>
+    <string name="lot2_won">فائز</string>
     <string name="lot2_participants_failed">تعذر تحميل المشاركين.</string>
     <string name="reader_login_required">سجّل الدخول لقراءة هذا الموضوع</string>
     <string name="settings_language">اللغة</string>

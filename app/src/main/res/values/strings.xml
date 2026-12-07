@@ -1998,6 +1998,9 @@
     <string name="lot2_participants_title">Entrants (%1$,d)</string>
     <string name="lot2_holder_tickets">%1$,d tickets</string>
     <string name="lot2_participants_empty">No one has entered yet</string>
+    <string name="lot2_view_all">View all %1$,d entrants</string>
+    <string name="lot2_refunded">Refunded</string>
+    <string name="lot2_won">Won</string>
     <string name="lot2_participants_failed">Couldn\'t load the entrants.</string>
     <string name="reader_login_required">Sign in to read this topic</string>
     <string name="settings_language">Language</string>

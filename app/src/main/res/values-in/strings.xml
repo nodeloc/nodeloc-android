@@ -1988,6 +1988,9 @@
     <string name="lot2_participants_title">Peserta (%1$,d)</string>
     <string name="lot2_holder_tickets">%1$,d tiket</string>
     <string name="lot2_participants_empty">Belum ada peserta</string>
+    <string name="lot2_view_all">Lihat semua %1$,d peserta</string>
+    <string name="lot2_refunded">Dikembalikan</string>
+    <string name="lot2_won">Menang</string>
     <string name="lot2_participants_failed">Gagal memuat peserta.</string>
     <string name="reader_login_required">Masuk untuk membaca topik ini</string>
     <string name="settings_language">Bahasa</string>

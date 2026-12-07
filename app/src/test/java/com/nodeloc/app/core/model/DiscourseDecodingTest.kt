@@ -3,6 +3,7 @@
 package com.nodeloc.app.core.model
 
 import com.nodeloc.app.core.network.ApiLottery
+import com.nodeloc.app.core.network.ApiLotteryParticipants
 import com.nodeloc.app.core.network.Legacy
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNamingStrategy
@@ -242,6 +243,28 @@ class DiscourseDecodingTest {
         assertTrue(Legacy.lottery(limited).membersOnly)
         val open = json.decodeFromString<ApiLottery>("""{"id":4,"status":"open"}""")
         assertFalse(Legacy.lottery(open).membersOnly)
+        // viewer_is_member (2026-12-07): absent from older servers, so null, not false.
+        assertNull(Legacy.lottery(open).viewerIsMember)
+        val member = json.decodeFromString<ApiLottery>("""{"id":5,"members_only":true,"viewer_is_member":false}""")
+        assertEquals(false, Legacy.lottery(member).viewerIsMember)
+    }
+
+    /** A page of `GET /lotteries/{id}/participants` after the draw: the winner's prize, a refund, the next page. */
+    @Test
+    fun `participants page carries winners, refunds and the next offset`() {
+        val page = json.decodeFromString<ApiLotteryParticipants>(
+            """{"participants":[
+                {"username":"bob","tickets":3,"won":true,"prize_name":"一等奖","refunded":false},
+                {"username":"carol","tickets":1,"refunded":true}],
+              "participant_count":120,"ticket_count":300,"next_offset":2}""",
+        )
+        val people = page.participants.map(Legacy::lotteryHolder)
+        assertTrue(people[0].won)
+        assertEquals("一等奖", people[0].prizeName)
+        assertTrue(people[1].refunded)
+        assertFalse(people[1].won)
+        assertEquals(2, page.nextOffset)
+        assertNull(json.decodeFromString<ApiLotteryParticipants>("""{"participants":[]}""").nextOffset)
     }
 
     /**
