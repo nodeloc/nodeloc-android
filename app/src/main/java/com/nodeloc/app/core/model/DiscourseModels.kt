@@ -780,6 +780,8 @@ data class PostLottery(
     val maxTicketsPerUser: Int? = null,
     val minTicketsPerUser: Int? = null,
     val minTrustLevel: Int? = null,
+    /** Only members of the topic's node (and its owner) may buy tickets. */
+    val membersOnly: Boolean = false,
     val drawAt: String? = null,
     val drawnAt: String? = null,
     val status: String? = null,

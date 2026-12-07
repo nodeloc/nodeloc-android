@@ -829,6 +829,7 @@ fun ReaderScreen(
             lotteryOpen && isSignedIn && it.sellsTo(myName, opName)
         }
         val lotteryBuying by viewModel.lotteryBuying.collectAsState()
+        val joiningNode by viewModel.joiningNode.collectAsState()
         if (!state.failedToLoad && sellingLottery != null) {
             LotteryBuyBar(
                 lottery = sellingLottery,
@@ -840,6 +841,9 @@ fun ReaderScreen(
                 },
                 onBuy = viewModel::participateInLottery,
                 modifier = Modifier.align(Alignment.BottomCenter),
+                needsToJoinNode = sellingLottery.membersOnly && state.nodeJoined == false,
+                joiningNode = joiningNode,
+                onJoinNode = viewModel::joinLotteryNode,
             )
         } else if (!state.failedToLoad) {
             ReplyBar(

@@ -642,6 +642,8 @@
     <string name="lottery_field_max_participants">Максимум участников (пусто — без ограничения)</string>
     <string name="lottery_field_min_tickets">Минимум билетов на человека</string>
     <string name="lottery_field_trust_level">Минимальный уровень доверия</string>
+    <string name="lottery_members_only">Только для участников этой ноды</string>
+    <string name="lottery_members_only_hint">Билеты могут покупать только вступившие в «%1$s»</string>
     <string name="lottery_field_levels">Призы</string>
     <string name="lottery_add_level">Добавить приз</string>
     <string name="lottery_remove_level">Убрать</string>
@@ -1969,6 +1971,10 @@
     <string name="lot2_sold">Продано: %1$,d</string>
     <string name="lot2_per_ticket">1 энергия за билет</string>
     <string name="lot2_requires_tier">от уровня «%1$s»</string>
+    <string name="lot2_members_only">Только участники ноды</string>
+    <string name="lot2_members_only_hint">Только для участников ноды — вступите, чтобы участвовать</string>
+    <string name="lot2_join_node">Вступить в ноду</string>
+    <string name="lot2_joined_node">Вы вступили в ноду — теперь можно купить билеты</string>
     <string name="lot2_participants">Участники</string>
     <string name="lot2_all">Все</string>
     <string name="lot2_all_a11y">Все %1$,d участников и их билеты</string>

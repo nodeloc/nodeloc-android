@@ -12,6 +12,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -19,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
@@ -88,6 +91,8 @@ fun LotterySheet(
     initial: LotteryDraft,
     onDismiss: () -> Unit,
     onConfirm: (LotteryDraft) -> Unit,
+    /** The topic's node; 仅本节点成员可参与 is offered only when there is one. */
+    nodeName: String? = null,
 ) {
     val sheetState = rememberModalBottomSheetState()
     val defaultLevelName = stringResource(R.string.lottery_default_level)
@@ -103,6 +108,7 @@ fun LotterySheet(
     var maxTickets by remember { mutableStateOf(initial.maxTicketsPerUser.toString()) }
     var trustLevel by remember { mutableStateOf(initial.minTrustLevel.toString()) }
     var drawDays by remember { mutableStateOf(initial.drawDays.toString()) }
+    var membersOnly by remember { mutableStateOf(initial.membersOnly) }
 
     val draft = LotteryDraft(
         title = title.trim(),
@@ -112,6 +118,7 @@ fun LotterySheet(
         maxTicketsPerUser = maxTickets.toIntOrNull() ?: 0,
         minTrustLevel = trustLevel.toIntOrNull()?.coerceIn(0, 4) ?: 0,
         drawDays = drawDays.toIntOrNull() ?: 0,
+        membersOnly = membersOnly && nodeName != null,
         levels = levels.map { it.copy(name = it.name.ifBlank { defaultLevelName }) },
     )
     val problem = draft.error
@@ -209,6 +216,33 @@ fun LotterySheet(
                     style = Type.body(12),
                     color = Nocturne.muted(0.45f),
                 )
+            }
+            if (nodeName != null) {
+                // Not SettingsToggleRow: its own page inset would sit inside
+                // this sheet's and push the switch out of line with the fields.
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Space.s3),
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.lottery_members_only), style = Type.body(15), color = Nocturne.text)
+                        Text(
+                            stringResource(R.string.lottery_members_only_hint, nodeName),
+                            style = Type.body(12),
+                            color = Nocturne.muted(0.45f),
+                        )
+                    }
+                    Switch(
+                        checked = membersOnly,
+                        onCheckedChange = { membersOnly = it },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Nocturne.bg,
+                            checkedTrackColor = Nocturne.accent,
+                            uncheckedTrackColor = Nocturne.neutral400,
+                        ),
+                    )
+                }
             }
 
             problem?.let {

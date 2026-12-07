@@ -612,6 +612,8 @@
     <string name="lottery_field_max_participants">Số người tối đa (bỏ trống là không giới hạn)</string>
     <string name="lottery_field_min_tickets">Số vé tối thiểu mỗi người</string>
     <string name="lottery_field_trust_level">Cấp tin cậy tối thiểu</string>
+    <string name="lottery_members_only">Chỉ thành viên node này</string>
+    <string name="lottery_members_only_hint">Chỉ người đã tham gia %1$s mới mua được vé</string>
     <string name="lottery_field_levels">Giải thưởng</string>
     <string name="lottery_add_level">Thêm giải</string>
     <string name="lottery_remove_level">Bỏ</string>
@@ -1939,6 +1941,10 @@
     <string name="lot2_sold">Đã bán %1$,d vé</string>
     <string name="lot2_per_ticket">1 năng lượng mỗi vé</string>
     <string name="lot2_requires_tier">từ hạng %1$s trở lên</string>
+    <string name="lot2_members_only">Chỉ thành viên node</string>
+    <string name="lot2_members_only_hint">Chỉ thành viên node này — hãy tham gia node để tham gia</string>
+    <string name="lot2_join_node">Tham gia node</string>
+    <string name="lot2_joined_node">Đã tham gia node — giờ bạn có thể mua vé</string>
     <string name="lot2_participants">Người tham gia</string>
     <string name="lot2_all">Tất cả</string>
     <string name="lot2_all_a11y">Xem cả %1$,d người tham gia và số vé</string>

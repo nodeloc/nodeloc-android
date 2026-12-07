@@ -259,6 +259,7 @@ object Legacy {
         maxTicketsPerUser = lottery.maxTickets,
         minTicketsPerUser = lottery.minTickets,
         minTrustLevel = lottery.minTrustLevel,
+        membersOnly = lottery.membersOnly,
         drawAt = lottery.drawAt,
         drawnAt = lottery.drawnAt,
         status = lottery.status,

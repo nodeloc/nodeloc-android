@@ -615,6 +615,8 @@
     <string name="lottery_field_max_participants">最多参与人数（留空不限）</string>
     <string name="lottery_field_min_tickets">每人最少张数</string>
     <string name="lottery_field_trust_level">最低信任等级</string>
+    <string name="lottery_members_only">仅本节点成员可参与</string>
+    <string name="lottery_members_only_hint">只有加入了「%1$s」的人能买票</string>
     <string name="lottery_field_levels">奖项</string>
     <string name="lottery_add_level">添加奖项</string>
     <string name="lottery_remove_level">移除</string>
@@ -1939,6 +1941,10 @@
     <string name="lot2_sold">已售 %1$,d 张</string>
     <string name="lot2_per_ticket">每张 1 能量</string>
     <string name="lot2_requires_tier">参与者需%1$s及以上</string>
+    <string name="lot2_members_only">仅本节点成员</string>
+    <string name="lot2_members_only_hint">仅本节点成员可参与，加入节点后再来</string>
+    <string name="lot2_join_node">加入本节点</string>
+    <string name="lot2_joined_node">已加入节点，可以买票了</string>
     <string name="lot2_participants">参与者</string>
     <string name="lot2_all">全部</string>
     <string name="lot2_all_a11y">查看全部 %1$,d 位参与者及购票数</string>

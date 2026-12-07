@@ -87,6 +87,7 @@ import com.composables.icons.lucide.MessageSquare
 import com.composables.icons.lucide.Minus
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Ticket
+import com.composables.icons.lucide.UserPlus
 import com.nodeloc.app.R
 import com.nodeloc.app.core.design.HairLine
 import com.nodeloc.app.core.design.Nocturne
@@ -462,6 +463,7 @@ private fun CountdownPanel(lottery: PostLottery, onDeadline: () -> Unit) {
                     stringResource(R.string.lot2_per_ticket),
                     lottery.maxParticipants?.takeIf { lottery.hasParticipantCap }?.let { stringResource(R.string.lot2_cap, it) },
                     tierName?.let { stringResource(R.string.lot2_requires_tier, it) },
+                    if (lottery.membersOnly) stringResource(R.string.lot2_members_only) else null,
                 )
                 Text(
                     facts.joinToString(" · "),
@@ -814,6 +816,13 @@ fun LotteryBuyBar(
     onComment: () -> Unit,
     onBuy: (quantity: Int, random: Boolean, onBought: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
+    /**
+     * A members-only lottery and the reader is known to be outside the node:
+     * the button joins it instead of opening the purchase.
+     */
+    needsToJoinNode: Boolean = false,
+    joiningNode: Boolean = false,
+    onJoinNode: () -> Unit = {},
 ) {
     var sheetOpen by remember { mutableStateOf(false) }
     val held = lottery.userTickets ?: 0
@@ -833,6 +842,7 @@ fun LotteryBuyBar(
                 Text(stringResource(R.string.lot2_per_ticket), style = Type.body(15, FontWeight.Bold), color = Nocturne.text)
                 Text(
                     when {
+                        needsToJoinNode -> stringResource(R.string.lot2_members_only_hint)
                         held > 0 -> stringResource(R.string.lot2_bar_holding, held, lottery.room())
                         balance != null -> stringResource(R.string.lot2_bar_new, formatCount(balance))
                         else -> stringResource(R.string.lot2_bar_new_plain)
@@ -863,14 +873,26 @@ fun LotteryBuyBar(
                     .pressScale(buyPress)
                     .clip(RoundedCornerShape(24.dp))
                     .background(LotteryArt.button)
-                    .clickable(interactionSource = buyPress, indication = ripple()) { sheetOpen = true }
+                    .clickable(interactionSource = buyPress, indication = ripple(), enabled = !joiningNode) {
+                        if (needsToJoinNode) onJoinNode() else sheetOpen = true
+                    }
                     .padding(horizontal = 22.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
             ) {
-                Icon(Lucide.Ticket, null, tint = LotteryArt.onRed, modifier = Modifier.size(18.dp))
+                if (joiningNode) {
+                    CircularProgressIndicator(color = LotteryArt.onRed, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                } else {
+                    Icon(if (needsToJoinNode) Lucide.UserPlus else Lucide.Ticket, null, tint = LotteryArt.onRed, modifier = Modifier.size(18.dp))
+                }
                 Text(
-                    stringResource(if (held > 0) R.string.lot2_buy_more else R.string.lot2_buy),
+                    stringResource(
+                        when {
+                            needsToJoinNode -> R.string.lot2_join_node
+                            held > 0 -> R.string.lot2_buy_more
+                            else -> R.string.lot2_buy
+                        },
+                    ),
                     style = Type.body(16, FontWeight.Bold),
                     color = LotteryArt.onRed,
                 )

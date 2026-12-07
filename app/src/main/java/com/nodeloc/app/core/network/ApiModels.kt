@@ -493,6 +493,8 @@ data class ApiLottery(
     val minParticipants: Int? = null,
     val maxParticipants: Int? = null,
     val minTrustLevel: Int? = null,
+    /** 仅本节点成员可参与: anyone outside the topic's node gets 403 `members_only`. */
+    val membersOnly: Boolean = false,
     val participantCount: Int? = null,
     val ticketCount: Int? = null,
     val myTickets: Int? = null,

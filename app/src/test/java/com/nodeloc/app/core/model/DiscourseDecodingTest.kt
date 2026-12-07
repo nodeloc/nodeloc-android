@@ -2,6 +2,8 @@
 
 package com.nodeloc.app.core.model
 
+import com.nodeloc.app.core.network.ApiLottery
+import com.nodeloc.app.core.network.Legacy
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNamingStrategy
 import org.junit.Assert.assertEquals
@@ -231,6 +233,15 @@ class DiscourseDecodingTest {
         // 1_000_000 is the plugin's stand-in for "no cap"; showing it would be
         // reporting a limit nobody set.
         assertFalse(lottery.hasParticipantCap)
+    }
+
+    /** 仅本节点成员可参与 (`members_only`, 2026-12-06); older servers leave it out. */
+    @Test
+    fun `members-only lottery carries the flag through to the reader`() {
+        val limited = json.decodeFromString<ApiLottery>("""{"id":3,"status":"open","members_only":true}""")
+        assertTrue(Legacy.lottery(limited).membersOnly)
+        val open = json.decodeFromString<ApiLottery>("""{"id":4,"status":"open"}""")
+        assertFalse(Legacy.lottery(open).membersOnly)
     }
 
     /**
