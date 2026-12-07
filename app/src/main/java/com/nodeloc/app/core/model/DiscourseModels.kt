@@ -759,6 +759,17 @@ data class LotteryParticipant(
     val avatarTemplate: String? = null,
     val tickets: Int? = null,
     val isRandom: Boolean? = null,
+    /** The full list only: tickets paid back because the lottery failed or was closed. */
+    val refunded: Boolean = false,
+    /** The full list of a drawn lottery only: this person won [prizeName]. */
+    val won: Boolean = false,
+    val prizeName: String? = null,
+)
+
+/** One page of a lottery's participants; [nextOffset] is null on the last. */
+data class LotteryParticipantsPage(
+    val people: List<LotteryParticipant>,
+    val nextOffset: Int?,
 )
 
 @Serializable
@@ -780,6 +791,10 @@ data class PostLottery(
     val maxTicketsPerUser: Int? = null,
     val minTicketsPerUser: Int? = null,
     val minTrustLevel: Int? = null,
+    /** Only members of the topic's node (and its owner) may buy tickets. */
+    val membersOnly: Boolean = false,
+    /** The server's word on whether the reader is in the topic's node; null from older servers. */
+    val viewerIsMember: Boolean? = null,
     val drawAt: String? = null,
     val drawnAt: String? = null,
     val status: String? = null,

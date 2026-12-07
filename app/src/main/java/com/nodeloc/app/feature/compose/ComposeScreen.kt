@@ -769,6 +769,7 @@ fun ComposeScreen(route: Route.Compose, navigator: Navigator) {
     if (lotterySheetOpen) {
         LotterySheet(
             initial = state.lottery ?: LotteryDraft(),
+            nodeName = state.node?.name?.takeIf { it.isNotBlank() },
             onDismiss = { lotterySheetOpen = false },
             onConfirm = {
                 viewModel.setLottery(it)

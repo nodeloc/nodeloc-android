@@ -136,6 +136,13 @@ data class ReaderState(
     /** Posts whose translation is on its way. */
     val translating: Set<Int> = emptySet(),
     val lottery: PostLottery? = null,
+    /**
+     * Whether the reader is in the topic's node, from the node directory's
+     * `joined`; null when unknown (signed out, or the node not in it). A
+     * members-only lottery only offers 加入本节点 when this is false: unknown
+     * lets the reader try, and the server has the last word.
+     */
+    val nodeJoined: Boolean? = null,
     val redEnvelope: TopicRedEnvelope? = null,
     val totalReplyCount: Int = 0,
     val replySort: ReplySort = ReplySort.Old,
@@ -354,6 +361,10 @@ class ReaderViewModel : ViewModel() {
                     categoryId = topic.categoryId,
                     nodeName = category?.name.orEmpty(),
                     nodeSlug = category?.slug.orEmpty(),
+                    // A join made from this thread stands: the directory it
+                    // would otherwise be read from again is refreshed later.
+                    nodeJoined = if (_state.value.nodeJoined == true && _state.value.categoryId == topic.categoryId) true
+                    else category?.isJoined?.takeIf { services.session.isSignedIn.value },
                     nodeLogoUrl = DiscourseConfig.absoluteUrl(category?.uploadedLogo?.url),
                     isPrivateMessage = isPm,
                     pmHandle = when {
@@ -1995,9 +2006,48 @@ class ReaderViewModel : ViewModel() {
                 runCatchingCancellable { services.session.refresh(force = true) }
             } catch (error: Throwable) {
                 error.rethrowIfCancellation()
-                ToastCenter.showError(error)
+                val bad = error as? com.nodeloc.app.core.network.DiscourseError.BadResponse
+                if (bad?.code == 403 && bad.fault?.type == "members_only") {
+                    // The directory said joined (or didn't know): it was
+                    // stale. The bar turns into 加入本节点, and the notice
+                    // offers the same; `onBought` only closes the sheet.
+                    _state.value = _state.value.copy(nodeJoined = false)
+                    reloadLottery()
+                    onBought()
+                    val said = bad.serverMessage
+                    if (said != null) {
+                        ToastCenter.showWithAction(said, R.string.lot2_join_node) { joinLotteryNode() }
+                    } else {
+                        ToastCenter.showWithAction(R.string.lot2_members_only_hint, R.string.lot2_join_node) { joinLotteryNode() }
+                    }
+                } else {
+                    ToastCenter.showError(error)
+                }
             } finally {
                 _lotteryBuying.value = false
+            }
+        }
+    }
+
+    private val _joiningNode = MutableStateFlow(false)
+    val joiningNode: StateFlow<Boolean> = _joiningNode.asStateFlow()
+
+    /** Joins the topic's node, for a members-only lottery. */
+    fun joinLotteryNode() {
+        val categoryId = _state.value.categoryId ?: return
+        if (_joiningNode.value) return
+        _joiningNode.value = true
+        viewModelScope.launch {
+            try {
+                client.joinNode(categoryId)
+                _state.value = _state.value.copy(nodeJoined = true)
+                ToastCenter.show(R.string.lot2_joined_node)
+                reloadLottery()
+            } catch (error: Throwable) {
+                error.rethrowIfCancellation()
+                ToastCenter.showError(error)
+            } finally {
+                _joiningNode.value = false
             }
         }
     }
@@ -2029,8 +2079,8 @@ class ReaderViewModel : ViewModel() {
         }
     }
 
-    suspend fun lotteryParticipants(lotteryId: Int): List<com.nodeloc.app.core.model.LotteryParticipant> =
-        client.lotteryParticipants(lotteryId)
+    suspend fun lotteryParticipants(lotteryId: Int, offset: Int): com.nodeloc.app.core.model.LotteryParticipantsPage =
+        client.lotteryParticipants(lotteryId, offset)
 
     // ------------------------------------------------------ read progress
 

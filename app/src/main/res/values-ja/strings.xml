@@ -611,6 +611,8 @@
     <string name="lottery_field_max_participants">参加人数の上限（空欄で無制限）</string>
     <string name="lottery_field_min_tickets">1 人あたりの最小枚数</string>
     <string name="lottery_field_trust_level">最低トラストレベル</string>
+    <string name="lottery_members_only">このノードのメンバー限定</string>
+    <string name="lottery_members_only_hint">「%1$s」に参加している人だけがチケットを購入できます</string>
     <string name="lottery_field_levels">賞</string>
     <string name="lottery_add_level">賞を追加</string>
     <string name="lottery_remove_level">削除</string>
@@ -1938,6 +1940,10 @@
     <string name="lot2_sold">%1$,d 枚販売済み</string>
     <string name="lot2_per_ticket">1 枚 1 エネルギー</string>
     <string name="lot2_requires_tier">%1$s 以上が参加可</string>
+    <string name="lot2_members_only">ノードメンバー限定</string>
+    <string name="lot2_members_only_hint">このノードのメンバー限定です。ノードに参加してからどうぞ</string>
+    <string name="lot2_join_node">このノードに参加</string>
+    <string name="lot2_joined_node">ノードに参加しました。チケットを購入できます</string>
     <string name="lot2_participants">参加者</string>
     <string name="lot2_all">すべて</string>
     <string name="lot2_all_a11y">参加者 %1$,d 人と購入枚数を見る</string>
@@ -1980,6 +1986,9 @@
     <string name="lot2_participants_title">参加者（%1$,d）</string>
     <string name="lot2_holder_tickets">%1$,d 枚</string>
     <string name="lot2_participants_empty">まだ参加者はいません</string>
+    <string name="lot2_view_all">参加者 %1$,d 人をすべて見る</string>
+    <string name="lot2_refunded">返金済み</string>
+    <string name="lot2_won">当選</string>
     <string name="lot2_participants_failed">参加者を読み込めませんでした。</string>
     <string name="reader_login_required">このトピックを読むにはログインしてください</string>
     <string name="settings_language">言語</string>

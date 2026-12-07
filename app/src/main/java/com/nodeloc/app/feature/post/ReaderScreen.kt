@@ -829,6 +829,7 @@ fun ReaderScreen(
             lotteryOpen && isSignedIn && it.sellsTo(myName, opName)
         }
         val lotteryBuying by viewModel.lotteryBuying.collectAsState()
+        val joiningNode by viewModel.joiningNode.collectAsState()
         if (!state.failedToLoad && sellingLottery != null) {
             LotteryBuyBar(
                 lottery = sellingLottery,
@@ -840,6 +841,13 @@ fun ReaderScreen(
                 },
                 onBuy = viewModel::participateInLottery,
                 modifier = Modifier.align(Alignment.BottomCenter),
+                // The server's word (`viewer_is_member`) when it sent one, the
+                // node directory's otherwise. Joining or a refusal reloads
+                // the lottery, so the server's answer stays current.
+                needsToJoinNode = sellingLottery.membersOnly &&
+                    (sellingLottery.viewerIsMember ?: state.nodeJoined) == false,
+                joiningNode = joiningNode,
+                onJoinNode = viewModel::joinLotteryNode,
             )
         } else if (!state.failedToLoad) {
             ReplyBar(

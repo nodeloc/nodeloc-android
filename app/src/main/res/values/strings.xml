@@ -626,6 +626,8 @@
     <string name="lottery_field_max_participants">Max participants (blank for no cap)</string>
     <string name="lottery_field_min_tickets">Min tickets each</string>
     <string name="lottery_field_trust_level">Minimum trust level</string>
+    <string name="lottery_members_only">Node members only</string>
+    <string name="lottery_members_only_hint">Only people who have joined %1$s can buy tickets</string>
     <string name="lottery_field_levels">Prizes</string>
     <string name="lottery_add_level">Add a prize</string>
     <string name="lottery_remove_level">Remove</string>
@@ -1950,6 +1952,10 @@
     <string name="lot2_sold">%1$,d sold</string>
     <string name="lot2_per_ticket">1 energy a ticket</string>
     <string name="lot2_requires_tier">%1$s and above</string>
+    <string name="lot2_members_only">Node members only</string>
+    <string name="lot2_members_only_hint">Node members only — join the node to take part</string>
+    <string name="lot2_join_node">Join node</string>
+    <string name="lot2_joined_node">Joined the node — you can buy tickets now</string>
     <string name="lot2_participants">Entrants</string>
     <string name="lot2_all">All</string>
     <string name="lot2_all_a11y">See all %1$,d entrants and their tickets</string>
@@ -1992,6 +1998,9 @@
     <string name="lot2_participants_title">Entrants (%1$,d)</string>
     <string name="lot2_holder_tickets">%1$,d tickets</string>
     <string name="lot2_participants_empty">No one has entered yet</string>
+    <string name="lot2_view_all">View all %1$,d entrants</string>
+    <string name="lot2_refunded">Refunded</string>
+    <string name="lot2_won">Won</string>
     <string name="lot2_participants_failed">Couldn\'t load the entrants.</string>
     <string name="reader_login_required">Sign in to read this topic</string>
     <string name="settings_language">Language</string>

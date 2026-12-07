@@ -663,6 +663,8 @@
     <string name="lottery_field_max_participants">الحد الأقصى للمشاركين (اتركه فارغًا بلا حد)</string>
     <string name="lottery_field_min_tickets">أقل عدد تذاكر للفرد</string>
     <string name="lottery_field_trust_level">أدنى مستوى ثقة</string>
+    <string name="lottery_members_only">لأعضاء هذه العقدة فقط</string>
+    <string name="lottery_members_only_hint">يمكن فقط لمن انضم إلى «%1$s» شراء التذاكر</string>
     <string name="lottery_field_levels">الجوائز</string>
     <string name="lottery_add_level">أضف جائزة</string>
     <string name="lottery_remove_level">إزالة</string>
@@ -1990,6 +1992,10 @@
     <string name="lot2_sold">بيع %1$,d</string>
     <string name="lot2_per_ticket">تذكرة مقابل 1 طاقة</string>
     <string name="lot2_requires_tier">من مستوى %1$s فأعلى</string>
+    <string name="lot2_members_only">لأعضاء العقدة فقط</string>
+    <string name="lot2_members_only_hint">لأعضاء هذه العقدة فقط — انضم إلى العقدة للمشاركة</string>
+    <string name="lot2_join_node">انضمام إلى العقدة</string>
+    <string name="lot2_joined_node">انضممت إلى العقدة — يمكنك شراء التذاكر الآن</string>
     <string name="lot2_participants">المشاركون</string>
     <string name="lot2_all">الكل</string>
     <string name="lot2_all_a11y">عرض جميع المشاركين (%1$,d) وتذاكرهم</string>
@@ -2032,6 +2038,9 @@
     <string name="lot2_participants_title">المشاركون (%1$,d)</string>
     <string name="lot2_holder_tickets">%1$,d تذكرة</string>
     <string name="lot2_participants_empty">لم يشارك أحد بعد</string>
+    <string name="lot2_view_all">عرض جميع المشاركين (%1$,d)</string>
+    <string name="lot2_refunded">تم الاسترداد</string>
+    <string name="lot2_won">فائز</string>
     <string name="lot2_participants_failed">تعذر تحميل المشاركين.</string>
     <string name="reader_login_required">سجّل الدخول لقراءة هذا الموضوع</string>
     <string name="settings_language">اللغة</string>

@@ -470,6 +470,11 @@ data class ApiLotteryHolder(
     val avatarUrl: String? = null,
     val tickets: Int? = null,
     val joinedAt: String? = null,
+    /** The full participant list only: tickets paid back (failed or closed). */
+    val refunded: Boolean = false,
+    /** The full participant list of a drawn lottery only: this person won [prizeName]. */
+    val won: Boolean = false,
+    val prizeName: String? = null,
 )
 
 @Serializable
@@ -493,6 +498,10 @@ data class ApiLottery(
     val minParticipants: Int? = null,
     val maxParticipants: Int? = null,
     val minTrustLevel: Int? = null,
+    /** 仅本节点成员可参与: anyone outside the topic's node gets 403 `members_only`. */
+    val membersOnly: Boolean = false,
+    /** The reader is in the topic's node (its owner counts); older servers leave it out. */
+    val viewerIsMember: Boolean? = null,
     val participantCount: Int? = null,
     val ticketCount: Int? = null,
     val myTickets: Int? = null,
@@ -503,12 +512,14 @@ data class ApiLottery(
 @Serializable
 data class ApiLotteryEnvelope(val lottery: ApiLottery? = null)
 
-/** `GET /lotteries/{id}/participants`: everyone, most tickets first. */
+/** `GET /lotteries/{id}/participants`: a page of everyone, most tickets first, open or ended. */
 @Serializable
 data class ApiLotteryParticipants(
     val participants: List<ApiLotteryHolder> = emptyList(),
     val participantCount: Int? = null,
     val ticketCount: Int? = null,
+    /** Null on the last page; older servers send everyone at once and leave it out. */
+    val nextOffset: Int? = null,
 )
 
 /** `POST /lotteries/{id}/tickets` answers with the buyer's total after the purchase. */

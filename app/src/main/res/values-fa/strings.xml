@@ -622,6 +622,8 @@
     <string name="lottery_field_max_participants">بیشترین شرکت‌کننده (خالی یعنی بی‌حد)</string>
     <string name="lottery_field_min_tickets">کمترین بلیت هر نفر</string>
     <string name="lottery_field_trust_level">کمترین سطح اعتماد</string>
+    <string name="lottery_members_only">فقط اعضای این گره</string>
+    <string name="lottery_members_only_hint">فقط کسانی که به «%1$s» پیوسته‌اند می‌توانند بلیت بخرند</string>
     <string name="lottery_field_levels">جایزه‌ها</string>
     <string name="lottery_add_level">افزودن جایزه</string>
     <string name="lottery_remove_level">حذف</string>
@@ -1949,6 +1951,10 @@
     <string name="lot2_sold">%1$,d فروخته شد</string>
     <string name="lot2_per_ticket">هر بلیت ۱ انرژی</string>
     <string name="lot2_requires_tier">سطح %1$s و بالاتر</string>
+    <string name="lot2_members_only">فقط اعضای گره</string>
+    <string name="lot2_members_only_hint">فقط برای اعضای این گره — برای شرکت به گره بپیوندید</string>
+    <string name="lot2_join_node">پیوستن به گره</string>
+    <string name="lot2_joined_node">به گره پیوستید — اکنون می‌توانید بلیت بخرید</string>
     <string name="lot2_participants">شرکت‌کنندگان</string>
     <string name="lot2_all">همه</string>
     <string name="lot2_all_a11y">دیدن همه %1$,d شرکت‌کننده و بلیت‌هایشان</string>
@@ -1991,6 +1997,9 @@
     <string name="lot2_participants_title">شرکت‌کنندگان (%1$,d)</string>
     <string name="lot2_holder_tickets">%1$,d بلیت</string>
     <string name="lot2_participants_empty">هنوز کسی شرکت نکرده است</string>
+    <string name="lot2_view_all">دیدن همه شرکت‌کنندگان (%1$,d)</string>
+    <string name="lot2_refunded">بازپرداخت شد</string>
+    <string name="lot2_won">برنده</string>
     <string name="lot2_participants_failed">بارگیری شرکت‌کنندگان ممکن نشد.</string>
     <string name="reader_login_required">برای خواندن این موضوع وارد شوید</string>
     <string name="settings_language">زبان</string>

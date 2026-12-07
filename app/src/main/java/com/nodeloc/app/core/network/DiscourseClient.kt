@@ -14,6 +14,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -1303,8 +1304,10 @@ class DiscourseClient(
     suspend fun lottery(postId: Int): PostLottery? =
         optional { get<ApiLotteryEnvelope>("api/v1/posts/$postId/lottery") }?.lottery?.let(Legacy::lottery)
 
-    suspend fun lotteryParticipants(lotteryId: Int): List<LotteryParticipant> =
-        get<ApiLotteryParticipants>("api/v1/lotteries/$lotteryId/participants").participants.map(Legacy::lotteryHolder)
+    suspend fun lotteryParticipants(lotteryId: Int, offset: Int = 0, limit: Int = 100): LotteryParticipantsPage =
+        get<ApiLotteryParticipants>("api/v1/lotteries/$lotteryId/participants?offset=$offset&limit=$limit").let { page ->
+            LotteryParticipantsPage(page.participants.map(Legacy::lotteryHolder), page.nextOffset)
+        }
 
     /**
      * The composer still builds the old plugin's payload; the field names are
@@ -1322,6 +1325,7 @@ class DiscourseClient(
             i("min_participants")?.let { put("min_participants", it) }
             i("max_participants")?.let { put("max_participants", it) }
             i("min_trust_level")?.let { put("min_trust_level", it) }
+            (old["members_only"] as? JsonPrimitive)?.booleanOrNull?.let { put("members_only", it) }
             put("prizes", old["levels"] as? JsonArray ?: JsonArray(emptyList()))
         }
         val created = send<ApiLotteryEnvelope>("POST", "api/v1/posts/$postId/lottery", body)

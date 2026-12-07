@@ -613,6 +613,8 @@
     <string name="lottery_field_max_participants">Peserta maksimal (kosongkan untuk tanpa batas)</string>
     <string name="lottery_field_min_tickets">Tiket minimal per orang</string>
     <string name="lottery_field_trust_level">Tingkat kepercayaan minimal</string>
+    <string name="lottery_members_only">Hanya anggota node ini</string>
+    <string name="lottery_members_only_hint">Hanya yang sudah bergabung dengan %1$s yang bisa membeli tiket</string>
     <string name="lottery_field_levels">Hadiah</string>
     <string name="lottery_add_level">Tambah hadiah</string>
     <string name="lottery_remove_level">Hapus</string>
@@ -1940,6 +1942,10 @@
     <string name="lot2_sold">%1$,d terjual</string>
     <string name="lot2_per_ticket">1 energi per tiket</string>
     <string name="lot2_requires_tier">minimal %1$s</string>
+    <string name="lot2_members_only">Hanya anggota node</string>
+    <string name="lot2_members_only_hint">Hanya untuk anggota node ini — gabung dengan node untuk ikut</string>
+    <string name="lot2_join_node">Gabung node</string>
+    <string name="lot2_joined_node">Sudah bergabung dengan node — sekarang bisa membeli tiket</string>
     <string name="lot2_participants">Peserta</string>
     <string name="lot2_all">Semua</string>
     <string name="lot2_all_a11y">Lihat semua %1$,d peserta dan tiketnya</string>
@@ -1982,6 +1988,9 @@
     <string name="lot2_participants_title">Peserta (%1$,d)</string>
     <string name="lot2_holder_tickets">%1$,d tiket</string>
     <string name="lot2_participants_empty">Belum ada peserta</string>
+    <string name="lot2_view_all">Lihat semua %1$,d peserta</string>
+    <string name="lot2_refunded">Dikembalikan</string>
+    <string name="lot2_won">Menang</string>
     <string name="lot2_participants_failed">Gagal memuat peserta.</string>
     <string name="reader_login_required">Masuk untuk membaca topik ini</string>
     <string name="settings_language">Bahasa</string>
