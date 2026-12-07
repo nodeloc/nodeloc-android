@@ -671,6 +671,8 @@
     <string name="post_source_explain">Выберите, сколько об этом телефоне могут показывать ваши сообщения. По умолчанию видна модель; выберите «Не показывать» — и не будет видно ничего. Выбор привязан к учётной записи, а не к устройству.</string>
     <string name="post_source_footer">Здесь каждый может написать что угодно, так что источник — просто украшение: он ничего не даёт и ничего не доказывает.</string>
     <string name="post_source_from">с %1$s</string>
+    <string name="post_device_ios">Опубликовано из приложения nodeloc для iOS · %1$s · %2$s</string>
+    <string name="post_device_android">Опубликовано из приложения nodeloc для Android · %1$s · %2$s</string>
     <string name="post_source_level_off">Не показывать</string>
     <string name="post_source_level_client">Только приложение</string>
     <string name="post_source_level_platform">Приложение и платформа</string>

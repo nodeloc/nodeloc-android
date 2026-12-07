@@ -640,6 +640,8 @@
     <string name="post_source_explain">この端末の情報をどこまで投稿に出すかを選べます。既定では機種名まで出ます。「表示しない」を選べば何も出ません。この設定は端末ではなくアカウントについて回ります。</string>
     <string name="post_source_footer">投稿元は誰でも好きに名乗れるので、ただの飾りです。権限にも証明にもなりません。</string>
     <string name="post_source_from">%1$s から</string>
+    <string name="post_device_ios">nodeloc iOS アプリから投稿 · %1$s · %2$s</string>
+    <string name="post_device_android">nodeloc Android アプリから投稿 · %1$s · %2$s</string>
     <string name="post_source_level_off">表示しない</string>
     <string name="post_source_level_client">アプリ名だけ</string>
     <string name="post_source_level_platform">アプリ名とプラットフォーム</string>

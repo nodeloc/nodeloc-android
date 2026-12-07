@@ -464,6 +464,18 @@ data class NodeFlair(
     val icon: String? = null,
 )
 
+/**
+ * The device a post was sent from (`posted_via`, 发帖设备): only on posts an app
+ * sent with a device proof the server verified. `platform` is `ios` or `android`.
+ */
+@Serializable
+data class PostedVia(
+    val platform: String = "",
+    val deviceModel: String = "",
+    val osVersion: String = "",
+    val appVersion: String? = null,
+)
+
 @Serializable
 data class TopicPost(
     val id: Int,
@@ -505,6 +517,8 @@ data class TopicPost(
     val flairColor: String? = null,
     /** The author's badge in this post's node, when they wear one. */
     val nodeFlair: NodeFlair? = null,
+    /** The verified device an app sent it from; null for web posts. */
+    val postedVia: PostedVia? = null,
     /**
      * What this reader may do to this post, as the server's own Guardian
      * decided it.

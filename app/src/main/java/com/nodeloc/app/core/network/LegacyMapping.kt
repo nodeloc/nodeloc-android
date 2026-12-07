@@ -162,6 +162,7 @@ object Legacy {
             totalDescendantCount = post.replies ?: post.replyCount,
             userTitle = post.authorTitle,
             nodeFlair = post.authorFlair?.takeIf { it.text.isNotBlank() },
+            postedVia = post.postedVia?.takeIf { it.deviceModel.isNotBlank() },
             yours = yours,
             canEdit = post.canEdit ?: ((yours || viewer.canModerate) && !post.deleted),
             canDelete = post.canDelete ?: ((yours || viewer.canModerate) && !post.deleted && post.postNumber > 1),

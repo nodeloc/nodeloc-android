@@ -1181,6 +1181,7 @@ private fun AuthorHeader(
                 )
                 Text("·", style = Type.body(12), color = Nocturne.muted(0.3f))
                 Text(state.createdAt, style = Type.body(12), color = Nocturne.muted(0.45f))
+                PostDeviceBadge(state.firstPostVia)
                 // After the time rather than on a line of its own: this row is
                 // already the line under the name, and a third one under a
                 // 34dp avatar would leave the header taller than the title it

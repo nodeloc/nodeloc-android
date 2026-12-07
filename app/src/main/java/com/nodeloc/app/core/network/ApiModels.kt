@@ -2,6 +2,7 @@ package com.nodeloc.app.core.network
 
 import kotlinx.serialization.Serializable
 import com.nodeloc.app.core.model.NodeFlair
+import com.nodeloc.app.core.model.PostedVia
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
@@ -230,6 +231,8 @@ data class ApiPost(
      * the author wears none there.
      */
     val authorFlair: NodeFlair? = null,
+    /** The verified device an app sent it from (发帖设备); absent for web posts. */
+    val postedVia: PostedVia? = null,
 )
 
 @Serializable

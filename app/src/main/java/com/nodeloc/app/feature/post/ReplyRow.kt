@@ -436,6 +436,7 @@ private fun AuthorRow(
                 )
             }
             Text("· ${comment.time}", style = Type.body(13), color = Nocturne.textSecondary, maxLines = 1)
+            PostDeviceBadge(comment.postedVia)
             // An edited reply says so beside its time, for everyone; only those
             // the server shows the history to can open it from here.
             if (comment.version > 1) {
