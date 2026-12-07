@@ -107,6 +107,22 @@ class NodelocApi(
         .build()
 
     /**
+     * Video uploads. A video can be hundreds of megabytes (the site takes 500 MB
+     * by default, up to 2 GB), so the two-minute cap on [writeHttp] would end
+     * all but the shortest clips part way, and once the last byte is sent the
+     * server still moves the file into storage (maybe S3) before it answers,
+     * which can outlast a 20-second read timeout. No overall cap: the user can
+     * cancel, and a stalled connection still trips the five-minute idle limits.
+     * Its own dispatcher, so a long upload holds none of the foreground's slots.
+     */
+    private val uploadHttp: OkHttpClient = writeHttp.newBuilder()
+        .writeTimeout(5, TimeUnit.MINUTES)
+        .readTimeout(5, TimeUnit.MINUTES)
+        .callTimeout(0, TimeUnit.SECONDS)
+        .dispatcher(Dispatcher())
+        .build()
+
+    /**
      * The event stream is meant to stay open, so it must not hold one of the
      * foreground dispatcher's slots, and its read timeout has to outlast the
      * server's 25-second heartbeat.
@@ -117,7 +133,7 @@ class NodelocApi(
         .dispatcher(Dispatcher())
         .build()
 
-    enum class Channel { Read, Write }
+    enum class Channel { Read, Write, Upload }
 
     fun url(path: String, query: List<Pair<String, String>> = emptyList()): HttpUrl {
         val builder = "$baseUrl/${path.trimStart('/')}".toHttpUrl().newBuilder()
@@ -133,7 +149,11 @@ class NodelocApi(
         .tag(AuthGeneration::class.java, AuthGeneration(auth.generation))
 
     suspend fun perform(request: Request, channel: Channel = Channel.Write): String {
-        val client = if (channel == Channel.Read) http else writeHttp
+        val client = when (channel) {
+            Channel.Read -> http
+            Channel.Write -> writeHttp
+            Channel.Upload -> uploadHttp
+        }
         val (response, body) = try {
             client.newCall(request).awaitWithBody()
         } catch (error: IOException) {
@@ -182,11 +202,12 @@ class NodelocApi(
         fileName: String,
         mimeType: String,
         body: RequestBody,
+        channel: Channel = Channel.Write,
     ): String {
         val builder = MultipartBody.Builder().setType(MultipartBody.FORM)
         fields.forEach { (name, value) -> builder.addFormDataPart(name, value) }
         builder.addFormDataPart("file", fileName, body)
-        return perform(requestBuilder(url(path)).post(builder.build()).build(), Channel.Write)
+        return perform(requestBuilder(url(path)).post(builder.build()).build(), channel)
     }
 
     fun fileBody(file: java.io.File, mimeType: String, onProgress: ((Float) -> Unit)?): RequestBody =
