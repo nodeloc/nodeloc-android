@@ -649,6 +649,8 @@
     <string name="post_source_explain">انتخاب کنید نوشته‌هایتان چقدر از این گوشی را نشان دهند. به‌طور پیش‌فرض مدل نشان داده می‌شود؛ «نشان نده» را بردارید تا هیچ چیز نشان داده نشود. این انتخاب به حساب شما می‌چسبد، نه به این دستگاه.</string>
     <string name="post_source_footer">اینجا هر کسی هر چه بخواهد می‌تواند بنویسد، پس منبع فقط تزیین است — نه امتیازی می‌دهد و نه چیزی را ثابت می‌کند.</string>
     <string name="post_source_from">از %1$s</string>
+    <string name="post_device_ios">ارسال‌شده با اپ nodeloc برای iOS · %1$s · %2$s</string>
+    <string name="post_device_android">ارسال‌شده با اپ nodeloc برای Android · %1$s · %2$s</string>
     <string name="post_source_level_off">نشان نده</string>
     <string name="post_source_level_client">فقط برنامه</string>
     <string name="post_source_level_platform">برنامه و سکو</string>

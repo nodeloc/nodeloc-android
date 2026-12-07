@@ -669,6 +669,8 @@
     <string name="post_source_explain">Оберіть, скільки про цей телефон можуть показувати ваші дописи. Типово видно модель; оберіть «Не показувати» — і не буде видно нічого. Вибір привʼязано до облікового запису, а не до пристрою.</string>
     <string name="post_source_footer">Тут кожен може написати що завгодно, тож джерело — просто оздоба: воно нічого не дає й нічого не доводить.</string>
     <string name="post_source_from">з %1$s</string>
+    <string name="post_device_ios">Опубліковано із застосунку nodeloc для iOS · %1$s · %2$s</string>
+    <string name="post_device_android">Опубліковано із застосунку nodeloc для Android · %1$s · %2$s</string>
     <string name="post_source_level_off">Не показувати</string>
     <string name="post_source_level_client">Лише застосунок</string>
     <string name="post_source_level_platform">Застосунок і платформа</string>

@@ -690,6 +690,8 @@
     <string name="post_source_explain">اختر كم يظهر من هذا الهاتف في مشاركاتك. يظهر الطراز افتراضيًا؛ اختر “لا تُظهر شيئًا” فلا يظهر شيء. هذا الاختيار يتبع حسابك لا هذا الجهاز.</string>
     <string name="post_source_footer">يمكن لأي أحد أن يدّعي ما يشاء هنا، فالمصدر زينة — لا يمنح شيئًا ولا يثبت شيئًا.</string>
     <string name="post_source_from">من %1$s</string>
+    <string name="post_device_ios">نُشر عبر تطبيق nodeloc لنظام iOS · %1$s · %2$s</string>
+    <string name="post_device_android">نُشر عبر تطبيق nodeloc لنظام Android · %1$s · %2$s</string>
     <string name="post_source_level_off">لا تُظهر شيئًا</string>
     <string name="post_source_level_client">التطبيق فقط</string>
     <string name="post_source_level_platform">التطبيق والنظام</string>

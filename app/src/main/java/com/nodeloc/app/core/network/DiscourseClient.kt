@@ -1116,26 +1116,34 @@ class DiscourseClient(
     }
 
     suspend fun reply(topicId: Int, raw: String, replyToPostNumber: Int? = null): CreatePostResponse {
+        val body = toNativeMarkdown(raw)
+        // Signed over the body exactly as sent: the server hashes what it receives.
+        val device = attestation?.clientDevice(body)
         val created = send<ApiCreatedReply>(
             "POST",
             "api/v1/topics/$topicId/posts",
             buildJsonObject {
-                put("raw", toNativeMarkdown(raw))
+                put("raw", body)
                 replyToPostNumber?.let { put("reply_to_post_number", it) }
+                device?.let { put("client_device", it) }
             },
         )
         return CreatePostResponse(id = created.post?.id, topicId = topicId, postNumber = created.post?.postNumber)
     }
 
     suspend fun createTopic(title: String, raw: String, categoryId: Int, tags: List<String> = emptyList()): CreatePostResponse {
+        val node = nodeSlug(categoryId)
+        val body = toNativeMarkdown(raw)
+        val device = attestation?.clientDevice(body)
         val created = send<ApiCreatedTopic>(
             "POST",
             "api/v1/topics",
             buildJsonObject {
-                put("node", nodeSlug(categoryId))
+                put("node", node)
                 put("title", title)
-                put("raw", toNativeMarkdown(raw))
+                put("raw", body)
                 if (tags.isNotEmpty()) put("tags", JsonArray(tags.map(::JsonPrimitive)))
+                device?.let { put("client_device", it) }
             },
         )
         return CreatePostResponse(id = created.post?.id, topicId = created.topic?.id, postNumber = 1)

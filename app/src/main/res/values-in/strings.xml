@@ -640,6 +640,8 @@
     <string name="post_source_explain">Pilih seberapa banyak isi ponsel ini boleh ditampilkan pada kiriman Anda. Modelnya ditampilkan secara bawaan; pilih “Jangan tampilkan” dan tidak ada yang muncul. Pilihan ini mengikuti akun Anda, bukan perangkat ini.</string>
     <string name="post_source_footer">Siapa pun bisa mengaku apa saja di sini, jadi sumber hanyalah hiasan — tidak memberi hak apa pun dan tidak membuktikan apa pun.</string>
     <string name="post_source_from">dari %1$s</string>
+    <string name="post_device_ios">Diposting lewat aplikasi nodeloc iOS · %1$s · %2$s</string>
+    <string name="post_device_android">Diposting lewat aplikasi nodeloc Android · %1$s · %2$s</string>
     <string name="post_source_level_off">Jangan tampilkan</string>
     <string name="post_source_level_client">Hanya aplikasi</string>
     <string name="post_source_level_platform">Aplikasi dan platform</string>

@@ -639,6 +639,8 @@
     <string name="post_source_explain">選擇你的貼文可以顯示這台手機的多少資訊。預設顯示手機型號，選「不顯示」就什麼都不顯示；這個選擇跟著帳號走，不是跟著這台裝置。</string>
     <string name="post_source_footer">來源是誰都能自己填的，所以它只是裝飾 —— 不代表任何權限，也證明不了什麼。</string>
     <string name="post_source_from">來自 %1$s</string>
+    <string name="post_device_ios">透過 nodeloc iOS App 發佈 · %1$s · %2$s</string>
+    <string name="post_device_android">透過 nodeloc Android App 發佈 · %1$s · %2$s</string>
     <string name="post_source_level_off">不顯示</string>
     <string name="post_source_level_client">只顯示應用</string>
     <string name="post_source_level_platform">顯示應用與平台</string>

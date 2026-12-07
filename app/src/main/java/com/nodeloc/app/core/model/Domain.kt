@@ -151,6 +151,8 @@ data class PostComment(
     val flairColor: String? = null,
     /** The author's badge in this topic's node (节点用户标识). */
     val nodeFlair: NodeFlair? = null,
+    /** The verified device an app sent it from (发帖设备): the phone after the time. */
+    val postedVia: PostedVia? = null,
     val isLiked: Boolean = false,
     /**
      * Whether this reply is already bookmarked.

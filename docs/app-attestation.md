@@ -239,3 +239,32 @@ CREATE INDEX ON app_attest_keys (device_hint);
 1. 后端实现第 3 节：`/checkin` 接受 `attestation` 字段，并返回 `app_bonus` 和 `attestation`。这一步对现有客户端没有影响。
 2. 后端实现第 1、2 节，先在测试环境配好调试版白名单。我们用调试包在真机上把登记、签到走通。
 3. 生产环境打开挑战接口，加成数值先设小，观察一到两周的指标再调整。
+
+## 8. 发帖设备（2026-12-07）
+
+同一把设备证明密钥还用来证明「这一帖是从哪台设备、哪个 App 发的」：从 App 发的主题和回帖，网页和 App 在作者行「· 时间」后面显示一个小手机图标，
+点开是「通过 nodeloc Android App 发布 · Pixel 8 · Android 15」。后端接口的说明在服务端仓库 `docs/specs/mobile-api.md`「发帖设备」。
+
+1. 发帖前要一个挑战：`POST /api/v1/app-attest/challenge` `{"purpose":"post"}`。老后端不认识 `post`（400），这时不带设备照常发；404 表示功能关着，本次进程内不再尝试。
+2. 还没登记密钥就先按第 2 节登记一把（和签到共用）。
+3. 拼规范串，8 行用 `\n` 连接，末尾不加换行，UTF-8：
+
+   ```
+   nodeloc-post-device:v1
+   <platform>       android（iOS 是 ios）
+   <device_model>   和请求里一字不差：Build.MODEL；不以厂商名开头时前面加厂商名（Pixel 除外），如 Pixel 8、Samsung SM-S9280
+   <os_version>     Android <Build.VERSION.RELEASE>，如 Android 15
+   <app_version>    BuildConfig.VERSION_NAME
+   <user_id>        发帖账号的数字 id（GET /api/v1/me，存在密钥旁边）
+   <body_sha256>    请求里 raw 原样（toNativeMarkdown 之后的）UTF-8 的 SHA-256，64 位小写十六进制
+   <challenge>      第 1 步的挑战原文
+   ```
+
+4. 用登记的密钥做 `SHA256withECDSA`（对规范串签，等于签它的 SHA-256），DER 签名 base64。iOS 用 `generateAssertion(keyId, clientDataHash: SHA-256(规范串))`。
+5. 请求里带上 `client_device`：`{"platform","app_version","device_model","os_version","key_id","challenge","attestation"}`。
+
+后端验过了才把设备记在帖子上，帖子 JSON 里返回 `posted_via`（`platform`、`device_model`、`os_version`、`app_version`）。
+验不过、没带都照常发帖，客户端不用处理任何错误。三端共用的测试样例：android、Pixel 8、Android 15、2.3.0、账号 42、正文「你好，nodeloc」、
+挑战 `Y2hhbGxlbmdl`，规范串的 SHA-256 是 `fd40d93dcd20baa2ba3fc4a20fe7c5c9062101249cf70d88e2160c9d53ab2a95`（`PostDeviceTest`）。
+
+这里用的仍是第 0 节的 Key Attestation，不是 Play Integrity：github 版和很多国内手机没有 Google Play 服务。

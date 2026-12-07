@@ -642,6 +642,9 @@
     <string name="post_source_explain">选择你的帖子可以显示这台手机的多少信息。默认显示手机型号，选「不显示」就什么都不显示；这个选择跟着账号走，不是跟着这台设备。</string>
     <string name="post_source_footer">来源是谁都能自己填的，所以它只是装饰 —— 不代表任何权限，也证明不了什么。</string>
     <string name="post_source_from">来自 %1$s</string>
+    <!-- 发帖设备: the bubble behind the phone after a post's time. -->
+    <string name="post_device_ios">通过 nodeloc iOS App 发布 · %1$s · %2$s</string>
+    <string name="post_device_android">通过 nodeloc Android App 发布 · %1$s · %2$s</string>
     <string name="post_source_level_off">不显示</string>
     <string name="post_source_level_client">仅显示客户端</string>
     <string name="post_source_level_platform">显示客户端与平台</string>

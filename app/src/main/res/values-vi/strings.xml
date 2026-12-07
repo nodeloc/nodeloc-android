@@ -639,6 +639,8 @@
     <string name="post_source_explain">Chọn xem bài của bạn được phép để lộ bao nhiêu về chiếc máy này. Mặc định là hiện tên máy; chọn “Không hiện” thì không hiện gì cả. Lựa chọn này đi theo tài khoản chứ không theo thiết bị.</string>
     <string name="post_source_footer">Ai cũng khai được gì tuỳ ý ở đây, nên nguồn chỉ là trang trí — không cho quyền gì và cũng chẳng chứng minh điều gì.</string>
     <string name="post_source_from">từ %1$s</string>
+    <string name="post_device_ios">Đăng qua ứng dụng nodeloc trên iOS · %1$s · %2$s</string>
+    <string name="post_device_android">Đăng qua ứng dụng nodeloc trên Android · %1$s · %2$s</string>
     <string name="post_source_level_off">Không hiện</string>
     <string name="post_source_level_client">Chỉ tên ứng dụng</string>
     <string name="post_source_level_platform">Ứng dụng và nền tảng</string>

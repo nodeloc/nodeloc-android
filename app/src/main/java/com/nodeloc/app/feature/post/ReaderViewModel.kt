@@ -22,6 +22,7 @@ import com.nodeloc.app.core.model.PostReaction
 import com.nodeloc.app.core.model.ReplySort
 import com.nodeloc.app.core.model.TopicPost
 import com.nodeloc.app.core.model.NodeFlair
+import com.nodeloc.app.core.model.PostedVia
 import com.nodeloc.app.core.model.TopicResponse
 import com.nodeloc.app.core.model.NestedTopicResponse
 import com.nodeloc.app.core.network.servesSnapshot
@@ -94,6 +95,8 @@ data class ReaderState(
     val firstAuthorFlairUrl: String? = null,
     /** The opening post's author's badge in this node (节点用户标识). */
     val firstAuthorNodeFlair: NodeFlair? = null,
+    /** The verified device the opening post was sent from (发帖设备). */
+    val firstPostVia: PostedVia? = null,
     val firstPostLiked: Boolean = false,
     /** Whether the opening post is already bookmarked; drives the menu label. */
     val firstPostBookmarked: Boolean = false,
@@ -384,6 +387,7 @@ class ReaderViewModel : ViewModel() {
                     firstPostSource = first?.mobileSource,
                     firstAuthorFlairUrl = flairImageUrl(first?.flairUrl),
                     firstAuthorNodeFlair = first?.nodeFlair,
+                    firstPostVia = first?.postedVia,
                     firstPostLiked = first?.likedByMe == true,
                     firstPostBookmarked = first?.bookmarked == true,
                     firstPostLikeCount = first?.likeCount ?: 0,
@@ -1038,6 +1042,7 @@ class ReaderViewModel : ViewModel() {
                 flairBgColor = post.flairBgColor,
                 flairColor = post.flairColor,
                 nodeFlair = post.nodeFlair,
+                postedVia = post.postedVia,
                 polls = post.polls.orEmpty().map { poll ->
                     pollOverrides[post.id to poll.pollName] ?: poll
                 },

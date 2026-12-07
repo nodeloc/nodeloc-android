@@ -91,6 +91,57 @@ class AppAttestation(private val api: NodelocApi, context: Context) {
     }
 
     /**
+     * `client_device` for a post whose body, exactly as sent, is [raw]: this
+     * device signed with the check-in key (registered first if this account
+     * has none yet) over a fresh `post` challenge, or null to post without it.
+     * A server that predates the field refuses the `post` purpose, so a post
+     * only ever carries it to one that reads it.
+     */
+    suspend fun clientDevice(raw: String): JsonObject? {
+        if (serverLacksIt) return null
+        val user = api.auth.username?.lowercase() ?: return null
+        val alias = alias(user)
+        if (System.currentTimeMillis() < prefs.getLong(refusedKey(alias), 0L)) return null
+        return try {
+            val userId = userId(alias)
+            val keyId = registeredKey(alias)
+            val challenge = challenge(PURPOSE_POST)
+            val device = PostDevice.current()
+            val payload = PostDevice.payload(
+                PLATFORM, device.model, device.os, device.appVersion, userId, PostDevice.sha256Hex(raw), challenge,
+            )
+            val signature = withContext(Dispatchers.IO) { sign(alias, payload) }
+            buildJsonObject {
+                put("platform", PLATFORM)
+                put("app_version", device.appVersion)
+                put("device_model", device.model)
+                put("os_version", device.os)
+                put("key_id", keyId)
+                put("challenge", challenge)
+                put("attestation", signature)
+            }
+        } catch (error: Throwable) {
+            error.rethrowIfCancellation()
+            if (error is DiscourseError.BadResponse && error.code == 404) serverLacksIt = true
+            if (BuildConfig.DEBUG) Log.w(TAG, "post device unavailable: $error")
+            null
+        }
+    }
+
+    /**
+     * The account's numeric id, which the payload carries so a signature
+     * cannot be replayed under another account. The session only keeps the
+     * username, so it is asked for once and kept beside the key.
+     */
+    private suspend fun userId(alias: String): Long {
+        prefs.getLong(userIdKey(alias), 0L).takeIf { it > 0 }?.let { return it }
+        val id = api.get<ApiUserEnvelope>("api/v1/me").user.id.toLong()
+        if (id <= 0) throw DiscourseError.Decoding(IllegalStateException("no user id"))
+        prefs.edit { putLong(userIdKey(alias), id) }
+        return id
+    }
+
+    /**
      * The server no longer knows the key (revoked, or its record was reset):
      * drop it, and the next check-in registers a new one.
      */
@@ -213,11 +264,14 @@ class AppAttestation(private val api: NodelocApi, context: Context) {
         private const val PLATFORM = "android"
         const val PURPOSE_REGISTER = "register"
         const val PURPOSE_CHECKIN = "checkin"
+        const val PURPOSE_POST = "post"
         private const val VERDICT_KEY_UNKNOWN = "key_unknown"
         private val DEVICE_REFUSED = setOf("invalid_attestation", "attestation_untrusted")
         private const val REFUSED_BACKOFF_MS = 7L * 24 * 60 * 60 * 1000
 
         private fun refusedKey(alias: String) = "$alias.refusedUntil"
+
+        private fun userIdKey(alias: String) = "$alias.userId"
 
         /** The usernames stay out of the keystore's alias list. */
         fun alias(user: String): String = "nodeloc.attest." + sha256Url(user.toByteArray(Charsets.UTF_8)).take(22)
