@@ -153,6 +153,10 @@ data class ComposeState(
     /** What actually goes over the wire; the blocks are only how it is edited. */
     val body: String get() = blocks.toMarkdown()
 
+    /** [body] as it goes out now: a poll's "N days" counted from this moment. */
+    fun bodyToSend(now: java.time.Instant = java.time.Instant.now()): String =
+        blocks.withPollClosesFrom(now).toMarkdown()
+
     /**
      * The one kind of media this post carries. Discourse renders a mixed post
      * badly enough that the site treats a post as one kind or the other, so the
@@ -490,7 +494,7 @@ class ComposeViewModel : ViewModel() {
      */
     fun saveEdit(postId: Int, onDone: () -> Unit) {
         val current = _state.value
-        val body = current.body.trim()
+        val body = current.bodyToSend().trim()
         if (body.isEmpty()) return
         viewModelScope.launch {
             _state.value = current.copy(isSubmitting = true)
@@ -1002,7 +1006,13 @@ class ComposeViewModel : ViewModel() {
         val name = nextPollName(
             _state.value.blocks.filterIsInstance<ComposerBlock.Markup>().map { it.markdown },
         )
-        appendBlock(ComposerBlock.Markup(pollMarkup(options, settings, name), R.string.poll_title))
+        appendBlock(
+            ComposerBlock.Markup(
+                pollMarkup(options, settings, name),
+                R.string.poll_title,
+                closeInDays = settings.closeInDays.takeIf { settings.closeAt == null },
+            ),
+        )
     }
 
     fun submit(onCreated: (topicId: Int) -> Unit) {
@@ -1014,9 +1024,9 @@ class ComposeViewModel : ViewModel() {
             _state.value = current.copy(isSubmitting = true, error = null)
             runCatchingCancellable {
                 if (recipient != null) {
-                    client.createPrivateMessage(current.title.trim(), current.body.trim(), recipient)
+                    client.createPrivateMessage(current.title.trim(), current.bodyToSend().trim(), recipient)
                 } else {
-                    client.createTopic(current.title.trim(), current.body.trim(), node!!.id, current.tags)
+                    client.createTopic(current.title.trim(), current.bodyToSend().trim(), node!!.id, current.tags)
                 }
             }
                 .onSuccess { created ->
