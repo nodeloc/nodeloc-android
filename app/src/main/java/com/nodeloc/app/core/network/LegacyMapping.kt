@@ -238,7 +238,7 @@ object Legacy {
             else -> poll.type
         },
         status = if (poll.closed) "closed" else "open",
-        results = poll.results,
+        results = pollResults(poll),
         min = poll.min,
         max = poll.max,
         options = poll.options.map { PollOptionResult(id = it.id.toString(), html = it.text, votes = it.votes) },
@@ -249,6 +249,21 @@ object Legacy {
         canClose = poll.canClose,
         closedAt = poll.closedAt,
     )
+
+    /**
+     * Who sees the tally, in the old plugin's words (`always`, `on_vote`,
+     * `on_close`, `staff_only`), which the reader matches on. A newer server
+     * says it in `results_visibility` with its own words; an older one only
+     * in `results`. The newer field wins when both are sent; a value neither
+     * knows passes through, and the reader shows no note for it.
+     */
+    private fun pollResults(poll: ApiPoll): String? =
+        when (val visibility = poll.resultsVisibility?.takeIf { it.isNotBlank() }) {
+            null -> poll.results
+            "after_vote" -> "on_vote"
+            "after_close" -> "on_close"
+            else -> visibility
+        }
 
     fun pollVotes(polls: List<ApiPoll>): Map<String, List<String>> =
         polls.filter { p -> p.options.any { it.chosen } }

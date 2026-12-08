@@ -106,6 +106,21 @@ class LegacyMappingTest {
     }
 
     @Test
+    fun `poll result visibility reads either field, the newer one first`() {
+        fun results(json: String) =
+            Legacy.poll(NodelocApi.json.decodeFromString(ApiPoll.serializer(), """{"id":7,"name":"poll",$json}""")).results
+
+        assertEquals("on_close", results(""""results_visibility":"after_close""""))
+        assertEquals("on_vote", results(""""results_visibility":"after_vote""""))
+        assertEquals("staff_only", results(""""results_visibility":"staff_only""""))
+        assertEquals("always", results(""""results_visibility":"always""""))
+        assertEquals("on_close", results(""""results":"on_close""""))
+        assertEquals("staff_only", results(""""results":"always","results_visibility":"staff_only""""))
+        assertEquals("on_close", results(""""results":"on_close","results_visibility":"""""))
+        assertEquals(null, results(""""type":"regular""""))
+    }
+
+    @Test
     fun `voters fall back to bare names from an older server`() {
         val older = NodelocApi.json.decodeFromString(ApiPollVoters.serializer(), """{"voters":{"3":["alice"]}}""")
         assertEquals(listOf(ApiPollVoter("alice")), older.byOption["3"])
