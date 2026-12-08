@@ -2451,6 +2451,14 @@
     <string name="poll_builder_public_detail">همه می‌بینند چه کسی کدام گزینه را برگزید.</string>
     <string name="poll_builder_change">اجازهٔ تغییر رأی</string>
     <string name="poll_builder_change_detail">خاموش: رأی قابل تغییر یا پس‌گرفتن نیست.</string>
+    <string name="poll_builder_results">نمایش نتایج</string>
+    <string name="poll_builder_results_always">همیشه</string>
+    <string name="poll_builder_results_on_vote">پس از رأی دادن</string>
+    <string name="poll_builder_results_on_close">پس از پایان</string>
+    <string name="poll_builder_custom">سفارشی</string>
+    <string name="poll_builder_close_at">پایان در</string>
+    <string name="poll_builder_close_passed">این زمان گذشته است.</string>
+    <string name="poll_builder_next">بعدی</string>
     <plurals name="poll_days_left">
         <item quantity="one">%1$d روز مانده</item>
         <item quantity="other">%1$d روز مانده</item>

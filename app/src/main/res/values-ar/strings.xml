@@ -2500,6 +2500,14 @@
     <string name="poll_builder_public_detail">يرى الجميع من اختار كل خيار.</string>
     <string name="poll_builder_change">السماح بتغيير التصويت</string>
     <string name="poll_builder_change_detail">معطّل: لا يمكن تغيير التصويت أو سحبه.</string>
+    <string name="poll_builder_results">إظهار النتائج</string>
+    <string name="poll_builder_results_always">دائمًا</string>
+    <string name="poll_builder_results_on_vote">بعد التصويت</string>
+    <string name="poll_builder_results_on_close">بعد الانتهاء</string>
+    <string name="poll_builder_custom">مخصّص</string>
+    <string name="poll_builder_close_at">ينتهي في</string>
+    <string name="poll_builder_close_passed">لقد مضى هذا الوقت بالفعل.</string>
+    <string name="poll_builder_next">التالي</string>
     <plurals name="poll_days_left">
         <item quantity="zero">متبقٍ %1$d يوم</item>
         <item quantity="one">متبقٍ %1$d يوم</item>

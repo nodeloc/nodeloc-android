@@ -2439,6 +2439,14 @@
     <string name="poll_builder_public_detail">Mọi người đều thấy ai chọn phương án nào.</string>
     <string name="poll_builder_change">Cho phép đổi phiếu</string>
     <string name="poll_builder_change_detail">Tắt: đã bỏ phiếu thì không thể đổi hay rút lại.</string>
+    <string name="poll_builder_results">Hiện kết quả</string>
+    <string name="poll_builder_results_always">Luôn luôn</string>
+    <string name="poll_builder_results_on_vote">Sau khi bỏ phiếu</string>
+    <string name="poll_builder_results_on_close">Sau khi kết thúc</string>
+    <string name="poll_builder_custom">Tùy chỉnh</string>
+    <string name="poll_builder_close_at">Kết thúc lúc</string>
+    <string name="poll_builder_close_passed">Thời điểm đó đã qua.</string>
+    <string name="poll_builder_next">Tiếp</string>
     <plurals name="poll_days_left">
         <item quantity="other">còn %1$d ngày</item>
     </plurals>

@@ -2440,6 +2440,14 @@
     <string name="poll_builder_public_detail">Semua orang bisa melihat siapa memilih apa.</string>
     <string name="poll_builder_change">Boleh ubah pilihan</string>
     <string name="poll_builder_change_detail">Mati: pilihan tidak bisa diubah atau ditarik.</string>
+    <string name="poll_builder_results">Tampilkan hasil</string>
+    <string name="poll_builder_results_always">Selalu</string>
+    <string name="poll_builder_results_on_vote">Setelah memilih</string>
+    <string name="poll_builder_results_on_close">Setelah berakhir</string>
+    <string name="poll_builder_custom">Khusus</string>
+    <string name="poll_builder_close_at">Berakhir pada</string>
+    <string name="poll_builder_close_passed">Waktu itu sudah lewat.</string>
+    <string name="poll_builder_next">Lanjut</string>
     <plurals name="poll_days_left">
         <item quantity="other">%1$d hari lagi</item>
     </plurals>

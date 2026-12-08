@@ -2439,6 +2439,14 @@
     <string name="poll_builder_public_detail">所有人都能看到誰選了哪一項。</string>
     <string name="poll_builder_change">允許改票</string>
     <string name="poll_builder_change_detail">關閉後，投了就不能改投或撤回。</string>
+    <string name="poll_builder_results">公布結果</string>
+    <string name="poll_builder_results_always">隨時</string>
+    <string name="poll_builder_results_on_vote">投票後</string>
+    <string name="poll_builder_results_on_close">結束後</string>
+    <string name="poll_builder_custom">自訂</string>
+    <string name="poll_builder_close_at">結束時間</string>
+    <string name="poll_builder_close_passed">這個時間已經過了。</string>
+    <string name="poll_builder_next">下一步</string>
     <plurals name="poll_days_left">
         <item quantity="other">還剩 %1$d 天</item>
     </plurals>

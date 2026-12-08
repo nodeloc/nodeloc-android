@@ -2438,6 +2438,14 @@
     <string name="poll_builder_public_detail">誰がどれを選んだか全員に表示されます。</string>
     <string name="poll_builder_change">投票の変更を許可</string>
     <string name="poll_builder_change_detail">オフ：一度投票すると変更・取り消しできません。</string>
+    <string name="poll_builder_results">結果の公開</string>
+    <string name="poll_builder_results_always">いつでも</string>
+    <string name="poll_builder_results_on_vote">投票後</string>
+    <string name="poll_builder_results_on_close">終了後</string>
+    <string name="poll_builder_custom">カスタム</string>
+    <string name="poll_builder_close_at">終了日時</string>
+    <string name="poll_builder_close_passed">その時刻はすでに過ぎています。</string>
+    <string name="poll_builder_next">次へ</string>
     <plurals name="poll_days_left">
         <item quantity="other">残り %1$d 日</item>
     </plurals>
