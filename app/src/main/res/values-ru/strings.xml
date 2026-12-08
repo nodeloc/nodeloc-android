@@ -2140,7 +2140,6 @@
     <string name="poll_kind_single">Один вариант</string>
     <string name="poll_kind_multiple">Несколько вариантов</string>
     <string name="poll_headline">Опрос · %1$s</string>
-    <string name="poll_closes">до %1$s</string>
     <string name="poll_range">можно %1$d–%2$d</string>
     <string name="poll_open">Идёт</string>
     <string name="mod_review_hide">Скрыть</string>

@@ -83,8 +83,10 @@ fun PollView(
     onRemoveVote: () -> Unit,
     /** Ends or reopens the poll; only offered when the server says the reader may. */
     onSetClosed: ((Boolean) -> Unit)? = null,
-    /** Who picked what, for a public poll; null hides the faces. */
-    loadVoters: (suspend () -> Map<String, List<ApiPollVoter>>)? = null,
+    /** Who picked what, for a public poll at this tally (votes per option); null hides the faces. */
+    loadVoters: (suspend (tally: List<Int?>) -> Map<String, List<ApiPollVoter>>)? = null,
+    /** The faces already fetched, so a poll scrolled back into view starts with them. */
+    cachedVoters: Map<String, List<ApiPollVoter>> = emptyMap(),
 ) {
     var pending by remember(poll.pollName, myVotes) { mutableStateOf(myVotes.toSet()) }
     val staged = pending != myVotes.toSet()
@@ -96,10 +98,15 @@ fun PollView(
     val interactive = canVote && !poll.isClosed && poll.isVotable
     // A poll whose votes are final takes one vote and then holds it.
     val locked = poll.votesAreFinal && hasVoted
-    var voters by remember(poll.pollName) { mutableStateOf<Map<String, List<ApiPollVoter>>>(emptyMap()) }
+    var voters by remember(poll.pollName) { mutableStateOf(cachedVoters) }
     if (loadVoters != null && poll.isPublic == true && showResults) {
-        LaunchedEffect(poll.pollName, poll.totalVotes) {
-            voters = runCatchingCancellable { loadVoters() }.getOrNull() ?: voters
+        // Keyed on the votes per option, not the total: a switched vote keeps
+        // the total but moves a face. The tally only changes once the server
+        // has answered (a vote flips the reader's own selection first), so a
+        // fetch never lands before the write it should show.
+        val tally = poll.options.orEmpty().map { it.votes }
+        LaunchedEffect(poll.pollName, tally) {
+            voters = runCatchingCancellable { loadVoters(tally) }.getOrNull() ?: voters
         }
     }
     var confirmClose by remember(poll.pollName) { mutableStateOf(false) }

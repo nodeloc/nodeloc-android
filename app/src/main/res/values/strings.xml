@@ -2122,7 +2122,6 @@
     <string name="poll_kind_single">Single choice</string>
     <string name="poll_kind_multiple">Multiple choice</string>
     <string name="poll_headline">Poll · %1$s</string>
-    <string name="poll_closes">ends %1$s</string>
     <string name="poll_range">choose %1$d–%2$d</string>
     <string name="poll_open">Open</string>
     <plurals name="poll_votes">

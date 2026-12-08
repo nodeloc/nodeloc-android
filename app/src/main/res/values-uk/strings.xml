@@ -2140,7 +2140,6 @@
     <string name="poll_kind_single">Один варіант</string>
     <string name="poll_kind_multiple">Кілька варіантів</string>
     <string name="poll_headline">Опитування · %1$s</string>
-    <string name="poll_closes">до %1$s</string>
     <string name="poll_range">можна %1$d–%2$d</string>
     <string name="poll_open">Триває</string>
     <string name="mod_review_hide">Приховати</string>

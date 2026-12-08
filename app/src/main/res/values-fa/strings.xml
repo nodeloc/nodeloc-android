@@ -2120,7 +2120,6 @@
     <string name="poll_kind_single">تک‌گزینه‌ای</string>
     <string name="poll_kind_multiple">چندگزینه‌ای</string>
     <string name="poll_headline">نظرسنجی · %1$s</string>
-    <string name="poll_closes">پایان %1$s</string>
     <string name="poll_range">%1$d تا %2$d گزینه</string>
     <string name="poll_open">در جریان</string>
     <string name="mod_review_hide">پنهان کردن</string>

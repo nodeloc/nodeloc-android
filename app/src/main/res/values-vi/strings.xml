@@ -2110,7 +2110,6 @@
     <string name="poll_kind_single">Chọn một</string>
     <string name="poll_kind_multiple">Chọn nhiều</string>
     <string name="poll_headline">Bình chọn · %1$s</string>
-    <string name="poll_closes">kết thúc %1$s</string>
     <string name="poll_range">chọn %1$d–%2$d</string>
     <string name="poll_open">Đang mở</string>
     <string name="mod_review_hide">Ẩn</string>

@@ -2111,7 +2111,6 @@
     <string name="poll_kind_single">Pilihan tunggal</string>
     <string name="poll_kind_multiple">Pilihan ganda</string>
     <string name="poll_headline">Polling · %1$s</string>
-    <string name="poll_closes">berakhir %1$s</string>
     <string name="poll_range">pilih %1$d–%2$d</string>
     <string name="poll_open">Dibuka</string>
     <string name="mod_review_hide">Sembunyikan</string>

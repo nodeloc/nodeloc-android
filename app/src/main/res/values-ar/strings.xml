@@ -2161,7 +2161,6 @@
     <string name="poll_kind_single">اختيار واحد</string>
     <string name="poll_kind_multiple">اختيارات متعددة</string>
     <string name="poll_headline">استطلاع · %1$s</string>
-    <string name="poll_closes">ينتهي %1$s</string>
     <string name="poll_range">اختر %1$d–%2$d</string>
     <string name="poll_open">مفتوح</string>
     <string name="mod_review_hide">إخفاء</string>
