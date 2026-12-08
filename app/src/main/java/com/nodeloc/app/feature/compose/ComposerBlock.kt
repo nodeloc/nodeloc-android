@@ -96,6 +96,12 @@ sealed interface ComposerBlock {
     data class Markup(
         val markdown: String,
         @StringRes val labelRes: Int,
+        /**
+         * A poll set to close this many days out. [markdown] already carries a
+         * `close=` counted from when it was added; [withPollClosesFrom] counts
+         * it again from when the post goes out, as the site does.
+         */
+        val closeInDays: Int? = null,
         override val id: Long = nextBlockId(),
     ) : ComposerBlock
 
@@ -148,6 +154,25 @@ fun ComposerBlock.isBlank(): Boolean = when (this) {
  */
 fun List<ComposerBlock>.toMarkdown(): String =
     filterNot { it.isBlank() }.joinToString("\n\n") { it.toMarkdown() }.trim()
+
+/**
+ * Polls set to close N days out, re-dated from [now]. "3 days" means three
+ * days from posting: a draft finished a week after its poll was added would
+ * otherwise go out already closed.
+ */
+fun List<ComposerBlock>.withPollClosesFrom(now: java.time.Instant): List<ComposerBlock> = map { block ->
+    val days = (block as? ComposerBlock.Markup)?.closeInDays?.takeIf { it > 0 } ?: return@map block
+    block.copy(markdown = restampPollClose(block.markdown, days, now))
+}
+
+/** Only the opening tag's `close=`; markup without one is left as it is. */
+private val POLL_CLOSE = Regex("""^(\[poll\b[^\]\n]*?\s)close=[^\s\]]+""")
+
+internal fun restampPollClose(markup: String, days: Int, now: java.time.Instant): String {
+    val close = now.plus(java.time.Duration.ofDays(days.toLong())).truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+    val match = POLL_CLOSE.find(markup) ?: return markup
+    return markup.replaceRange(match.range, "${match.groupValues[1]}close=$close")
+}
 
 /**
  * Markdown back into blocks, for a draft that arrives as text.

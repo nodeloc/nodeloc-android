@@ -129,6 +129,37 @@ class ComposerBlockTest {
     }
 
     @Test
+    fun `a poll's days count from posting, not from when it was added`() {
+        val added = java.time.Instant.parse("2026-12-01T09:00:00Z")
+        val posted = java.time.Instant.parse("2026-12-07T08:30:15.900Z")
+        val markup = pollMarkup(listOf("a", "b"), PollSettings(results = "on_vote", isPublic = true), " name=poll1", added)
+        val blocks = listOf(
+            ComposerBlock.Text("intro"),
+            ComposerBlock.Markup(markup, 0, closeInDays = 3),
+        )
+        assertEquals(
+            "intro\n\n[poll type=regular results=on_vote close=2026-12-10T08:30:15Z public=true name=poll1]\n* a\n* b\n[/poll]",
+            blocks.withPollClosesFrom(posted).toMarkdown(),
+        )
+    }
+
+    @Test
+    fun `a chosen end time, or a poll with no day count, is left alone`() {
+        val posted = java.time.Instant.parse("2026-12-07T08:30:15Z")
+        val chosen = "[poll type=regular close=2026-12-24T20:00:00Z]\n* a\n* b\n[/poll]"
+        val open = "[poll type=regular]\n* a\n* b\n[/poll]"
+        val blocks = listOf(ComposerBlock.Markup(chosen, 0), ComposerBlock.Markup(open, 0, closeInDays = 3))
+        assertEquals("$chosen\n\n$open", blocks.withPollClosesFrom(posted).toMarkdown())
+    }
+
+    @Test
+    fun `a saved draft keeps the poll's day count`() {
+        val block = ComposerBlock.Markup("[poll type=regular close=2026-12-10T08:30:15Z]\n* a\n* b\n[/poll]", 0, closeInDays = 7)
+        val draft = ComposerDraft.decode(ComposerDraft.encode(ComposerDraft.of("t", 1, listOf(block))))!!
+        assertEquals(7, (draft.toBlocks().single() as ComposerBlock.Markup).closeInDays)
+    }
+
+    @Test
     fun `a cap that covers every option is no cap`() {
         val markup = pollMarkup(listOf("a", "b"), PollSettings(multiple = true, maxChoices = 2, closeInDays = null), "")
         assertEquals("[poll type=multiple]\n* a\n* b\n[/poll]", markup)

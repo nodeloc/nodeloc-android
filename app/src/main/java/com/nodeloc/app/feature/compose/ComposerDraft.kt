@@ -62,6 +62,8 @@ data class DraftBlock(
     val name: String = "",
     val kind: String = "",
     @SerialName("poster_path") val posterPath: String? = null,
+    // A poll's "N days", so a restored draft still counts them from posting.
+    @SerialName("close_in_days") val closeInDays: Int? = null,
 ) {
     fun toBlock(): ComposerBlock? = when (type) {
         ComposerDraft.TEXT -> ComposerBlock.Text(text)
@@ -75,7 +77,7 @@ data class DraftBlock(
         ).takeIf { url.isNotBlank() }
         // The only markup the composer builds is a poll, so the label needs no
         // storing — and a stored resource id would not survive a rebuild.
-        ComposerDraft.MARKUP -> ComposerBlock.Markup(text, R.string.poll_title)
+        ComposerDraft.MARKUP -> ComposerBlock.Markup(text, R.string.poll_title, closeInDays = closeInDays)
             .takeIf { text.isNotBlank() }
         else -> null
     }
@@ -91,7 +93,7 @@ data class DraftBlock(
                 kind = block.kind.name,
                 posterPath = block.posterPath,
             )
-            is ComposerBlock.Markup -> DraftBlock(ComposerDraft.MARKUP, text = block.markdown)
+            is ComposerBlock.Markup -> DraftBlock(ComposerDraft.MARKUP, text = block.markdown, closeInDays = block.closeInDays)
             // Only a repost has one, and a repost never owns the draft slot —
             // it arrives with its subject and its card already decided, so
             // there is nothing here anybody was half-way through writing.
