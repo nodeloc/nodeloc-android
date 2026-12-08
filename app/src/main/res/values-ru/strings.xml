@@ -2475,6 +2475,14 @@
     <string name="poll_builder_public_detail">Все увидят, кто какой вариант выбрал.</string>
     <string name="poll_builder_change">Разрешить менять голос</string>
     <string name="poll_builder_change_detail">Выкл.: голос нельзя изменить или отозвать.</string>
+    <string name="poll_builder_results">Показывать итоги</string>
+    <string name="poll_builder_results_always">Всегда</string>
+    <string name="poll_builder_results_on_vote">После голосования</string>
+    <string name="poll_builder_results_on_close">После завершения</string>
+    <string name="poll_builder_custom">Своё время</string>
+    <string name="poll_builder_close_at">Завершится</string>
+    <string name="poll_builder_close_passed">Это время уже прошло.</string>
+    <string name="poll_builder_next">Далее</string>
     <plurals name="poll_days_left">
         <item quantity="one">остался %1$d день</item>
         <item quantity="few">осталось %1$d дня</item>

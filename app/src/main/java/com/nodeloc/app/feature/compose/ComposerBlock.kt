@@ -232,19 +232,31 @@ internal fun nextPollName(existingMarkup: List<String>): String {
 }
 
 /**
- * What the poll builder lets an author choose. The defaults write the same
- * poll an older server understood, minus the voter list being public:
- * whether everybody sees who voted for what is the author's call.
+ * What the poll builder lets an author choose, the same set as the site's
+ * phone panel. The voter list is private unless asked: whether everybody sees
+ * who voted for what is the author's call.
  */
 data class PollSettings(
     val multiple: Boolean = false,
     /** Most options one voter may pick in a multiple-choice poll; null is any. */
     val maxChoices: Int? = null,
-    /** Closes this many days after it is posted; null leaves it open. */
-    val closeInDays: Int? = null,
+    /** Closes this many days after it is posted; null leaves it open. Three, as the site's panel starts. */
+    val closeInDays: Int? = 3,
+    /** A chosen moment instead of a number of days; wins over [closeInDays]. */
+    val closeAt: java.time.Instant? = null,
+    /** When voters see the tally: [POLL_RESULTS_ALWAYS], `on_vote` or `on_close`. */
+    val results: String = POLL_RESULTS_ALWAYS,
     val isPublic: Boolean = false,
     val allowChangeVote: Boolean = true,
 )
+
+const val POLL_RESULTS_ALWAYS = "always"
+
+/**
+ * The old plugin's words, not the newer `after_vote` / `after_close`: the
+ * server takes both, and only these are understood by one that predates them.
+ */
+val POLL_RESULTS_CHOICES = listOf(POLL_RESULTS_ALWAYS, "on_vote", "on_close")
 
 /**
  * The `[poll]` markup for [options] under [settings]. `change=false` is left
@@ -262,10 +274,10 @@ internal fun pollMarkup(
     if (settings.multiple) {
         settings.maxChoices?.takeIf { it in 1 until choices }?.let { append(" min=1 max=").append(it) }
     }
-    settings.closeInDays?.takeIf { it > 0 }?.let { days ->
-        val close = now.plus(java.time.Duration.ofDays(days.toLong())).truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
-        append(" close=").append(close)
-    }
+    if (settings.results != POLL_RESULTS_ALWAYS) append(" results=").append(settings.results)
+    val close = settings.closeAt
+        ?: settings.closeInDays?.takeIf { it > 0 }?.let { now.plus(java.time.Duration.ofDays(it.toLong())) }
+    close?.let { append(" close=").append(it.truncatedTo(java.time.temporal.ChronoUnit.SECONDS)) }
     if (settings.isPublic) append(" public=true")
     if (!settings.allowChangeVote) append(" change=false")
     append(name).append("]\n")

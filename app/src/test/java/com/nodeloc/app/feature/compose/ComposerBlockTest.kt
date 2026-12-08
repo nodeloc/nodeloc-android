@@ -91,7 +91,30 @@ class ComposerBlockTest {
     fun `a default poll writes only what an older server knows`() {
         assertEquals(
             "[poll type=regular]\n* a\n* b\n[/poll]",
-            pollMarkup(listOf("a", " ", "b"), PollSettings(), ""),
+            pollMarkup(listOf("a", " ", "b"), PollSettings(closeInDays = null), ""),
+        )
+    }
+
+    @Test
+    fun `a new poll closes in three days, as on the site`() {
+        val now = java.time.Instant.parse("2026-12-07T08:30:15Z")
+        assertEquals(
+            "[poll type=regular close=2026-12-10T08:30:15Z]\n* a\n* b\n[/poll]",
+            pollMarkup(listOf("a", "b"), PollSettings(), "", now),
+        )
+    }
+
+    @Test
+    fun `result visibility and a chosen end time`() {
+        val now = java.time.Instant.parse("2026-12-07T08:30:15Z")
+        val at = java.time.Instant.parse("2026-12-24T20:00:00.500Z")
+        assertEquals(
+            "[poll type=regular results=on_close close=2026-12-24T20:00:00Z]\n* a\n* b\n[/poll]",
+            pollMarkup(listOf("a", "b"), PollSettings(closeInDays = 30, closeAt = at, results = "on_close"), "", now),
+        )
+        assertEquals(
+            "[poll type=regular results=on_vote close=2027-01-06T08:30:15Z]\n* a\n* b\n[/poll]",
+            pollMarkup(listOf("a", "b"), PollSettings(closeInDays = 30, results = "on_vote"), "", now),
         )
     }
 
@@ -107,7 +130,7 @@ class ComposerBlockTest {
 
     @Test
     fun `a cap that covers every option is no cap`() {
-        val markup = pollMarkup(listOf("a", "b"), PollSettings(multiple = true, maxChoices = 2), "")
+        val markup = pollMarkup(listOf("a", "b"), PollSettings(multiple = true, maxChoices = 2, closeInDays = null), "")
         assertEquals("[poll type=multiple]\n* a\n* b\n[/poll]", markup)
     }
 }

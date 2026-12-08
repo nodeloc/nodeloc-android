@@ -2453,6 +2453,14 @@
     <string name="poll_builder_public_detail">Everyone can see who picked each option.</string>
     <string name="poll_builder_change">Allow changing votes</string>
     <string name="poll_builder_change_detail">Off: a vote cannot be changed or withdrawn.</string>
+    <string name="poll_builder_results">Show results</string>
+    <string name="poll_builder_results_always">Always</string>
+    <string name="poll_builder_results_on_vote">After voting</string>
+    <string name="poll_builder_results_on_close">After it ends</string>
+    <string name="poll_builder_custom">Custom</string>
+    <string name="poll_builder_close_at">Ends at</string>
+    <string name="poll_builder_close_passed">That time has already passed.</string>
+    <string name="poll_builder_next">Next</string>
     <plurals name="poll_days_left">
         <item quantity="one">%1$d day left</item>
         <item quantity="other">%1$d days left</item>

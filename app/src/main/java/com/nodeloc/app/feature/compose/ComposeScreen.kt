@@ -105,6 +105,7 @@ import com.composables.icons.lucide.X
 import com.composables.icons.lucide.Image
 import com.composables.icons.lucide.Gift
 import com.nodeloc.app.R
+import com.nodeloc.app.core.util.DiscourseFormat
 import com.nodeloc.app.core.network.DiscourseConfig
 import com.nodeloc.app.core.design.ConfirmDialog
 import com.nodeloc.app.core.design.FieldSurface
@@ -857,10 +858,19 @@ private fun PollBuilderSheet(onDismiss: () -> Unit, onInsert: (List<String>, Pol
     var settings by remember { mutableStateOf(PollSettings()) }
     val multiple = settings.multiple
     val filled = options.count { it.isNotBlank() }
+    var pickingClose by remember { mutableStateOf(false) }
+    // Checked as the sheet recomposes, not ticking: a time that passes while
+    // the sheet sits open is still refused by the server, in its own words.
+    val closePassed = settings.closeAt?.let { !it.isAfter(java.time.Instant.now()) } == true
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = Nocturne.bg) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = Space.page).padding(bottom = 32.dp),
+            Modifier
+                .fillMaxWidth()
+                // Results and a custom time make it taller than a small phone.
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Space.page)
+                .padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(Space.s3),
         ) {
             Text(stringResource(R.string.poll_create), style = Type.heading(18, FontWeight.SemiBold), color = Nocturne.text)
@@ -922,14 +932,40 @@ private fun PollBuilderSheet(onDismiss: () -> Unit, onInsert: (List<String>, Pol
                 horizontalArrangement = Arrangement.spacedBy(Space.s2),
                 verticalArrangement = Arrangement.spacedBy(Space.s2),
             ) {
-                PollChoiceChip(stringResource(R.string.poll_builder_no_end), settings.closeInDays == null) {
-                    settings = settings.copy(closeInDays = null)
+                val custom = settings.closeAt
+                PollChoiceChip(stringResource(R.string.poll_builder_no_end), custom == null && settings.closeInDays == null) {
+                    settings = settings.copy(closeInDays = null, closeAt = null)
                 }
-                listOf(1, 3, 7, 14).forEach { days ->
+                listOf(1, 3, 7, 14, 30).forEach { days ->
                     PollChoiceChip(
                         pluralStringResource(R.plurals.poll_builder_days, days, days),
-                        settings.closeInDays == days,
-                    ) { settings = settings.copy(closeInDays = days) }
+                        custom == null && settings.closeInDays == days,
+                    ) { settings = settings.copy(closeInDays = days, closeAt = null) }
+                }
+                PollChoiceChip(
+                    custom?.let { DiscourseFormat.dayAndTime(it.toString()) } ?: stringResource(R.string.poll_builder_custom),
+                    custom != null,
+                ) { pickingClose = true }
+            }
+            if (closePassed) {
+                Text(stringResource(R.string.poll_builder_close_passed), style = Type.body(12), color = Nocturne.danger)
+            }
+            PollSettingLabel(stringResource(R.string.poll_builder_results))
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Space.s2),
+                verticalArrangement = Arrangement.spacedBy(Space.s2),
+            ) {
+                POLL_RESULTS_CHOICES.forEach { choice ->
+                    PollChoiceChip(
+                        stringResource(
+                            when (choice) {
+                                "on_vote" -> R.string.poll_builder_results_on_vote
+                                "on_close" -> R.string.poll_builder_results_on_close
+                                else -> R.string.poll_builder_results_always
+                            },
+                        ),
+                        settings.results == choice,
+                    ) { settings = settings.copy(results = choice) }
                 }
             }
             com.nodeloc.app.core.design.SettingsToggleRow(
@@ -944,13 +980,113 @@ private fun PollBuilderSheet(onDismiss: () -> Unit, onInsert: (List<String>, Pol
             ) { settings = settings.copy(allowChangeVote = it) }
             FilledAccentButton(
                 stringResource(R.string.poll_insert),
-                enabled = filled >= 2,
+                enabled = filled >= 2 && !closePassed,
             ) {
                 // A cap that no longer fits the options left is dropped, not clamped.
                 val max = settings.maxChoices?.takeIf { multiple && it < filled }
                 onInsert(options, settings.copy(maxChoices = max))
             }
         }
+    }
+
+    if (pickingClose) {
+        PollClosePicker(
+            initial = settings.closeAt,
+            onDismiss = { pickingClose = false },
+            onPick = {
+                pickingClose = false
+                settings = settings.copy(closeAt = it)
+            },
+        )
+    }
+}
+
+/**
+ * 自定义时间: a day, then a time on it, in the device's zone. Days before
+ * today are not offered; a time already gone today is caught by the sheet,
+ * which says so and holds the insert button.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PollClosePicker(initial: java.time.Instant?, onDismiss: () -> Unit, onPick: (java.time.Instant) -> Unit) {
+    val zone = java.time.ZoneId.systemDefault()
+    val start = (initial ?: java.time.Instant.now().plus(java.time.Duration.ofDays(3))).atZone(zone)
+    // The date picker speaks UTC midnights.
+    val today = java.time.LocalDate.now(zone)
+    val dates = androidx.compose.material3.rememberDatePickerState(
+        initialSelectedDateMillis = start.toLocalDate().atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli(),
+        selectableDates = remember(today) {
+            object : androidx.compose.material3.SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long) =
+                    !java.time.Instant.ofEpochMilli(utcTimeMillis).atZone(java.time.ZoneOffset.UTC).toLocalDate().isBefore(today)
+
+                override fun isSelectableYear(year: Int) = year >= today.year
+            }
+        },
+    )
+    val time = androidx.compose.material3.rememberTimePickerState(initialHour = start.hour, initialMinute = start.minute, is24Hour = true)
+    var day by remember { mutableStateOf<java.time.LocalDate?>(null) }
+
+    val chosen = day
+    if (chosen == null) {
+        androidx.compose.material3.DatePickerDialog(
+            onDismissRequest = onDismiss,
+            colors = androidx.compose.material3.DatePickerDefaults.colors(containerColor = Nocturne.bg),
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    enabled = dates.selectedDateMillis != null,
+                    onClick = {
+                        day = dates.selectedDateMillis?.let {
+                            java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneOffset.UTC).toLocalDate()
+                        }
+                    },
+                ) { Text(stringResource(R.string.poll_builder_next), style = Type.body(14, FontWeight.Medium), color = Nocturne.accent) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.common_cancel), style = Type.body(14, FontWeight.Medium), color = Nocturne.textSecondary)
+                }
+            },
+        ) {
+            androidx.compose.material3.DatePicker(
+                state = dates,
+                colors = androidx.compose.material3.DatePickerDefaults.colors(
+                    containerColor = Nocturne.bg,
+                    selectedDayContainerColor = Nocturne.accent,
+                    todayDateBorderColor = Nocturne.accent,
+                    todayContentColor = Nocturne.accent,
+                ),
+            )
+        }
+    } else {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = onDismiss,
+            containerColor = Nocturne.bg,
+            title = { Text(stringResource(R.string.poll_builder_close_at), style = Type.heading(20), color = Nocturne.text) },
+            text = {
+                androidx.compose.material3.TimePicker(
+                    state = time,
+                    colors = androidx.compose.material3.TimePickerDefaults.colors(
+                        clockDialColor = Nocturne.neutral300,
+                        selectorColor = Nocturne.accent,
+                        timeSelectorSelectedContainerColor = Nocturne.accent100,
+                        timeSelectorSelectedContentColor = Nocturne.accent700,
+                        timeSelectorUnselectedContainerColor = Nocturne.neutral300,
+                        timeSelectorUnselectedContentColor = Nocturne.text,
+                    ),
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    onPick(chosen.atTime(time.hour, time.minute).atZone(zone).toInstant())
+                }) { Text(stringResource(R.string.common_done), style = Type.body(14, FontWeight.Medium), color = Nocturne.accent) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { day = null }) {
+                    Text(stringResource(R.string.common_back), style = Type.body(14, FontWeight.Medium), color = Nocturne.textSecondary)
+                }
+            },
+        )
     }
 }
 

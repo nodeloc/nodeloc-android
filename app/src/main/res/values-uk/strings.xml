@@ -2475,6 +2475,14 @@
     <string name="poll_builder_public_detail">Усі бачитимуть, хто який варіант обрав.</string>
     <string name="poll_builder_change">Дозволити змінювати голос</string>
     <string name="poll_builder_change_detail">Вимк.: голос не можна змінити чи відкликати.</string>
+    <string name="poll_builder_results">Показувати підсумки</string>
+    <string name="poll_builder_results_always">Завжди</string>
+    <string name="poll_builder_results_on_vote">Після голосування</string>
+    <string name="poll_builder_results_on_close">Після завершення</string>
+    <string name="poll_builder_custom">Свій час</string>
+    <string name="poll_builder_close_at">Завершиться</string>
+    <string name="poll_builder_close_passed">Цей час уже минув.</string>
+    <string name="poll_builder_next">Далі</string>
     <plurals name="poll_days_left">
         <item quantity="one">лишився %1$d день</item>
         <item quantity="few">лишилося %1$d дні</item>
