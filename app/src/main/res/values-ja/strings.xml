@@ -2109,7 +2109,6 @@
     <string name="poll_kind_single">単一選択</string>
     <string name="poll_kind_multiple">複数選択</string>
     <string name="poll_headline">投票 · %1$s</string>
-    <string name="poll_closes">%1$s 終了</string>
     <string name="poll_range">%1$d–%2$d 件選べます</string>
     <string name="poll_open">受付中</string>
     <string name="mod_review_hide">非表示</string>

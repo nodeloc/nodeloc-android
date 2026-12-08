@@ -2111,7 +2111,6 @@
     <string name="poll_kind_single">单选</string>
     <string name="poll_kind_multiple">多选</string>
     <string name="poll_headline">投票 · %1$s</string>
-    <string name="poll_closes">%1$s 结束</string>
     <string name="poll_range">可选 %1$d–%2$d 项</string>
     <string name="poll_open">进行中</string>
     <plurals name="poll_votes">

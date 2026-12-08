@@ -1987,10 +1987,29 @@ class ReaderViewModel : ViewModel() {
         }
     }
 
-    /** A public poll's voters by option id; empty when the server will not say. */
-    suspend fun pollVoters(pollName: String, postId: Int? = null): Map<String, List<ApiPollVoter>> {
+    /**
+     * Voters already fetched, by post and poll, with the tally (votes per
+     * option) they were fetched at. A poll in the reply list loses its state
+     * each time it scrolls out of view; without this, every scroll back asked again.
+     */
+    private val pollVoterCache = mutableMapOf<Pair<Int, String>, Pair<List<Int?>, Map<String, List<ApiPollVoter>>>>()
+
+    fun cachedPollVoters(pollName: String, postId: Int? = null): Map<String, List<ApiPollVoter>> {
         val target = postId ?: _state.value.firstPostId ?: return emptyMap()
-        return runCatchingCancellable { client.pollVoters(target, pollName) }.getOrDefault(emptyMap())
+        return pollVoterCache[target to pollName]?.second.orEmpty()
+    }
+
+    /**
+     * A public poll's voters by option id; empty when the server will not say.
+     * Asked again only when the tally has moved.
+     */
+    suspend fun pollVoters(pollName: String, tally: List<Int?>, postId: Int? = null): Map<String, List<ApiPollVoter>> {
+        val target = postId ?: _state.value.firstPostId ?: return emptyMap()
+        val key = target to pollName
+        pollVoterCache[key]?.let { (at, voters) -> if (at == tally) return voters }
+        return runCatchingCancellable { client.pollVoters(target, pollName) }
+            .onSuccess { pollVoterCache[key] = tally to it }
+            .getOrDefault(emptyMap())
     }
 
     private fun replacePoll(poll: PostPoll, name: String) {
