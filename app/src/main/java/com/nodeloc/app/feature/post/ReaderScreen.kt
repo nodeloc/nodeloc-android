@@ -342,6 +342,7 @@ fun ReaderScreen(
     // The post whose reactions are being read, if any.
     var reactionDetail by remember { mutableStateOf<Int?>(null) }
     var videoUrl by remember { mutableStateOf<String?>(null) }
+    var videoPoster by remember { mutableStateOf<String?>(null) }
     // The same viewer the feed opens, carrying the same bar. Built from the
     // topic for a reply's pictures too — see `imageViewerFor`.
     var viewer by remember { mutableStateOf<PostImageViewer?>(null) }
@@ -445,6 +446,7 @@ fun ReaderScreen(
                             },
                             onOpenVideo = { video ->
                                 videoUrl = DiscourseConfig.absoluteUrl(video.src)
+                                videoPoster = DiscourseConfig.absoluteUrl(video.posterSrc)
                             },
                             links = state.linksFor(state.firstPostId),
                             onOpenMention = { navigator.openProfile(it) },
@@ -667,7 +669,10 @@ fun ReaderScreen(
                     translating = comment.id in state.translating,
                     readerCode = readerCode,
                     onTranslate = { viewModel.translate(comment.id) },
-                    onOpenVideo = { videoUrl = DiscourseConfig.absoluteUrl(it.src) },
+                    onOpenVideo = {
+                        videoUrl = DiscourseConfig.absoluteUrl(it.src)
+                        videoPoster = DiscourseConfig.absoluteUrl(it.posterSrc)
+                    },
                     isOp = opName != null && comment.author.equals(opName, ignoreCase = true),
                     isAccepted = comment.postNumber == state.acceptedPostNumber,
                     // The server's rule, mirrored so the item is only offered
@@ -910,7 +915,7 @@ fun ReaderScreen(
         )
 
         videoUrl?.let { url ->
-            VideoViewerOverlay(url, state.imageViewerSource(), topicId, viewerActions) { videoUrl = null }
+            VideoViewerOverlay(url, state.imageViewerSource(), topicId, viewerActions, posterUrl = videoPoster) { videoUrl = null }
         }
 
         if (replySheetOpen) {

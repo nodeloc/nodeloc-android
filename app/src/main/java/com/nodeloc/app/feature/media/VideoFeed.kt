@@ -14,6 +14,8 @@ data class VideoFeedItem(
     val topicId: Int?,
     val url: String,
     val source: ImageViewerSource?,
+    /** Shown until the clip has a frame of its own: an HLS stream takes seconds to start. */
+    val posterUrl: String? = null,
 )
 
 /**
@@ -86,6 +88,7 @@ class VideoFeedQueue(startTopicId: Int?) {
         return VideoFeedItem(
             topicId = topic.id,
             url = url,
+            posterUrl = DiscourseConfig.absoluteUrl(video.posterSrc),
             source = ImageViewerSource(
                 node = if (node.isEmpty()) "" else "n/$node",
                 title = DiscourseFormat.displayTitle(
