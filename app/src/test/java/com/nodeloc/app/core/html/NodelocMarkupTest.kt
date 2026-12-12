@@ -1,5 +1,6 @@
 package com.nodeloc.app.core.html
 
+import com.nodeloc.app.core.design.isSvgUrl
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -212,6 +213,26 @@ class NodelocMarkupTest {
         val image = PostHtmlParser.parseSync(html).images.single()
         assertEquals("/uploads/original/c1/$sha.gif", image.src)
         assertNull(image.href)
+    }
+
+    @Test
+    fun `an svg upload is left at its original address and drawn as svg`() {
+        // The server makes no display copy of an SVG, and the WebView that
+        // draws it is chosen by the address alone.
+        val sha = "c1" + "0".repeat(38)
+        val html = """<p><img src="/uploads/original/c1/$sha.svg" alt="anim" width="320" height="200"></p>"""
+        val image = PostHtmlParser.parseSync(html).images.single()
+        assertEquals("/uploads/original/c1/$sha.svg", image.src)
+        assertTrue(isSvgUrl(image.bestSrc))
+        assertEquals(320, image.width)
+    }
+
+    @Test
+    fun `svg is recognised by the path, not the query`() {
+        assertTrue(isSvgUrl("https://cdn.example/original/ab/x.SVG?v=2#top"))
+        assertFalse(isSvgUrl("https://example.com/render?format=.svg"))
+        assertFalse(isSvgUrl("/uploads/original/ab/x.png"))
+        assertFalse(isSvgUrl(null))
     }
 
     @Test

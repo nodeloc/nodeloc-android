@@ -106,6 +106,8 @@ import com.nodeloc.app.core.design.PostActionState
 import com.nodeloc.app.core.design.ReportDialog
 import com.nodeloc.app.core.design.ReportTarget
 import com.nodeloc.app.core.design.Space
+import com.nodeloc.app.core.design.SvgImage
+import com.nodeloc.app.core.design.isSvgUrl
 import com.nodeloc.app.core.design.ToastCenter
 import com.nodeloc.app.core.design.ToastHost
 import com.nodeloc.app.core.design.Type
@@ -565,6 +567,7 @@ private fun ZoomableImage(
     val isZoomed = zoom > 1.02f
 
     val painter = rememberAsyncImagePainter(url)
+    val isSvg = remember(url) { isSvgUrl(url) }
     val state by painter.state.collectAsState()
 
     val scope = rememberCoroutineScope()
@@ -790,19 +793,27 @@ private fun ZoomableImage(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Image(
-            painter = painter,
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    scaleX = zoom * shrink
-                    scaleY = zoom * shrink
-                    translationX = offsetX
-                    translationY = offsetY + dragY
-                },
-        )
+        val layer = Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                scaleX = zoom * shrink
+                scaleY = zoom * shrink
+                translationX = offsetX
+                translationY = offsetY + dragY
+            }
+        if (isSvg) {
+            // Drawn by a WebView so it animates. The painter still loads the
+            // file: its size is what the pan limits and double-tap zoom are
+            // measured from, and its state drives the loader and the retry.
+            SvgImage(url, layer)
+        } else {
+            Image(
+                painter = painter,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = layer,
+            )
+        }
 
         // On black, an image that never arrives is indistinguishable from one
         // that is still arriving, and both are indistinguishable from a bug.

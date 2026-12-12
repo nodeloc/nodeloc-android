@@ -698,6 +698,8 @@ fun RemoteImage(
     val ground = if (placeholder) Modifier.background(Nocturne.neutral300) else Modifier
     if (url.isNullOrEmpty()) {
         Box(modifier.then(ground))
+    } else if (isSvgUrl(url)) {
+        SvgImage(url, modifier.then(ground), contentScale, contentDescription)
     } else {
         AsyncImage(
             model = url,
