@@ -2024,6 +2024,8 @@
     <string name="sidebar_drafts_count">\u0020· %1$d</string>
     <string name="sort_rising">رو به رشد</string>
     <string name="sort_rising_detail">موضوع‌هایی که الان داغ‌تر می‌شوند</string>
+    <string name="sort_fresh">تازه</string>
+    <string name="sort_fresh_detail">موضوع‌ها به ترتیب زمان ارسال</string>
     <string name="me4_node_owner_of">مالک n/%1$s</string>
     <string name="offline_saved_at">آفلاین · آخرین به‌روزرسانی %1$s</string>
     <string name="sidebar_custom_feeds">فیدهای سفارشی</string>

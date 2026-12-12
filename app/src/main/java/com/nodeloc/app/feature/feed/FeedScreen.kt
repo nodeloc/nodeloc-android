@@ -255,9 +255,9 @@ fun FeedScreen(
 
 /**
  * The design's order: 热门 / 上升中 / 最新 / 精华 / 关注, then 推荐 kept from the
- * old home.
+ * old home. 新鲜 sits right after 最新, its posting-time twin, as on the web.
  */
-private val FEED_SORTS = listOf(NodeSort.Hot, NodeSort.Rising, NodeSort.Latest, NodeSort.Featured, NodeSort.Following, NodeSort.Best)
+private val FEED_SORTS = listOf(NodeSort.Hot, NodeSort.Rising, NodeSort.Latest, NodeSort.Fresh, NodeSort.Featured, NodeSort.Following, NodeSort.Best)
 
 @Composable
 private fun FeedSortChips(

@@ -2015,6 +2015,8 @@
     <string name="sidebar_drafts_count">\u0020· %1$d 篇</string>
     <string name="sort_rising">上升中</string>
     <string name="sort_rising_detail">热度正在上升的主题</string>
+    <string name="sort_fresh">新鲜</string>
+    <string name="sort_fresh_detail">按发帖时间排列的话题</string>
     <string name="me4_node_owner_of">n/%1$s 主理人</string>
     <string name="offline_saved_at">离线 · 上次更新于 %1$s</string>
     <string name="sidebar_custom_feeds">自定义信息流</string>

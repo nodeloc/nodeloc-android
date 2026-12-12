@@ -2065,6 +2065,8 @@
     <string name="sidebar_drafts_count">\u0020· %1$d</string>
     <string name="sort_rising">الصاعدة</string>
     <string name="sort_rising_detail">مواضيع يتزايد الاهتمام بها الآن</string>
+    <string name="sort_fresh">الجديدة</string>
+    <string name="sort_fresh_detail">المواضيع حسب وقت نشرها</string>
     <string name="me4_node_owner_of">مالك n/%1$s</string>
     <string name="offline_saved_at">غير متصل · آخر تحديث %1$s</string>
     <string name="sidebar_custom_feeds">الخلاصات المخصصة</string>

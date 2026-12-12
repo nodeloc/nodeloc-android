@@ -2015,6 +2015,8 @@
     <string name="sidebar_drafts_count">\u0020· %1$d</string>
     <string name="sort_rising">Naik daun</string>
     <string name="sort_rising_detail">Topik yang sedang naik</string>
+    <string name="sort_fresh">Baru diposting</string>
+    <string name="sort_fresh_detail">Topik menurut waktu diposting</string>
     <string name="me4_node_owner_of">Pemilik n/%1$s</string>
     <string name="offline_saved_at">Offline · terakhir diperbarui %1$s</string>
     <string name="sidebar_custom_feeds">Feed kustom</string>

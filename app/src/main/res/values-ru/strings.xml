@@ -2044,6 +2044,8 @@
     <string name="sidebar_drafts_count">\u0020· %1$d</string>
     <string name="sort_rising">Набирают популярность</string>
     <string name="sort_rising_detail">Темы, которые сейчас набирают обороты</string>
+    <string name="sort_fresh">Свежие</string>
+    <string name="sort_fresh_detail">Темы в порядке публикации</string>
     <string name="me4_node_owner_of">Владелец n/%1$s</string>
     <string name="offline_saved_at">Нет сети · обновлено %1$s</string>
     <string name="sidebar_custom_feeds">Свои ленты</string>

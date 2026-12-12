@@ -241,6 +241,13 @@ enum class NodeSort(
      */
     Best("best", R.string.sort_best, R.string.sort_best_detail, feedOnly = true),
     Latest("latest", R.string.sort_latest, R.string.sort_latest_detail),
+
+    /**
+     * 最新's topics ordered by when they were posted, so a reply cannot drag
+     * an old topic back to the top (`sort=fresh`, cursor paged). Home only:
+     * node pages have their own fixed pair of sorts.
+     */
+    Fresh("fresh", R.string.sort_fresh, R.string.sort_fresh_detail, feedOnly = true),
     New("new", R.string.sort_new, R.string.sort_new_detail, requiresAuth = true),
     Hot("hot", R.string.sort_hot, R.string.sort_hot_detail),
 
