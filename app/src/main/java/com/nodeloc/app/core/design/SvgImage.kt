@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -84,6 +85,11 @@ private class SvgWebView(context: Context, onRendererGone: () -> Unit) : WebView
     private var shown: String? = null
 
     init {
+        // AndroidView leaves a view at WRAP_CONTENT, and a WebView with a
+        // wrap-content height sizes its viewport to the page's content: the
+        // page's height:100% then resolves to zero and the picture, loaded and
+        // decoded, is laid out with no height at all.
+        layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         setBackgroundColor(android.graphics.Color.TRANSPARENT)
         isVerticalScrollBarEnabled = false
         isHorizontalScrollBarEnabled = false

@@ -2014,6 +2014,8 @@
     <string name="sidebar_drafts_count">\u0020· %1$d</string>
     <string name="sort_rising">Đang lên</string>
     <string name="sort_rising_detail">Chủ đề đang nóng dần lên</string>
+    <string name="sort_fresh">Mới đăng</string>
+    <string name="sort_fresh_detail">Chủ đề theo thời gian đăng</string>
     <string name="me4_node_owner_of">Chủ n/%1$s</string>
     <string name="offline_saved_at">Ngoại tuyến · cập nhật lần cuối %1$s</string>
     <string name="sidebar_custom_feeds">Bảng tin tùy chỉnh</string>
