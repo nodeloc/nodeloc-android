@@ -12,6 +12,7 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -42,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -67,6 +69,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import androidx.media3.ui.DefaultTimeBar
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.TimeBar
@@ -79,6 +82,8 @@ import com.composables.icons.lucide.Volume2
 import com.nodeloc.app.BuildConfig
 import com.nodeloc.app.ServiceLocator
 import com.nodeloc.app.core.design.BlurredMediaBackdrop
+import com.nodeloc.app.core.design.NodelocLoader
+import com.nodeloc.app.core.design.RemoteImage
 import androidx.core.content.ContextCompat
 import com.nodeloc.app.core.design.PostActionState
 import com.nodeloc.app.core.design.ReportDialog
@@ -214,6 +219,7 @@ fun InlineVideoPlayer(
             },
             modifier = Modifier.fillMaxSize(),
         )
+        PlayerStandIn(player, backdropUrl, showSpinner = onScreen && !viewerOpen)
         Box(
             Modifier
                 .align(Alignment.BottomEnd)
@@ -235,6 +241,32 @@ fun InlineVideoPlayer(
 }
 
 /**
+ * One meter for every player, starting low.
+ *
+ * A stream's master playlist lists 1080p first, and ExoPlayer's default guess
+ * for a Wi-Fi link starts there: a 4-second 1080p segment is about a
+ * megabyte, which on a slow link is ten seconds of black before the first
+ * frame. Starting at 360p puts a picture up at once and steps up as soon as
+ * the link has been measured. Shared, so each new clip in a swipe starts from
+ * what the last one learned instead of from the guess again.
+ */
+@androidx.annotation.OptIn(UnstableApi::class)
+private object SharedBandwidthMeter {
+    /** Below the 360p rendition's 986 kbps once ExoPlayer takes its 0.7 safety fraction. */
+    private const val INITIAL_BITRATE_ESTIMATE = 1_000_000L
+
+    @Volatile private var meter: DefaultBandwidthMeter? = null
+
+    fun get(context: Context): DefaultBandwidthMeter =
+        meter ?: synchronized(this) {
+            meter ?: DefaultBandwidthMeter.Builder(context.applicationContext)
+                .setInitialBitrateEstimate(INITIAL_BITRATE_ESTIMATE)
+                .build()
+                .also { meter = it }
+        }
+}
+
+/**
  * Every player in the app, built the one way.
  *
  * Through the app's own OkHttp client, because ExoPlayer's default HTTP stack
@@ -249,6 +281,7 @@ private fun buildPlayer(context: Context): ExoPlayer {
     val http = OkHttpDataSource.Factory(ServiceLocator.get.client.http)
     return ExoPlayer.Builder(context)
         .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(context, http)))
+        .setBandwidthMeter(SharedBandwidthMeter.get(context))
         .build()
         .apply {
             addListener(object : Player.Listener {
@@ -285,6 +318,8 @@ fun VideoViewerOverlay(
     topicId: Int? = null,
     /** Absent where the host has nothing for the post's buttons to do. */
     actions: ViewerActions? = null,
+    /** The opening clip's poster, shown until its first frame. */
+    posterUrl: String? = null,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -294,7 +329,7 @@ fun VideoViewerOverlay(
     // what the host passes in every time, so a vote cast on it in here shows
     // the count the reader arrived at rather than the one it opened with.
     val suggestions = remember(url) { mutableStateListOf<VideoFeedItem>() }
-    val opening = VideoFeedItem(topicId, url, source)
+    val opening = VideoFeedItem(topicId, url, source, posterUrl)
     val queue = remember(url) { VideoFeedQueue(topicId) }
     var index by remember(url) { mutableIntStateOf(0) }
     var exhausted by remember(url) { mutableStateOf(false) }
@@ -444,6 +479,7 @@ fun VideoViewerOverlay(
                 key(item.url) {
                     VideoSurface(
                         players.player(item.url),
+                        item.posterUrl,
                         Modifier
                             .fillMaxSize()
                             .graphicsLayer { translationY = offset + slot * viewport.toFloat() },
@@ -568,20 +604,61 @@ private const val SWITCH_MILLIS = 220
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-private fun VideoSurface(player: ExoPlayer, modifier: Modifier) {
-    AndroidView(
-        factory = { ctx ->
-            PlayerView(ctx).apply {
-                // Our own transport, so the built-in one would only be a
-                // second set of controls fighting for the same taps.
-                useController = false
-                setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+private fun VideoSurface(player: ExoPlayer, posterUrl: String?, modifier: Modifier) {
+    // The poster rides in the same box as the surface, so a swipe slides a
+    // picture in rather than a black rectangle that is still buffering.
+    Box(modifier) {
+        AndroidView(
+            factory = { ctx ->
+                PlayerView(ctx).apply {
+                    // Our own transport, so the built-in one would only be a
+                    // second set of controls fighting for the same taps.
+                    useController = false
+                    setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                    setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                }
+            },
+            update = { it.player = player },
+            modifier = Modifier.fillMaxSize(),
+        )
+        PlayerStandIn(player, posterUrl, showSpinner = true)
+    }
+}
+
+/**
+ * The poster, until the clip has drawn a frame of its own, and a spinner while
+ * it buffers.
+ *
+ * Drawn *over* the player, never under it: `PlayerView` renders into a
+ * SurfaceView, which punches through everything beneath it, so a poster laid
+ * underneath showed as black until the first frame. An HLS stream needs its
+ * playlists and a whole segment before that frame — seconds on a slow link —
+ * and those seconds were a black box with nothing to say it was loading.
+ */
+@Composable
+private fun BoxScope.PlayerStandIn(player: Player, posterUrl: String?, showSpinner: Boolean) {
+    var firstFrame by remember(player) { mutableStateOf(false) }
+    var buffering by remember(player) { mutableStateOf(player.playbackState == Player.STATE_BUFFERING) }
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onRenderedFirstFrame() {
+                firstFrame = true
             }
-        },
-        update = { it.player = player },
-        modifier = modifier,
-    )
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                buffering = playbackState == Player.STATE_BUFFERING
+            }
+        }
+        player.addListener(listener)
+        onDispose { player.removeListener(listener) }
+    }
+    if (!firstFrame && posterUrl != null) {
+        BlurredMediaBackdrop(posterUrl, Modifier.matchParentSize())
+        RemoteImage(posterUrl, Modifier.matchParentSize(), contentScale = ContentScale.Fit, placeholder = false)
+    }
+    if (buffering && showSpinner) {
+        NodelocLoader(Modifier.align(Alignment.Center), height = 40.dp, tint = Color.White)
+    }
 }
 
 /**
