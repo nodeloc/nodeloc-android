@@ -305,8 +305,8 @@ fun VideoViewerOverlay(
         else -> suggestions.getOrNull(position - 1)
     }
 
-    // One ahead and no further. The next clip costs two requests and both have
-    // to be paid before the finger moves; a deeper queue would spend them on
+    // One ahead and no further. Every clip costs a topic request that has to
+    // be paid before the finger moves; a deeper queue would spend them on
     // clips nobody ever swipes to.
     LaunchedEffect(suggestions, index) {
         if (exhausted || index < suggestions.size) return@LaunchedEffect

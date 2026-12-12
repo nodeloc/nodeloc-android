@@ -144,6 +144,9 @@ class DiscourseClient(
         private const val PAGE = 30
         private const val THREAD_PAGE = 20
 
+        /** Clips asked for at a time: each still costs a topic request before it can play. */
+        private const val VIDEO_BATCH = 12
+
         /** Signals a feature the 2.0 backend does not have; its UI entry points are hidden. */
         fun unavailable(): DiscourseError =
             DiscourseError.BadResponse(404, null, ServerFault(type = "unavailable"))
@@ -579,7 +582,25 @@ class DiscourseClient(
         )
     }
 
-    suspend fun videoSuggestions(excludeTopicId: Int? = null): VideoSuggestionsResponse = VideoSuggestionsResponse()
+    /**
+     * Clips to swipe to after [afterTopicId], from the backend's video stream
+     * (docs/specs/mobile-api.md 「视频流」): newest first, continuing from the
+     * clip on screen. Past the oldest it starts over at the newest and never
+     * repeats the clip it was asked about, so it only comes back empty when the
+     * site has no other clip. Uploads only: an embed needs a web page, and this
+     * player is native. With no topic, the stream from the top.
+     */
+    suspend fun videoSuggestions(afterTopicId: Int? = null): VideoSuggestionsResponse {
+        val query = listOf("provider" to "upload", "limit" to VIDEO_BATCH.toString())
+        val list = optional {
+            if (afterTopicId != null) {
+                get<ApiVideoList>("api/v1/topics/$afterTopicId/next-videos", query)
+            } else {
+                get<ApiVideoList>("api/v1/videos/feed", query)
+            }
+        } ?: return VideoSuggestionsResponse()
+        return VideoSuggestionsResponse(list.videos.map { VideoSuggestionTopic(it.id, it.title) })
+    }
 
     private suspend fun searchNative(term: String, page: Int, limit: Int): SearchResponse {
         val result = optional {

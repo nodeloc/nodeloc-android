@@ -763,6 +763,13 @@ data class ApiSearchPost(
     val author: String? = null,
 )
 
+/** `GET /api/v1/videos/feed` and `/topics/{id}/next-videos`: only what the swipe queue reads. */
+@Serializable
+data class ApiVideoList(val videos: List<ApiVideoTopic> = emptyList())
+
+@Serializable
+data class ApiVideoTopic(val id: Int, val title: String = "")
+
 @Serializable
 data class ApiSearchResults(
     val topics: List<ApiTopicSummary> = emptyList(),

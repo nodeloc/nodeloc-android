@@ -19,42 +19,51 @@ data class VideoFeedItem(
 /**
  * What plays after the clip on screen.
  *
- * discourse-anyvideo answers `videos/suggestions` with *topics* — the plugin's
- * own overlay links to them and lets the topic page find the player. A swipe
- * cannot wait for a page, so each suggestion is opened here and its opening
- * post read for the clip; a topic that yields none is skipped rather than
- * queued, because the endpoint joins on the upload and a post edited since
- * still qualifies.
+ * The backend's video stream answers with *topics* in posting order, newest
+ * first. Each one is opened here and its opening post read for the clip and
+ * for the chrome around it (author, votes, replies). A topic that yields no
+ * clip is skipped rather than queued: the upload may have been removed since.
+ *
+ * The stream is walked from the clip the viewer opened on: each refill asks
+ * for what comes after the last topic it was given, so swiping keeps going
+ * down the stream rather than circling the same batch. Past the oldest clip
+ * the server starts again from the newest.
  *
  * One item ahead is resolved while the current one plays, which is what makes
- * this a queue instead of a list: the two requests behind every clip have to
- * happen before the finger moves, not after.
+ * this a queue instead of a list: the request behind every clip has to happen
+ * before the finger moves, not after.
  */
-class VideoFeedQueue(private val excludeTopicId: Int?) {
+class VideoFeedQueue(startTopicId: Int?) {
     private val services = ServiceLocator.get
     private val pending = ArrayDeque<VideoSuggestionTopic>()
 
-    /** The endpoint samples at random, so it repeats itself across refills. */
-    private val seen = mutableSetOf<Int>().apply { excludeTopicId?.let { add(it) } }
+    /** Where the next refill continues the stream from. */
+    private var after: Int? = startTopicId
+
+    /** The stream wraps round to the newest, so a long session meets clips it has shown. */
+    private val seen = mutableSetOf<Int>().apply { startTopicId?.let { add(it) } }
 
     /**
      * The next clip, or null once the site has nothing else to offer.
      *
-     * A refill that yields only topics already watched — or only topics with no
-     * playable video left in them — would otherwise loop against the endpoint
-     * forever, so the pool is asked a bounded number of times.
+     * A refill that yields only clips already shown, or only topics with no
+     * playable video left in them, would otherwise loop against the endpoint
+     * forever, so the stream is asked a bounded number of times.
      */
     suspend fun next(): VideoFeedItem? {
         var refills = 0
         while (true) {
             if (pending.isEmpty()) {
                 if (refills++ >= MAX_REFILLS) return null
-                val fresh = runCatchingCancellable {
-                    services.client.videoSuggestions(excludeTopicId).topics
-                }.getOrNull().orEmpty().filterNot { it.id in seen }
-                if (fresh.isEmpty()) return null
+                val batch = runCatchingCancellable {
+                    services.client.videoSuggestions(after).topics
+                }.getOrNull().orEmpty()
+                if (batch.isEmpty()) return null
+                after = batch.last().id
+                val fresh = batch.filterNot { it.id in seen }
                 seen += fresh.map { it.id }
                 pending += fresh
+                continue
             }
             resolve(pending.removeFirst())?.let { return it }
         }
