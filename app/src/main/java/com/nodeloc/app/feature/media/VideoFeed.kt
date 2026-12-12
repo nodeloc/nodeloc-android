@@ -16,18 +16,46 @@ data class VideoFeedItem(
     val source: ImageViewerSource?,
 )
 
+/** How often the feed asks the player on screen whether it is running. */
+internal const val WATCH_TICK_MS = 250L
+
+/**
+ * Adds up how long a clip really ran, from being asked on a tick whether the
+ * player is playing. A stretch counts only when the player was running at both
+ * ends of it, so buffering, a pause, or the wait before the first frame add
+ * nothing. The length is kept as last read: by the time the total is wanted
+ * the player may be gone.
+ */
+internal class WatchMeter {
+    var playedMs = 0L
+        private set
+    var durationMs = 0L
+        private set
+    private var runningSince: Long? = null
+
+    fun tick(nowMs: Long, playing: Boolean, lengthMs: Long) {
+        runningSince?.let { if (playing) playedMs += nowMs - it }
+        runningSince = if (playing) nowMs else null
+        // An unprepared player reports a negative sentinel for its length.
+        if (lengthMs > 0) durationMs = lengthMs
+    }
+}
+
 /**
  * What plays after the clip on screen.
  *
- * The backend's video stream answers with *topics* in posting order, newest
- * first. Each one is opened here and its opening post read for the clip and
- * for the chrome around it (author, votes, replies). A topic that yields no
- * clip is skipped rather than queued: the upload may have been removed since.
+ * The backend answers with *topics*, picked for this viewer: mostly what they
+ * tend to watch, with places kept for what they do not (docs/specs/feed.md
+ * 「视频推荐」 on the server). Each one is opened here and its opening post
+ * read for the clip and for the chrome around it (author, votes, replies). A
+ * topic that yields no clip is skipped rather than queued: the upload may have
+ * been removed since.
  *
- * The stream is walked from the clip the viewer opened on: each refill asks
- * for what comes after the last topic it was given, so swiping keeps going
- * down the stream rather than circling the same batch. Past the oldest clip
- * the server starts again from the newest.
+ * Every refill tells the server what this session has shown so far, in order,
+ * and asks what follows the last of them. That is what keeps a batch from
+ * repeating the one before, and it is also how the server knows what the
+ * viewer has just had three of. Once it has nothing new left it answers from
+ * what was already shown, and the feed ends there instead of going round.
  *
  * One item ahead is resolved while the current one plays, which is what makes
  * this a queue instead of a list: the request behind every clip has to happen
@@ -37,18 +65,14 @@ class VideoFeedQueue(startTopicId: Int?) {
     private val services = ServiceLocator.get
     private val pending = ArrayDeque<VideoSuggestionTopic>()
 
-    /** Where the next refill continues the stream from. */
-    private var after: Int? = startTopicId
-
-    /** The stream wraps round to the newest, so a long session meets clips it has shown. */
-    private val seen = mutableSetOf<Int>().apply { startTopicId?.let { add(it) } }
+    /** Every topic handed to the feed so far, in the order it plays them. */
+    private val shown = mutableListOf<Int>().apply { startTopicId?.let { add(it) } }
 
     /**
      * The next clip, or null once the site has nothing else to offer.
      *
-     * A refill that yields only clips already shown, or only topics with no
-     * playable video left in them, would otherwise loop against the endpoint
-     * forever, so the stream is asked a bounded number of times.
+     * A refill of topics with no playable video left in them would otherwise
+     * loop against the endpoint, so it is asked a bounded number of times.
      */
     suspend fun next(): VideoFeedItem? {
         var refills = 0
@@ -56,12 +80,11 @@ class VideoFeedQueue(startTopicId: Int?) {
             if (pending.isEmpty()) {
                 if (refills++ >= MAX_REFILLS) return null
                 val batch = runCatchingCancellable {
-                    services.client.videoSuggestions(after).topics
+                    services.client.videoSuggestions(shown.lastOrNull(), shown.dropLast(1)).topics
                 }.getOrNull().orEmpty()
-                if (batch.isEmpty()) return null
-                after = batch.last().id
-                val fresh = batch.filterNot { it.id in seen }
-                seen += fresh.map { it.id }
+                val fresh = batch.filterNot { it.id in shown }.distinctBy { it.id }
+                if (fresh.isEmpty()) return null
+                shown += fresh.map { it.id }
                 pending += fresh
                 continue
             }

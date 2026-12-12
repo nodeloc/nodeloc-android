@@ -147,6 +147,13 @@ class DiscourseClient(
         /** Clips asked for at a time: each still costs a topic request before it can play. */
         private const val VIDEO_BATCH = 12
 
+        /** The server reads no more of `seen` than this, and it reads the end. */
+        private const val VIDEO_SEEN_MAX = 60
+
+        /** The `seen` parameter of next-videos: topic ids, oldest first, comma separated. */
+        internal fun videoSeenQuery(seen: List<Int>): List<Pair<String, String>> =
+            if (seen.isEmpty()) emptyList() else listOf("seen" to seen.takeLast(VIDEO_SEEN_MAX).joinToString(","))
+
         /** Signals a feature the 2.0 backend does not have; its UI entry points are hidden. */
         fun unavailable(): DiscourseError =
             DiscourseError.BadResponse(404, null, ServerFault(type = "unavailable"))
@@ -583,23 +590,47 @@ class DiscourseClient(
     }
 
     /**
-     * Clips to swipe to after [afterTopicId], from the backend's video stream
-     * (docs/specs/mobile-api.md 「视频流」): newest first, continuing from the
-     * clip on screen. Past the oldest it starts over at the newest and never
-     * repeats the clip it was asked about, so it only comes back empty when the
-     * site has no other clip. Uploads only: an embed needs a web page, and this
-     * player is native. With no topic, the stream from the top.
+     * Clips to swipe to after [afterTopicId] (docs/specs/mobile-api.md
+     * 「视频流」, docs/specs/feed.md 「视频推荐」). The server picks them for
+     * this viewer: weighted towards what they watch, with places kept for what
+     * lies outside it. [seen] is what this session has already shown, oldest
+     * first; the server leaves those out, and reads the tail of it to keep one
+     * node or one author from following itself. It falls back on [seen] only
+     * when nothing else is left, so an answer with nothing new in it means the
+     * site has run out. Uploads only: an embed needs a web page, and this
+     * player is native. With no topic, the newest clips in posting order.
      */
-    suspend fun videoSuggestions(afterTopicId: Int? = null): VideoSuggestionsResponse {
+    suspend fun videoSuggestions(afterTopicId: Int? = null, seen: List<Int> = emptyList()): VideoSuggestionsResponse {
         val query = listOf("provider" to "upload", "limit" to VIDEO_BATCH.toString())
         val list = optional {
             if (afterTopicId != null) {
-                get<ApiVideoList>("api/v1/topics/$afterTopicId/next-videos", query)
+                get<ApiVideoList>("api/v1/topics/$afterTopicId/next-videos", query + videoSeenQuery(seen))
             } else {
                 get<ApiVideoList>("api/v1/videos/feed", query)
             }
         } ?: return VideoSuggestionsResponse()
         return VideoSuggestionsResponse(list.videos.map { VideoSuggestionTopic(it.id, it.title) })
+    }
+
+    /**
+     * Tells the server how much of a topic's clip was really played, which is
+     * what its picture of the viewer's taste and the order of the next clips
+     * are built from (docs/specs/feed.md 「视频观看记录」). Leaving within the
+     * first seconds counts against that kind of clip, so this is for the
+     * swipe feed, where leaving is a choice about the clip. Signed-out viewers
+     * are not recorded.
+     */
+    suspend fun reportVideoWatch(topicId: Int, watchedSeconds: Double, durationSeconds: Double) {
+        if (!auth.isAuthenticated) return
+        call(
+            "POST",
+            "api/v1/videos/watch",
+            buildJsonObject {
+                put("topic_id", topicId)
+                put("watched", watchedSeconds)
+                put("duration", durationSeconds)
+            },
+        )
     }
 
     private suspend fun searchNative(term: String, page: Int, limit: Int): SearchResponse {

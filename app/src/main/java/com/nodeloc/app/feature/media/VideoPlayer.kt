@@ -56,6 +56,7 @@ import android.content.Context
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
+import android.os.SystemClock
 import android.util.Log
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -331,6 +332,35 @@ fun VideoViewerOverlay(
         players.retain(listOfNotNull(previous?.url, current.url, upcoming?.url))
         players.volume(if (muted) 0f else 1f)
         players.playOnly(current.url)
+    }
+
+    // How much of the clip on screen really played, told to the server when
+    // the viewer swipes off it or closes the feed: what plays next leans on
+    // what gets watched through and away from what is swiped past at once
+    // (docs/specs/feed.md 「视频观看记录」 on the server). The player is asked
+    // on a tick rather than read for its position, because a clip here loops
+    // and a position says nothing of how long anyone stayed. The report is
+    // sent from the app's scope: this effect is already being cancelled by
+    // the swipe that makes it worth sending.
+    LaunchedEffect(current.topicId, currentPlayer) {
+        val topic = current.topicId ?: return@LaunchedEffect
+        val meter = WatchMeter()
+        try {
+            while (true) {
+                meter.tick(SystemClock.elapsedRealtime(), currentPlayer.isPlaying, currentPlayer.duration)
+                delay(WATCH_TICK_MS)
+            }
+        } finally {
+            val watched = meter.playedMs
+            val length = meter.durationMs
+            if (watched > 0) {
+                ServiceLocator.get.appScope.launch {
+                    runCatchingCancellable {
+                        ServiceLocator.get.client.reportVideoWatch(topic, watched / 1000.0, length / 1000.0)
+                    }
+                }
+            }
+        }
     }
 
     // The screen behind is still composed, and its own inline player still
