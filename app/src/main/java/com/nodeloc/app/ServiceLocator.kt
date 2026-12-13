@@ -72,6 +72,13 @@ class ServiceLocator private constructor(context: Context) {
     val siteRepository = SiteRepository(client, snapshots)
     val session = SessionRepository(client, authService, preferences)
     val blockedUsers = com.nodeloc.app.core.store.BlockedUsers(client)
+
+    /** What readers saw and opened in every topic list, told to the server in batches; see FeedEventReporter. */
+    val feedEvents = com.nodeloc.app.feature.feed.FeedEventReporter(
+        appScope,
+        signedIn = { session.isSignedIn.value },
+        send = { list, events -> client.reportFeedEvents(list, events) },
+    )
     val messageCenter = MessageCenterRepository(appContext, client, session, messageBus, snapshots)
     val userPreferences = UserPreferencesRepository(client, session)
     val pushRepository = PushRepository(appContext, client, preferences)

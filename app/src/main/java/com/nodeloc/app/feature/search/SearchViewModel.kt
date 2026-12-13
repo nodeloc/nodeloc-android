@@ -15,6 +15,7 @@ import com.nodeloc.app.core.network.Legacy
 import com.nodeloc.app.core.util.FeedMapper
 import com.nodeloc.app.core.network.DiscourseConfig
 import com.nodeloc.app.core.util.DiscourseFormat
+import com.nodeloc.app.feature.feed.FeedEventLog
 import com.nodeloc.app.feature.node.NodeSummaryFactory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -72,6 +73,15 @@ data class SearchState(
     val isSearching: Boolean = false,
     val hasSearched: Boolean = false,
     val error: Throwable? = null,
+    /**
+     * Which search the results on screen answer: the term, the tab and the
+     * node. Not [query], which runs ahead of them while the reader types; it
+     * is what keeps one search's sightings apart from the next's
+     * (FeedEventLog's scope).
+     */
+    val resultsOf: String = "",
+    /** Counts the searches fetched, as against shown again from memory; see FeedUiState.loads. */
+    val loads: Int = 0,
 ) {
     /**
      * Whether the scope the reader is actually looking at has nothing in it.
@@ -218,7 +228,9 @@ class SearchViewModel : ViewModel() {
 
     private suspend fun runSearch(query: String, scope: SearchScope) {
         val key = "$query|$scope|${nodeScope.orEmpty()}"
-        results[key]?.let { apply(it); return }
+        // Back on a tab already fetched for this term: the same load, and the
+        // rows seen in it stay seen.
+        results[key]?.let { apply(it, key, fresh = false); return }
 
         _state.value = _state.value.copy(isSearching = true, error = null)
         try {
@@ -232,7 +244,7 @@ class SearchViewModel : ViewModel() {
             }
             results[key] = found
             preferences.addSearchTerm(query)
-            apply(found)
+            apply(found, key, fresh = true)
         } catch (cancel: CancellationException) {
             // Typing another character, clearing the field and switching tabs all
             // cancel the search in flight. Catching that as a failure leaves
@@ -244,8 +256,11 @@ class SearchViewModel : ViewModel() {
         }
     }
 
-    private fun apply(found: ScopeResults) {
+    private fun apply(found: ScopeResults, key: String, fresh: Boolean) {
+        if (fresh) services.feedEvents.reloaded(FeedEventLog.SEARCH, key)
         _state.value = _state.value.copy(
+            resultsOf = key,
+            loads = _state.value.loads + if (fresh) 1 else 0,
             hits = found.hits,
             posts = found.posts,
             users = found.users,

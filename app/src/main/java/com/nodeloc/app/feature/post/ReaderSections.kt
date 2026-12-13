@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -44,6 +45,7 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MessageCircle
 import com.composables.icons.lucide.RefreshCw
 import com.nodeloc.app.R
+import com.nodeloc.app.ServiceLocator
 import com.nodeloc.app.core.design.FilterPill
 import com.nodeloc.app.core.design.FilterPillRow
 import com.nodeloc.app.core.design.HairLine
@@ -56,6 +58,7 @@ import com.nodeloc.app.core.design.Space
 import com.nodeloc.app.core.design.Type
 import com.nodeloc.app.core.model.ReplySort
 import com.nodeloc.app.core.util.DiscourseFormat
+import com.nodeloc.app.feature.feed.onHalfShown
 
 /** "96 条回复 · 按热度▾": the count, and the sort as a menu of its own. */
 @Composable
@@ -274,9 +277,27 @@ internal fun RelatedTopicsSection(
             }
         }
         HairLine()
-        list.drop(state.relatedBatch * RELATED_BATCH).take(RELATED_BATCH).forEachIndexed { index, topic ->
+        // What was seen and opened here goes into the server's figures like any
+        // topic list's. The position is the row's place in the whole column,
+        // not in the five showing: 换一批 turns to the next page of one list.
+        val events = ServiceLocator.get.feedEvents
+        val eventScope = state.topicId.toString()
+        val first = state.relatedBatch * RELATED_BATCH
+        list.drop(first).take(RELATED_BATCH).forEachIndexed { index, topic ->
             if (index > 0) HairLine()
-            RelatedRow(topic, onOpen)
+            // Keyed by the load too, so a refetch that brings the same topics
+            // back makes new rows of them, and new rows report themselves.
+            key(state.relatedLoad, topic.id) {
+                val position = first + index
+                RelatedRow(
+                    topic,
+                    Modifier.onHalfShown { events.seen(source.list, topic.id, position, eventScope) },
+                    onOpen = {
+                        events.opened(source.list, topic.id, position)
+                        onOpen(it)
+                    },
+                )
+            }
         }
         HairLine()
         Row(
@@ -291,9 +312,9 @@ internal fun RelatedTopicsSection(
 }
 
 @Composable
-private fun RelatedRow(topic: RelatedTopic, onOpen: (Int) -> Unit) {
+private fun RelatedRow(topic: RelatedTopic, modifier: Modifier = Modifier, onOpen: (Int) -> Unit) {
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clickable { onOpen(topic.id) }
             .padding(horizontal = Space.page, vertical = 12.dp),

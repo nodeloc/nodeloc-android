@@ -14,6 +14,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
+import com.nodeloc.app.feature.feed.FeedEventLog
 
 @Serializable
 data class ApiTopicLogActor(val username: String = "", val avatar: String? = null)
@@ -61,7 +62,15 @@ data class BestAnswer(
     val votes: Int? = null,
 )
 
-enum class RelatedSource { Node, Hot }
+/**
+ * The columns of 相关主题 the app can fill. [list] is the server's name for the
+ * column in its figures on what readers see and open (FeedEventLog); the web's
+ * third column, `related`, has no counterpart here.
+ */
+enum class RelatedSource(val list: String) {
+    Node(FeedEventLog.RELATED_NODE),
+    Hot(FeedEventLog.RELATED_HOT),
+}
 
 data class RelatedTopic(
     val id: Int,

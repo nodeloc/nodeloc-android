@@ -166,7 +166,12 @@ class AppPreferences(context: Context) {
         store.edit { it[Keys.colorMode] = value }
     }
 
-    val defaultHome: Flow<String> = flow { it[Keys.defaultHome] ?: "hot" }
+    /**
+     * The home list the app opens on: the one the reader left it on, and 推荐
+     * until they have chosen — the same default as the website's front page
+     * for signed-in readers (docs/specs/feed.md 「登录后默认看推荐」).
+     */
+    val defaultHome: Flow<String> = flow { it[Keys.defaultHome] ?: "best" }
 
     suspend fun setDefaultHome(value: String) {
         store.edit { it[Keys.defaultHome] = value }

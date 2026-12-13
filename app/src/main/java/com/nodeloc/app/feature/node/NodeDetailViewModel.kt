@@ -16,6 +16,7 @@ import com.nodeloc.app.core.model.Post
 import com.nodeloc.app.core.model.VoteDirection
 import com.nodeloc.app.core.util.FeedMapper
 import com.nodeloc.app.core.util.TopicVoting
+import com.nodeloc.app.feature.feed.FeedEventLog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -51,6 +52,8 @@ data class NodeDetailState(
     val about: NodeAbout? = null,
     val aboutLoading: Boolean = false,
     val aboutFailed: Boolean = false,
+    /** Counts the loads of the topic list; see FeedUiState.loads. */
+    val loads: Int = 0,
 ) {
     val showSkeleton: Boolean get() = isLoading && posts.isEmpty()
 
@@ -120,6 +123,7 @@ class NodeDetailViewModel : ViewModel() {
                 val response = client.nodeTopics(path, categoryId, _state.value.sort.key)
                 response.users.orEmpty().forEach { usersById[it.id] = it }
                 val posts = response.topicList?.topics.orEmpty().map(::map)
+                services.feedEvents.reloaded(FeedEventLog.NODE, categoryId.toString())
                 _state.value = _state.value.copy(
                     node = node,
                     isJoined = node?.isJoined == true,
@@ -128,6 +132,7 @@ class NodeDetailViewModel : ViewModel() {
                     pinnedIds = pinnedOf(posts),
                     hasMore = response.topicList?.moreTopicsUrl != null,
                     isLoading = false,
+                    loads = _state.value.loads + 1,
                 )
             } catch (error: Throwable) {
                 error.rethrowIfCancellation()
@@ -145,12 +150,14 @@ class NodeDetailViewModel : ViewModel() {
                 usersById.clear()
                 response.users.orEmpty().forEach { usersById[it.id] = it }
                 val posts = response.topicList?.topics.orEmpty().map(::map)
+                services.feedEvents.reloaded(FeedEventLog.NODE, categoryId.toString())
                 _state.value = _state.value.copy(
                     posts = posts,
                     pinnedIds = pinnedOf(posts),
                     hasMore = response.topicList?.moreTopicsUrl != null,
                     error = null,
                     loadMoreFailed = false,
+                    loads = _state.value.loads + 1,
                 )
             }
             // Same as the feed: with a list already on screen there is no empty
