@@ -580,7 +580,7 @@ private fun PrefsRows(top: Int, onGames: () -> Unit) {
     val signedIn by services.session.isSignedIn.collectAsState()
     val readingMode by remember { preferences.readingMode(services.session.isSignedIn) }
         .collectAsState(initial = NodeReadingMode.default(signedIn))
-    val defaultHome by remember { preferences.defaultHome }.collectAsState(initial = "hot")
+    val defaultHome by remember { preferences.defaultHome }.collectAsState(initial = "best")
 
     SetHeading(stringResource(R.string.settings2_section_display), top = top)
     val themeTitle = stringResource(R.string.settings2_appearance)
@@ -629,7 +629,7 @@ private fun PrefsRows(top: Int, onGames: () -> Unit) {
     SetRow(homeTitle) {
         SetChoiceButton(
             homeTitle,
-            listOf("hot", "rising", "latest", "fresh", "featured", "following", "best").map { it to stringResource(homeLabel(it)) },
+            listOf("best", "hot", "rising", "latest", "fresh", "featured", "following").map { it to stringResource(homeLabel(it)) },
             defaultHome,
         ) { value -> scope.launch { preferences.setDefaultHome(value) } }
     }

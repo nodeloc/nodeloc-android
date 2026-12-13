@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -66,8 +66,10 @@ import com.nodeloc.app.core.util.TopicVoting
 import com.nodeloc.app.core.util.rethrowIfCancellation
 import com.nodeloc.app.core.util.runCatchingCancellable
 import com.nodeloc.app.feature.feed.Dialogs
+import com.nodeloc.app.feature.feed.FeedEventLog
 import com.nodeloc.app.feature.feed.FeedSkeleton
 import com.nodeloc.app.feature.feed.PostRow
+import com.nodeloc.app.feature.feed.ReportSeenPosts
 import com.nodeloc.app.feature.feed.TopicListFooter
 import com.nodeloc.app.feature.feed.rememberPostRowMenuHost
 import com.nodeloc.app.feature.nav.Navigator
@@ -156,6 +158,9 @@ class TagViewModel : ViewModel() {
                 page = 0
                 usersById.clear()
                 latest.users.orEmpty().forEach { usersById[it.id] = it }
+                // Always onto an empty list (a first load, another sort, a
+                // retry), so nothing needs telling that the rows are new.
+                services.feedEvents.reloaded(FeedEventLog.TAG, tag)
                 _state.value = _state.value.copy(
                     posts = latest.topicList.topics.map(::map),
                     isLoading = false,
@@ -223,6 +228,8 @@ fun TagScreen(name: String, navigator: Navigator) {
 
     LaunchedEffect(name) { viewModel.bind(name) }
     listState.OnReachedEnd { viewModel.loadMore() }
+    val events = ServiceLocator.get.feedEvents
+    listState.ReportSeenPosts(FeedEventLog.TAG, state.posts, scope = name)
     menu.Dialogs()
 
     Box(Modifier.fillMaxSize().background(Nocturne.bg)) {
@@ -264,12 +271,15 @@ fun TagScreen(name: String, navigator: Navigator) {
                     }
                 }
             }
-            items(state.posts, key = { it.id }) { post ->
+            itemsIndexed(state.posts, key = { _, post -> post.id }) { index, post ->
                 PostRow(
                     post = post,
                     more = menu.actionsFor(post),
                     mode = mode,
-                    onOpen = { navigator.openTopic(post.id) },
+                    onOpen = {
+                        events.opened(FeedEventLog.TAG, post.id, index)
+                        navigator.openTopic(post.id)
+                    },
                     onOpenAuthor = { navigator.openProfile(it) },
                     onShare = { navigator.share(context, "${DiscourseConfig.BASE_URL}/t/${post.id}", post.title) },
                     onVote = { direction, face -> viewModel.vote(post.id, direction, face) },

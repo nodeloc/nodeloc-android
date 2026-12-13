@@ -182,6 +182,8 @@ data class ReaderState(
     val related: Map<RelatedSource, List<RelatedTopic>> = emptyMap(),
     val relatedSource: RelatedSource? = null,
     val relatedBatch: Int = 0,
+    /** Counts the loads of [related]: a refetch in place shows its rows anew, to be counted as seen again. */
+    val relatedLoad: Int = 0,
     /** Preview cards behind the bodies' bare pasted URLs, keyed by URL; see [LinkDataApi]. */
     val linkCards: Map<String, LinkCard> = emptyMap(),
     /** Post id → URL → how often it was opened. */
@@ -686,10 +688,14 @@ class ReaderViewModel : ViewModel() {
             }
             val lists = related.await()
             val current = _state.value.relatedSource
+            // Each column is a list of its own in the server's figures, and
+            // this is a fresh load of both.
+            RelatedSource.entries.forEach { services.feedEvents.reloaded(it.list, topicId.toString()) }
             _state.value = _state.value.copy(
                 related = lists,
                 relatedSource = current?.takeIf { it in lists } ?: lists.keys.firstOrNull(),
                 relatedBatch = 0,
+                relatedLoad = _state.value.relatedLoad + 1,
             )
         }
     }

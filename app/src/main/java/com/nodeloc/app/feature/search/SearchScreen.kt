@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -59,6 +61,7 @@ import com.composables.icons.lucide.Share2
 import com.composables.icons.lucide.WifiOff
 import com.composables.icons.lucide.X
 import com.nodeloc.app.R
+import com.nodeloc.app.ServiceLocator
 import com.nodeloc.app.core.design.Avatar
 import com.nodeloc.app.core.design.EmptyStateView
 import com.nodeloc.app.core.design.FilterPill
@@ -74,6 +77,8 @@ import com.nodeloc.app.core.design.rememberTapSafeOverscroll
 import com.nodeloc.app.core.network.DiscourseConfig
 import com.nodeloc.app.core.network.isOfflineError
 import com.nodeloc.app.core.util.DiscourseFormat
+import com.nodeloc.app.feature.feed.FeedEventLog
+import com.nodeloc.app.feature.feed.ReportSeenTopics
 import com.nodeloc.app.feature.nav.AppViewModel
 import com.nodeloc.app.feature.nav.Navigator
 
@@ -315,16 +320,31 @@ private fun ResultsPane(
     onPickRecent: (String) -> Unit,
 ) {
     val context = LocalContext.current
+    val listState = rememberLazyListState()
+    // The rows that open a topic, on either tab; a reply's row counts for the
+    // topic it is in. The other tabs list nodes, people, tags and apps.
+    val events = ServiceLocator.get.feedEvents
+    val showsHits = state.scope == SearchScope.Topics || state.scope == SearchScope.Replies
+    listState.ReportSeenTopics(
+        list = FeedEventLog.SEARCH,
+        rows = if (showsHits) state.hits else emptyList(),
+        scope = state.resultsOf,
+        load = state.loads,
+        key = ::hitKey,
+        topicId = { it.topicId },
+    )
     LazyColumn(
+        state = listState,
         contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 24.dp),
         overscrollEffect = rememberTapSafeOverscroll(),
     ) {
         when (state.scope) {
-            SearchScope.Topics, SearchScope.Replies -> items(state.hits, key = { "hit-${it.postId}" }) { hit ->
+            SearchScope.Topics, SearchScope.Replies -> itemsIndexed(state.hits, key = { _, hit -> hitKey(hit) }) { index, hit ->
                 HitRow(
                     hit = hit,
                     reply = state.scope == SearchScope.Replies,
                     onOpen = {
+                        events.opened(FeedEventLog.SEARCH, hit.topicId, index)
                         navigator.openTopic(hit.topicId, hit.postNumber.takeIf { !hit.isFirstPost })
                     },
                     onOpenNode = { hit.nodeId?.let { navigator.openNode(it, hit.nodeSlug) } },
@@ -401,6 +421,9 @@ private fun ResultsPane(
 }
 
 /** A Material two-line list row: 72 high with a 40dp leading avatar. */
+/** A hit's key in the results list, shared with the reporting that matches rows by it. */
+private fun hitKey(hit: SearchHit): Any = "hit-${hit.postId}"
+
 @Composable
 private fun ListRow(onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
     Row(

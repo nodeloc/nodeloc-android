@@ -21,7 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenu
@@ -128,6 +128,8 @@ import com.nodeloc.app.core.design.LocalReduceMotion
 import com.nodeloc.app.core.design.pressScale
 import com.nodeloc.app.core.design.rememberPressSource
 import com.nodeloc.app.feature.feed.TopicListFooter
+import com.nodeloc.app.feature.feed.FeedEventLog
+import com.nodeloc.app.feature.feed.ReportSeenPosts
 
 /**
  * A node page scrolls as one surface — banner, identity card, sort bar and the
@@ -175,6 +177,11 @@ fun NodeDetailScreen(
 
     LaunchedEffect(categoryId) { viewModel.bind(categoryId) }
     listState.OnReachedEnd { viewModel.loadMore() }
+    // The rows under the tabs only: the pinned carousel above them is not part
+    // of the list the server keeps figures on, here or on the web.
+    val events = ServiceLocator.get.feedEvents
+    val eventScope = categoryId.toString()
+    listState.ReportSeenPosts(FeedEventLog.NODE, listed, scope = eventScope, load = state.loads)
 
     Box(Modifier.fillMaxSize().background(Nocturne.bg)) {
         // See FeedScreen: a keyed LazyColumn holds its place across a refresh,
@@ -283,13 +290,14 @@ fun NodeDetailScreen(
                     }
 
                     else -> {
-                        items(listed, key = { it.id }) { post ->
+                        itemsIndexed(listed, key = { _, post -> post.id }) { index, post ->
                             PostRow(
                                 post = post,
                                 more = menu.actionsFor(post),
                                 mode = mode,
                                 attributeToAuthor = true,
                                 onOpen = {
+                                    events.opened(FeedEventLog.NODE, post.id, index)
                                     viewModel.markRead(post.id)
                                     navigator.openTopic(post.id)
                                 },

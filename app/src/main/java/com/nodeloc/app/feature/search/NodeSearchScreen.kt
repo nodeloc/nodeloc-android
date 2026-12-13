@@ -15,7 +15,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -46,6 +47,7 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.SearchX
 import com.composables.icons.lucide.Search
 import com.nodeloc.app.R
+import com.nodeloc.app.ServiceLocator
 import com.nodeloc.app.core.network.isOfflineError
 import com.nodeloc.app.core.design.EmptyStateView
 import com.nodeloc.app.core.design.HairLine
@@ -57,7 +59,9 @@ import com.nodeloc.app.core.design.Space
 import com.nodeloc.app.core.design.Type
 import com.nodeloc.app.core.model.NodeReadingMode
 import com.nodeloc.app.core.network.DiscourseConfig
+import com.nodeloc.app.feature.feed.FeedEventLog
 import com.nodeloc.app.feature.feed.PostRow
+import com.nodeloc.app.feature.feed.ReportSeenPosts
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.nodeloc.app.feature.media.ImageViewerOverlay
@@ -88,6 +92,10 @@ fun NodeSearchScreen(slug: String, navigator: Navigator) {
     }
 
     LaunchedEffect(slug) { viewModel.bindNode(slug) }
+
+    val listState = rememberLazyListState()
+    val events = ServiceLocator.get.feedEvents
+    listState.ReportSeenPosts(FeedEventLog.SEARCH, state.posts, scope = state.resultsOf, load = state.loads)
 
     Column(Modifier.fillMaxSize().background(Nocturne.bg)) {
         Row(
@@ -144,12 +152,15 @@ fun NodeSearchScreen(slug: String, navigator: Navigator) {
                 title = stringResource(R.string.search_node_empty),
             )
 
-            else -> LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
-                items(state.posts, key = { it.id }) { post ->
+            else -> LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
+                itemsIndexed(state.posts, key = { _, post -> post.id }) { index, post ->
                     PostRow(
                         post = post,
                         mode = NodeReadingMode.Expand,
-                        onOpen = { navigator.openTopic(post.id) },
+                        onOpen = {
+                            events.opened(FeedEventLog.SEARCH, post.id, index)
+                            navigator.openTopic(post.id)
+                        },
                         onOpenAuthor = { navigator.openProfile(it) },
                         onShare = {
                             navigator.share(context, "${DiscourseConfig.BASE_URL}/t/${post.id}", post.title)

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Checkbox
@@ -110,6 +111,8 @@ data class CustomFeedState(
     val title: String? = null,
     /** Only the owner gets the edit button. */
     val mine: Boolean = false,
+    /** Counts the loads of the list (an edit reloads it in place); see FeedUiState.loads. */
+    val loads: Int = 0,
 )
 
 /** A custom feed's topics: the nodes it names, read as one list, newest activity first. */
@@ -155,6 +158,7 @@ class CustomFeedViewModel : ViewModel() {
                 page = 0
                 usersById.clear()
                 latest.users.orEmpty().forEach { usersById[it.id] = it }
+                services.feedEvents.reloaded(FeedEventLog.CUSTOM, feedId.toString())
                 _state.value = _state.value.copy(
                     posts = latest.topicList.topics.map(::map),
                     isLoadingMore = false,
@@ -162,6 +166,7 @@ class CustomFeedViewModel : ViewModel() {
                     error = null,
                     isLoading = false,
                     hasMore = latest.topicList.moreTopicsUrl != null,
+                    loads = _state.value.loads + 1,
                 )
             } catch (error: Throwable) {
                 error.rethrowIfCancellation()
@@ -222,6 +227,8 @@ fun CustomFeedScreen(feedId: Long, name: String, navigator: Navigator) {
 
     LaunchedEffect(feedId) { viewModel.bind(feedId) }
     listState.OnReachedEnd { viewModel.loadMore() }
+    val events = ServiceLocator.get.feedEvents
+    listState.ReportSeenPosts(FeedEventLog.CUSTOM, state.posts, scope = feedId.toString(), load = state.loads)
     menu.Dialogs()
 
     Box(Modifier.fillMaxSize().background(Nocturne.bg)) {
@@ -250,12 +257,15 @@ fun CustomFeedScreen(feedId: Long, name: String, navigator: Navigator) {
                     }
                 }
             }
-            items(state.posts, key = { it.id }) { post ->
+            itemsIndexed(state.posts, key = { _, post -> post.id }) { index, post ->
                 PostRow(
                     post = post,
                     more = menu.actionsFor(post),
                     mode = mode,
-                    onOpen = { navigator.openTopic(post.id) },
+                    onOpen = {
+                        events.opened(FeedEventLog.CUSTOM, post.id, index)
+                        navigator.openTopic(post.id)
+                    },
                     onOpenAuthor = { navigator.openProfile(it) },
                     onShare = { navigator.share(context, "${DiscourseConfig.BASE_URL}/t/${post.id}", post.title) },
                     onVote = { direction, face -> viewModel.vote(post.id, direction, face) },

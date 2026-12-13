@@ -120,6 +120,12 @@ fun FeedScreen(
     LaunchedEffect(Unit) { viewModel.loadIfNeeded() }
     listState.OnReachedEnd { viewModel.loadMore() }
 
+    // Which rows the reader has actually had in front of them, and which they
+    // opened, for the server's figures on how well each list is ordered.
+    val events = ServiceLocator.get.feedEvents
+    val trackedList = FeedEventLog.listFor(state.sort)
+    listState.ReportSeenPosts(trackedList, posts, load = state.loads)
+
     // The sort row is pinned under the bar and folds away with the bottom tab
     // bar (HomeChrome); the bar itself always stays.
     val chromeScope = rememberCoroutineScope()
@@ -176,12 +182,13 @@ fun FeedScreen(
                         }
                     }
                 }
-                itemsIndexed(posts, key = { _, post -> post.id }) { _, post ->
+                itemsIndexed(posts, key = { _, post -> post.id }) { index, post ->
                     PostRow(
                         post = post,
                         more = menu.actionsFor(post),
                         mode = mode,
                         onOpen = {
+                            trackedList?.let { events.opened(it, post.id, index) }
                             viewModel.markRead(post.id)
                             navigator.openTopic(post.id)
                         },
@@ -254,10 +261,11 @@ fun FeedScreen(
 
 
 /**
- * The design's order: 热门 / 上升中 / 最新 / 精华 / 关注, then 推荐 kept from the
- * old home. 新鲜 sits right after 最新, its posting-time twin, as on the web.
+ * 推荐 first: it is the list the app opens on until the reader picks another,
+ * as on the web. Then the design's order: 热门 / 上升中 / 最新 / 精华 / 关注,
+ * with 新鲜 right after 最新, its posting-time twin.
  */
-private val FEED_SORTS = listOf(NodeSort.Hot, NodeSort.Rising, NodeSort.Latest, NodeSort.Fresh, NodeSort.Featured, NodeSort.Following, NodeSort.Best)
+private val FEED_SORTS = listOf(NodeSort.Best, NodeSort.Hot, NodeSort.Rising, NodeSort.Latest, NodeSort.Fresh, NodeSort.Featured, NodeSort.Following)
 
 @Composable
 private fun FeedSortChips(

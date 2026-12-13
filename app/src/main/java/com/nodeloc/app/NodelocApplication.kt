@@ -33,7 +33,12 @@ class NodelocApplication : Application(), SingletonImageLoader.Factory {
             LifecycleEventObserver { _, event ->
                 when (event) {
                     Lifecycle.Event.ON_START -> services.messageBus.setAppForeground(true)
-                    Lifecycle.Event.ON_STOP -> services.messageBus.setAppForeground(false)
+                    Lifecycle.Event.ON_STOP -> {
+                        services.messageBus.setAppForeground(false)
+                        // Rows seen in the last few seconds are still waiting
+                        // for their batch, and the process may not get to it.
+                        services.feedEvents.flush()
+                    }
                     else -> Unit
                 }
             },

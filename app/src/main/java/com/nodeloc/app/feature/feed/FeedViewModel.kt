@@ -41,6 +41,12 @@ data class FeedUiState(
      * be reached: when it was saved, for the "离线 · 上次更新" line above it.
      */
     val offlineSavedAt: Long? = null,
+    /**
+     * Counts the loads of the list. A pull that brings back the same rows
+     * changes nothing the screen can see, and they are to be counted as seen
+     * again (ReportSeenTopics).
+     */
+    val loads: Int = 0,
 ) {
     val showSkeleton: Boolean get() = isLoading && posts.isEmpty()
     val showEmptyState: Boolean get() = !isLoading && posts.isEmpty()
@@ -59,6 +65,7 @@ class FeedViewModel : ViewModel() {
     private val site = services.siteRepository
     private val preferences = services.preferences
     private val snapshots = services.snapshots
+    private val events = services.feedEvents
 
     private val _state = MutableStateFlow(FeedUiState())
     val state: StateFlow<FeedUiState> = _state.asStateFlow()
@@ -143,10 +150,13 @@ class FeedViewModel : ViewModel() {
     fun load() {
         viewModelScope.launch {
             val sort = _state.value.sort
+            // One visit from here on: the saved list that stands in until the
+            // fresh one lands is the same rows, and they count once.
+            FeedEventLog.listFor(sort)?.let { events.reloaded(it) }
             // Still the saved list if this is a retry over it; the line stays
             // until something fresh replaces what is under it.
             val showingSaved = _state.value.offlineSavedAt
-            _state.value = _state.value.copy(isLoading = true, error = null)
+            _state.value = _state.value.copy(isLoading = true, error = null, loads = _state.value.loads + 1)
             page = 0
             // An empty list starts from the one saved last time, and the
             // network only reconciles it — the skeleton is for a first run.
@@ -176,6 +186,7 @@ class FeedViewModel : ViewModel() {
                     posts = latest.topicList.topics.map { map(it) },
                     isLoading = false,
                     hasMore = latest.topicList.moreTopicsUrl != null,
+                    loads = _state.value.loads,
                 )
             } catch (error: Throwable) {
                 error.rethrowIfCancellation()
@@ -205,10 +216,14 @@ class FeedViewModel : ViewModel() {
             snapshots.store(snapshotKey(_state.value.sort), LatestResponse.serializer(), latest)
             usersById.clear()
             latest.users.orEmpty().forEach { usersById[it.id] = it }
+            // As the fresh list lands, not when the pull starts: until then
+            // the rows on screen still belong to the visit before.
+            FeedEventLog.listFor(_state.value.sort)?.let { events.reloaded(it) }
             _state.value = FeedUiState(
                 sort = _state.value.sort,
                 posts = latest.topicList.topics.map { map(it) },
                 hasMore = latest.topicList.moreTopicsUrl != null,
+                loads = _state.value.loads + 1,
             )
         } catch (error: Throwable) {
             // Cancel first: this async is a child of the scope, not of the

@@ -633,6 +633,34 @@ class DiscourseClient(
         )
     }
 
+    /**
+     * Tells the server which topics of a list the reader saw and which they
+     * opened, so the lists' ordering can be judged by what gets opened
+     * (docs/specs/feed.md 「曝光与点击统计」). [list] is the server's name for
+     * the list. Signed-out readers are not recorded.
+     */
+    suspend fun reportFeedEvents(list: String, events: List<FeedEvent>) {
+        if (!auth.isAuthenticated || events.isEmpty()) return
+        call(
+            "POST",
+            "api/v1/feed/events",
+            buildJsonObject {
+                put("variant", list)
+                putJsonArray("events") {
+                    events.forEach { event ->
+                        add(
+                            buildJsonObject {
+                                put("topic_id", event.topicId)
+                                put("kind", event.kind)
+                                put("position", event.position)
+                            },
+                        )
+                    }
+                }
+            },
+        )
+    }
+
     private suspend fun searchNative(term: String, page: Int, limit: Int): SearchResponse {
         val result = optional {
             get<ApiSearchResults>(
