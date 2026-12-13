@@ -56,8 +56,8 @@ android {
         applicationId = "com.nodeloc.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 37
-        versionName = "2.0.6"
+        versionCode = 38
+        versionName = "2.0.7"
 
         buildConfigField("String", "INVITE_CODE", "\"$inviteCode\"")
     }
