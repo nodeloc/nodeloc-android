@@ -27,6 +27,17 @@ class VideoStreamTest {
     }
 
     @Test
+    fun `what the session has shown goes to the server oldest first`() {
+        assertEquals(emptyList<Pair<String, String>>(), DiscourseClient.videoSeenQuery(emptyList()))
+        assertEquals(listOf("seen" to "7,3,9"), DiscourseClient.videoSeenQuery(listOf(7, 3, 9)))
+        // The server reads the end of a long list, so that is the part sent.
+        val long = DiscourseClient.videoSeenQuery((1..100).toList()).single().second.split(",")
+        assertEquals(60, long.size)
+        assertEquals("41", long.first())
+        assertEquals("100", long.last())
+    }
+
+    @Test
     fun `an empty answer is an empty stream`() {
         assertEquals(0, NodelocApi.json.decodeFromString<ApiVideoList>("""{"videos":[]}""").videos.size)
     }
