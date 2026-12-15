@@ -403,16 +403,11 @@ private fun AuthorRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            // The bare name. `u/` earns its place where a handle has to be told
-            // apart from a node's `n/` — a feed row, a header — and a reply row
-            // is nothing but people, so it only costs three characters of the
-            // width their names have to share with a title and a timestamp.
-            Text(
+            // 「昵称 u/用户名」, or a bold `u/用户名` without a nickname, the
+            // same as the web's post page (design Post, 2026-12-15).
+            AuthorName(
                 comment.author,
-                style = Type.body(13, FontWeight.Bold),
-                color = Nocturne.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                comment.authorName,
                 modifier = Modifier.weight(1f, fill = false),
             )
             if (isOp) SmallPill(stringResource(R.string.reader2_op), PillTone.Accent)
