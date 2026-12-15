@@ -1156,17 +1156,13 @@ private fun AuthorHeader(
         )
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    // `name` comes back as "" — not null — for an account that
-                    // never set a display name, so `?:` alone leaves the line
-                    // blank instead of falling through to the username.
-                    author?.displayName?.takeIf { it.isNotBlank() }
-                        ?: author?.username.orEmpty(),
-                    style = Type.body(14, FontWeight.SemiBold),
-                    color = Nocturne.text,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                // 「昵称 u/用户名」, or a bold `u/用户名` without a nickname, the
+                // same as the web's post page (design Post, 2026-12-15).
+                AuthorName(
+                    author?.username.orEmpty(),
+                    author?.displayName,
                     modifier = Modifier.weight(1f, fill = false),
+                    size = 14,
                 )
                 state.firstAuthorNodeFlair?.let { NodeFlairChip(it) }
                 state.firstAuthorTitle?.takeIf { it.isNotBlank() }?.let {

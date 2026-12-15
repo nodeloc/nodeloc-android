@@ -141,6 +141,8 @@ object Legacy {
         return TopicPost(
             id = post.id,
             username = post.author,
+            // The nickname (`author_name`): the reader writes 「昵称 u/用户名」.
+            name = post.authorName.takeIf { it.isNotBlank() },
             avatarTemplate = post.authorAvatar,
             createdAt = post.createdAt,
             // The original stays the post's body; a translation rides beside

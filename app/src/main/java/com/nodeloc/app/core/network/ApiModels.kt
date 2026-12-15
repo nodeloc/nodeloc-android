@@ -191,6 +191,8 @@ data class ApiPost(
     val id: Int,
     val postNumber: Int = 0,
     val author: String = "",
+    /** The nickname (2026-12-15), empty without one. Older servers omit it. */
+    val authorName: String = "",
     val authorId: Int? = null,
     val authorAvatar: String? = null,
     val authorTitle: String? = null,

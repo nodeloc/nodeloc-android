@@ -353,4 +353,21 @@ class LegacyMappingTest {
         assertNull(second.translatedCooked)
         assertEquals("en", second.sourceLocale)
     }
+
+    @Test
+    fun `a post's nickname becomes its name, and an empty or missing one none`() {
+        val page = NodelocApi.json.decodeFromString(ApiTopicPage.serializer(), """
+            {"topic":{"id":7,"title":"t"},
+             "posts":[
+               {"id":1,"post_number":1,"author":"boss","author_name":"站长老张","html":"<p>a</p>"},
+               {"id":2,"post_number":2,"author":"bob","author_name":"","html":"<p>b</p>"},
+               {"id":3,"post_number":3,"author":"carol","html":"<p>c</p>"}
+             ]}
+        """.trimIndent())
+        val (boss, bob, carol) = Legacy.topicResponse(page, nodeId = null, viewer = Legacy.Viewer(null, false)).postStream.posts
+        assertEquals("站长老张", boss.name)
+        assertNull(bob.name)
+        // An older server sends no author_name at all.
+        assertNull(carol.name)
+    }
 }
