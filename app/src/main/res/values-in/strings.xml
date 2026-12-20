@@ -318,6 +318,28 @@
     <string name="chat_leave_detail">Percakapan hilang dari daftar Anda. Pesan baru akan memunculkannya lagi, dan tidak ada yang dihapus.</string>
     <string name="chat_delete_title">Hapus pesan ini?</string>
     <string name="chat_delete_detail">Semua orang di percakapan tidak akan melihatnya lagi.</string>
+    <string name="chat_node_open">Lihat node</string>
+    <string name="chat_node_leave">Keluar dari node</string>
+    <string name="chat_node_leave_title">Keluar dari node \"%1$s\"?</string>
+    <string name="chat_node_leave_detail">Keluar dari node berarti keluar juga dari obrolan ini, dan Anda tidak lagi menerima notifikasi node ini. Kalau hanya terlalu ramai, obrolannya bisa disembunyikan.</string>
+    <string name="chat_node_leave_detail_private">Keluar dari node berarti keluar juga dari obrolan ini. Ini node privat, jadi untuk kembali Anda harus mengajukan permintaan lagi. Kalau hanya terlalu ramai, obrolannya bisa disembunyikan.</string>
+    <string name="chat_node_level_quiet">Senyap</string>
+    <string name="chat_node_level_quiet_detail">Beri tahu hanya kalau ada yang menyebut @nama saya.</string>
+    <string name="chat_node_level_notify">Beri tahu</string>
+    <string name="chat_node_level_notify_detail">Beri tahu setiap pesan baru.</string>
+    <string name="chat_node_level_off">Sembunyikan</string>
+    <string name="chat_node_level_off_detail">Tanpa notifikasi, dan tidak tampil di daftar.</string>
+    <string name="chat_node_level_quiet_set">Disetel senyap: hanya diberi tahu kalau ada yang menyebut @nama Anda</string>
+    <string name="chat_node_level_notify_set">Notifikasi aktif: setiap pesan baru di obrolan ini akan diberitahukan</string>
+    <string name="chat_node_level_off_set">Disembunyikan: obrolan ini tidak lagi tampil di daftar dan sebutan @nama tidak diberitahukan. Masih bisa dibuka dari halaman node</string>
+    <string name="chat_node_deny_new_member_soon">Anda baru bergabung dengan node. Sebentar lagi bisa mengirim pesan di obrolan</string>
+    <string name="chat_node_deny_managers">Hanya pengelola node yang bisa mengirim pesan di obrolan ini</string>
+    <string name="chat_node_deny_muted">Anda dibatasi mengirim pesan di node ini</string>
+    <string name="chat_node_deny_read_only">Node ini sedang hanya-baca, jadi obrolannya tidak bisa dikirimi pesan</string>
+    <string name="chat_node_deny_not_member">Bergabung dengan node untuk mengirim pesan di obrolannya</string>
+    <string name="chat_node_delete_message">Hapus pesan ini</string>
+    <string name="chat_node_entry">Obrolan</string>
+    <string name="chat_node_join_first">Bergabung dengan node untuk memakai obrolannya</string>
     <string name="apps_load_failed">Tidak bisa memuat aplikasi ini</string>
     <string name="search_empty_detail">Coba kata kunci lain</string>
     <string name="search_node_empty">Tidak ditemukan apa pun di node ini</string>
@@ -546,6 +568,12 @@
     <plurals name="common_topics">
         <item quantity="other">%1$s topik</item>
     </plurals>
+    <plurals name="chat_node_subtitle">
+        <item quantity="other">Obrolan node · %1$d anggota</item>
+    </plurals>
+    <plurals name="chat_node_deny_new_member">
+        <item quantity="other">Anda baru bergabung dengan node. Bisa mengirim pesan di obrolan %1$d menit lagi</item>
+    </plurals>
     <plurals name="chat_member_count">
         <item quantity="other">%1$d anggota</item>
     </plurals>
@@ -724,6 +752,7 @@
     <string name="mod_dash_item_held_reply">Balasan baru menunggu ditinjau</string>
     <string name="mod_dash_item_node_report">Node %1$s dilaporkan oleh %2$d orang</string>
     <string name="mod_dash_item_link_report">Sebuah tautan dilaporkan: %1$s</string>
+    <string name="mod_dash_item_chat_report">Sebuah pesan obrolan dilaporkan oleh %1$d orang</string>
     <string name="mod_dash_item_risk_post">Sebuah postingan ditandai kontrol risiko</string>
     <string name="mod_dash_item_risk_user">Akun %1$s ditandai kontrol risiko</string>
     <string name="mod_dash_item_appeal">%1$s mengajukan banding</string>
@@ -993,6 +1022,7 @@
     <string name="mod_review_kind_reply">Balasan</string>
     <string name="mod_review_kind_node">Node</string>
     <string name="mod_review_kind_link">Tautan</string>
+    <string name="mod_review_kind_chat">Pesan obrolan</string>
     <string name="mod_review_kind_account">Akun</string>
     <string name="mod_review_kind_other">Lainnya</string>
     <string name="mod_review_pill_new_user">Postingan pengguna baru</string>
@@ -2119,6 +2149,8 @@
     <string name="mod_review_hide_title">Sembunyikan postingan ini</string>
     <string name="mod_confirm_reject">Tandai laporan tidak berdasar?</string>
     <string name="mod_confirm_reject_d">Postingan tetap tampil; jika tersembunyi otomatis, akan tampil lagi.</string>
+    <string name="mod_confirm_reject_chat_d">Pesan tetap ada di obrolan.</string>
+    <string name="mod_confirm_delete_message_d">Laporan diterima: pesan dihapus dari obrolan dan pelapor diberi tahu.</string>
     <string name="mod_confirm_ignore">Abaikan item ini?</string>
     <string name="mod_confirm_ignore_d">Tidak ada tindakan, dan item keluar dari daftar tunggu.</string>
     <string name="mod_confirm_approve">Setujui postingan ini?</string>

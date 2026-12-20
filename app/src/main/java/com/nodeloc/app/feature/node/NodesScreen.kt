@@ -360,7 +360,7 @@ internal fun NodeMark(node: NodeSummary, size: Dp) {
 }
 
 /** Server colours arrive as bare `rrggbb`; anything else falls back to the palette. */
-private fun nodeColor(hex: String?): Color? {
+internal fun nodeColor(hex: String?): Color? {
     val digits = hex?.trim()?.removePrefix("#") ?: return null
     if (digits.length != 6) return null
     return digits.toLongOrNull(16)?.let { Color(0xFF000000 or it) }

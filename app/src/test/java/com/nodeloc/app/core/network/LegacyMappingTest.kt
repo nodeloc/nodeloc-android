@@ -370,4 +370,50 @@ class LegacyMappingTest {
         // An older server sends no author_name at all.
         assertNull(carol.name)
     }
+
+    @Test
+    fun `a node room rides with the channels, counting only mentions while quiet`() {
+        val overview = NodelocApi.json.decodeFromString(ApiChatOverview.serializer(), """
+            {"channels":[],"groups":[],"directs":[],"directs_next":null,"unread_count":7,
+             "nodes":[
+               {"id":41,"slug":"dev","name":"开发","color":"3b82f6","logo_url":null,"member_count":120,"private":false,
+                "mode":"on","level":"quiet","member":true,"manager":false,"owner":false,
+                "has_new":true,"unread_count":0,"mention_count":2,
+                "excerpt":"hello","last_sender":"bob","last_message_at":"2026-12-20T08:00:00Z"},
+               {"id":42,"slug":"vip","name":"VIP","color":"111111","logo_url":"/uploads/logo.png","member_count":9,"private":true,
+                "mode":"managers","level":"notify","member":true,"manager":true,"owner":true,
+                "deny":"new_member","deny_until":"2026-12-20T08:10:00Z",
+                "has_new":true,"unread_count":5,"mention_count":1,"excerpt":""}
+             ]}
+        """.trimIndent())
+        val (quiet, loud) = overview.nodes.map(Legacy::nodeRoom)
+
+        assertEquals(41, quiet.id)
+        assertEquals("开发", quiet.title)
+        assertFalse("a node room is a place, not a conversation between people", quiet.isDirectMessage)
+        assertEquals("dev", quiet.node?.slug)
+        assertTrue(quiet.node!!.quiet)
+        assertTrue(quiet.node!!.hasNew)
+        // Quiet: the badge counts what @s the reader and nothing else.
+        assertEquals(2, quiet.currentUserMembership?.unreadCount)
+        assertNull("no reason to keep a member from posting", quiet.node!!.deny)
+        assertEquals("bob", quiet.lastMessage?.user?.username)
+
+        assertFalse(loud.node!!.quiet)
+        assertEquals(5, loud.currentUserMembership?.unreadCount)
+        assertEquals("new_member", loud.node!!.deny)
+        assertEquals("2026-12-20T08:10:00Z", loud.node!!.denyUntil)
+        assertTrue(loud.node!!.private && loud.node!!.owner && loud.node!!.manager)
+        assertEquals("/uploads/logo.png", loud.node!!.logoUrl)
+    }
+
+    @Test
+    fun `a node says whether it has a group chat`() {
+        val nodes = NodelocApi.json.decodeFromString(ApiNodeList.serializer(), """
+            {"nodes":[{"id":1,"slug":"a","name":"A","chat_mode":"on"},
+                      {"id":2,"slug":"b","name":"B","chat_mode":"off"},
+                      {"id":3,"slug":"c","name":"C"}]}
+        """.trimIndent()).nodes.map { Legacy.category(it) }
+        assertEquals(listOf("on", "off", null), nodes.map { it.chatMode })
+    }
 }

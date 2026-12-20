@@ -12,12 +12,14 @@ import com.nodeloc.app.core.model.ChatChannel
 import com.nodeloc.app.core.model.ChatMembership
 import com.nodeloc.app.core.model.ChatMessage
 import com.nodeloc.app.core.model.ChatMessagesResponse
+import com.nodeloc.app.core.model.ChatNodeRoom
 import com.nodeloc.app.core.model.ChatReaction
 import com.nodeloc.app.core.model.ChatThreadSummary
 import com.nodeloc.app.core.model.ChatUser
 import com.nodeloc.app.core.network.BusChannels
 import com.nodeloc.app.core.network.DiscourseClient
 import com.nodeloc.app.core.network.MessageBusClient
+import com.nodeloc.app.core.util.DiscourseFormat
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -191,7 +193,9 @@ class ChatViewModel : ViewModel() {
             title = _state.value.title.ifEmpty { channel.title ?: channel.unicodeTitle.orEmpty() },
             members = channel.chatable?.users.orEmpty(),
         )
-        if (channel.isDirectMessage) return
+        watchDeny(channel.node)
+        // A node room's members are the node's, listed on the node's own page.
+        if (channel.isDirectMessage || channel.node != null) return
         runCatchingCancellable { client.chatChannelMembers(channelId) }
             .getOrNull()
             ?.let { response ->
@@ -216,6 +220,81 @@ class ChatViewModel : ViewModel() {
                     ToastCenter.showError(it)
                     _state.value = _state.value.copy(channel = channel)
                 }
+        }
+    }
+
+    /**
+     * How loud a node room is for this reader. `off` also takes it out of the
+     * inbox, so the list is read again; the room itself stays open here.
+     */
+    fun setNodeLevel(level: String) {
+        val channel = _state.value.channel ?: return
+        val room = channel.node ?: return
+        if (room.level == level) return
+        _state.value = _state.value.copy(channel = channel.copy(node = room.copy(level = level)))
+        viewModelScope.launch {
+            runCatchingCancellable { client.setNodeChatLevel(room.slug, level) }
+                .onSuccess {
+                    ToastCenter.show(
+                        when (level) {
+                            ChatNodeRoom.LEVEL_NOTIFY -> R.string.chat_node_level_notify_set
+                            ChatNodeRoom.LEVEL_OFF -> R.string.chat_node_level_off_set
+                            else -> R.string.chat_node_level_quiet_set
+                        },
+                    )
+                    services.messageCenter.refreshChannels()
+                }
+                .onFailure {
+                    ToastCenter.showError(it)
+                    _state.value = _state.value.copy(channel = channel)
+                }
+        }
+    }
+
+    /**
+     * Leaving a node room is leaving the node: there is no membership of the
+     * chat to give up on its own. [onLeft] runs on success only.
+     */
+    fun leaveNode(onLeft: () -> Unit) {
+        val slug = _state.value.channel?.node?.slug ?: return
+        viewModelScope.launch {
+            runCatchingCancellable { client.leaveNode(slug) }
+                .onSuccess {
+                    ToastCenter.show(R.string.node_leave_success)
+                    // Both lists just lost a row: the joined nodes and the inbox.
+                    runCatchingCancellable { services.siteRepository.refresh() }
+                    services.messageCenter.refreshChannels()
+                    onLeft()
+                }
+                .onFailure { ToastCenter.showError(it) }
+        }
+    }
+
+    /** The node page is opened by id; the room only knows the slug. */
+    fun resolveNode(onFound: (Int, String) -> Unit) {
+        val slug = _state.value.channel?.node?.slug ?: return
+        viewModelScope.launch {
+            val id = runCatchingCancellable { client.nodeIdFor(slug) }.getOrNull()
+            if (id != null) onFound(id, slug) else ToastCenter.show(R.string.error_not_found)
+        }
+    }
+
+    /**
+     * A new member may read at once and post ten minutes later. The server
+     * says when; asking again at that moment is what turns the notice back
+     * into a composer without the reader leaving and coming back.
+     */
+    private var denyJob: Job? = null
+
+    private fun watchDeny(room: ChatNodeRoom?) {
+        denyJob?.cancel()
+        if (room?.deny != "new_member") return
+        val until = DiscourseFormat.instant(room.denyUntil) ?: return
+        val wait = until.toEpochMilli() - System.currentTimeMillis()
+        denyJob = viewModelScope.launch {
+            // A second past the mark: asked on the dot, the server may still say no.
+            delay(wait.coerceAtLeast(0) + 1_000)
+            loadChannel()
         }
     }
 
@@ -821,6 +900,7 @@ class ChatViewModel : ViewModel() {
     override fun onCleared() {
         subscription?.cancel()
         presenceJob?.cancel()
+        denyJob?.cancel()
     }
 
     private companion object {

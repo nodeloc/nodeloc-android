@@ -216,4 +216,87 @@ class BackendSmokeTest {
         step("logout", "me afterwards -> ${(after as? com.nodeloc.app.core.network.DiscourseError.BadResponse)?.code}")
         assertEquals(401, (after as? com.nodeloc.app.core.network.DiscourseError.BadResponse)?.code)
     }
+
+    /** A client signed in as [user], by bearer token alone, as the app is. */
+    private suspend fun signedIn(user: String): DiscourseClient {
+        val auth = DiscourseAuth()
+        val client = DiscourseClient("smoke-$user", auth, PersistentCookieJar(InMemoryCookieStorage()), base!!)
+        val login = client.api.sendRaw(
+            "POST",
+            "api/v1/auth/login",
+            buildJsonObject {
+                put("login", user)
+                put("password", System.getenv("NODELOC_SMOKE_PASSWORD") ?: "nodeloc-demo-2026")
+                put("device", "smoke test")
+            },
+        )
+        val root = NodelocApi.json.parseToJsonElement(login).jsonObject
+        auth.token = (root["token"] as JsonPrimitive).content
+        auth.username = ((root["user"] as JsonObject)["username"] as JsonPrimitive).content
+        client.cookieJar.clear()
+        return client
+    }
+
+    /**
+     * A node's group chat, end to end: found from the node, read and written
+     * through the channel calls, listed with the other conversations, set to
+     * each level, and a message in it reported.
+     *
+     * Needs two demo members of one node whose chat is on (alice and bob both
+     * join the first such node here).
+     */
+    @Test
+    fun `a node's group chat opens, lists, changes level and takes a report`() = runBlocking {
+        assumeTrue("NODELOC_SMOKE_URL not set", !base.isNullOrEmpty())
+        val alice = signedIn("alice")
+        val bob = signedIn("bob")
+
+        // One she is already in, if there is one: a member of under ten
+        // minutes may not post yet, and the posting half would be skipped.
+        val node = alice.nodeDirectory(force = true)
+            .filter { it.chatMode == "on" && it.parentId != null }
+            .sortedByDescending { it.joined }
+            .first()
+        step("node", "${node.slug} chat=${node.chatMode} joined=${node.joined}")
+        if (!node.joined) alice.joinNode(node.id)
+        if (!bob.nodeDirectory(force = true).first { it.id == node.id }.joined) bob.joinNode(node.id)
+
+        val room = alice.nodeChat(node.slug)
+        step("room", "conversation ${room.id} level=${room.node?.level} deny=${room.node?.deny} members=${room.node?.memberCount}")
+        assertEquals(node.slug, room.node?.slug)
+        assertTrue("a member is told she is one", room.node?.member == true)
+
+        // A member of ten minutes or less may read but not post: the server
+        // says so in `deny`, and refuses the send.
+        if (room.node?.deny == null) {
+            val sent = alice.createChatMessage(room.id, "App smoke, node chat ${System.currentTimeMillis()}")
+            val history = alice.chatMessages(room.id)
+            step("post", "sent ${sent.messageId}, history ${history.messages.size}")
+            assertTrue(history.messages.any { it.id == sent.messageId })
+
+            val listed = alice.chatChannels().publicChannels.orEmpty().firstOrNull { it.id == room.id }
+            step("list", "room listed=${listed != null} level=${listed?.node?.level} unread=${listed?.currentUserMembership?.unreadCount}")
+            assertNotNull("a room somebody has spoken in is in the list", listed)
+            assertEquals(node.slug, listed!!.node?.slug)
+
+            // bob's copy of the room carries the message; reporting it is his to do, not hers.
+            val bobRoom = bob.nodeChat(node.slug)
+            bob.flagChatMessage(bobRoom.id, sent.messageId!!, 1)
+            step("report", "bob reported message ${sent.messageId}")
+        } else {
+            step("post", "skipped: ${room.node?.deny} until ${room.node?.denyUntil}")
+        }
+
+        alice.setNodeChatLevel(node.slug, "notify")
+        assertEquals("notify", alice.nodeChat(node.slug).node?.level)
+        alice.setNodeChatLevel(node.slug, "off")
+        assertTrue(
+            "a hidden room leaves the list",
+            alice.chatChannels().publicChannels.orEmpty().none { it.id == room.id },
+        )
+        // Hidden, not gone: it still opens from the node.
+        assertEquals("off", alice.chatChannel(room.id).channel?.node?.level)
+        alice.setNodeChatLevel(node.slug, "quiet")
+        step("levels", "notify, off and back to quiet")
+    }
 }

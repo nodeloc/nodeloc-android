@@ -66,6 +66,7 @@ import com.composables.icons.lucide.UserPlus
 import com.composables.icons.lucide.WifiOff
 import com.nodeloc.app.ServiceLocator
 import com.nodeloc.app.R
+import com.nodeloc.app.core.design.Avatar
 import com.nodeloc.app.core.design.EmptyStateView
 import com.nodeloc.app.core.design.FilterPill
 import com.nodeloc.app.core.design.FilterPillRow
@@ -97,6 +98,7 @@ import com.nodeloc.app.core.util.DiscourseFormat
 import com.nodeloc.app.core.util.runCatchingCancellable
 import com.nodeloc.app.feature.feed.RowsSkeleton
 import com.nodeloc.app.feature.nav.AppViewModel
+import com.nodeloc.app.feature.node.nodeColor
 import com.nodeloc.app.feature.nav.Navigator
 import com.nodeloc.app.feature.nav.Route
 import java.time.LocalDate
@@ -855,7 +857,14 @@ private fun ChannelList(
                 horizontalArrangement = Arrangement.spacedBy(Space.s3),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RemoteAvatar(channel.avatarUrl, channel.letter, size = 38.dp)
+                // A node room wears the node's square, not a person's circle:
+                // in one list with direct messages it has to read as a place.
+                val ground = if (channel.nodeSlug != null && channel.avatarUrl == null) nodeColor(channel.nodeColorHex) else null
+                when {
+                    ground != null -> Avatar(channel.letter, size = 38.dp, cornerRadius = 10.dp, bg = ground, fg = Nocturne.neutral100)
+                    channel.nodeSlug != null -> RemoteAvatar(channel.avatarUrl, channel.letter, size = 38.dp, cornerRadius = 10.dp)
+                    else -> RemoteAvatar(channel.avatarUrl, channel.letter, size = 38.dp)
+                }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(channel.title, style = Type.body(14, FontWeight.SemiBold), color = Nocturne.text, maxLines = 1)
                     Text(
@@ -873,12 +882,19 @@ private fun ChannelList(
                         Box(
                             Modifier.clip(CircleShape).background(Nocturne.accent).padding(horizontal = 5.dp, vertical = 1.dp),
                         ) {
+                            val count = if (channel.unreadCount > 99) "99+" else "${channel.unreadCount}"
                             Text(
-                                if (channel.unreadCount > 99) "99+" else "${channel.unreadCount}",
+                                // A quiet room counts only the messages that @ the reader.
+                                if (channel.mentionsOnly) "@$count" else count,
                                 style = Type.body(10, FontWeight.SemiBold),
                                 color = Nocturne.bg,
                             )
                         }
+                    } else if (channel.quietNew) {
+                        // Something new in a room set to quiet: worth a mark,
+                        // not a number, and not the accent a real unread gets.
+                        Spacer(Modifier.size(4.dp))
+                        Box(Modifier.size(7.dp).clip(CircleShape).background(Nocturne.muted(0.35f)))
                     }
                 }
             }

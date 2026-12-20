@@ -14,6 +14,7 @@ import com.nodeloc.app.core.design.ToastCenter
 import com.nodeloc.app.feature.media.ImageEditRenderer
 import com.nodeloc.app.feature.media.VideoEditorDialog
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -66,6 +67,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -82,6 +84,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -119,6 +122,7 @@ import com.nodeloc.app.core.html.PostBlock
 import com.nodeloc.app.core.html.PostHtmlParser
 import com.nodeloc.app.core.html.PostInline
 import com.nodeloc.app.core.model.ChatMessage
+import com.nodeloc.app.core.model.ChatNodeRoom
 import com.nodeloc.app.core.model.ChatUser
 import com.nodeloc.app.core.network.DiscourseConfig
 import com.nodeloc.app.core.util.DiscourseFormat
@@ -170,6 +174,9 @@ fun ChatConversationScreen(
     var membersOpen by remember { mutableStateOf(false) }
     var levelPickerOpen by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
+    var leavingNode by remember { mutableStateOf(false) }
+    /** Set for a node's group chat, which swaps the menu and may close the composer. */
+    val room = state.channel?.node
 
     /** The message whose long-press menu is open, if any. */
     var acting by remember { mutableStateOf<ChatMessage?>(null) }
@@ -398,6 +405,13 @@ fun ChatConversationScreen(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                } else if (room != null) {
+                    Text(
+                        pluralStringResource(R.plurals.chat_node_subtitle, room.memberCount, room.memberCount),
+                        style = Type.body(11),
+                        color = Nocturne.muted(0.5f),
+                        maxLines = 1,
+                    )
                 }
             }
             if (state.openThreadId != null) {
@@ -412,9 +426,47 @@ fun ChatConversationScreen(
                     onDismissRequest = { channelMenuOpen = false },
                     containerColor = Nocturne.surface,
                 ) {
+                    // A node room is not left or muted like a channel: it has
+                    // three levels of its own, and the only way out is the node's.
+                    if (room != null) {
+                        if (room.member) {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        stringResource(R.string.chat_notification_level),
+                                        style = Type.body(14),
+                                        color = Nocturne.text,
+                                    )
+                                },
+                                onClick = {
+                                    channelMenuOpen = false
+                                    levelPickerOpen = true
+                                },
+                            )
+                        }
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.chat_node_open), style = Type.body(14), color = Nocturne.text) },
+                            onClick = {
+                                channelMenuOpen = false
+                                viewModel.resolveNode { id, slug -> navigator.openNode(id, slug) }
+                            },
+                        )
+                        // The owner cannot leave a node they own.
+                        if (room.member && !room.owner) {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(stringResource(R.string.chat_node_leave), style = Type.body(14), color = Nocturne.danger)
+                                },
+                                onClick = {
+                                    channelMenuOpen = false
+                                    leavingNode = true
+                                },
+                            )
+                        }
+                    }
                     // A category channel has no "profile" to show: its people
                     // are whoever is in the node, which is the node's own page.
-                    if (state.channel?.isDirectMessage == true) {
+                    if (room == null && state.channel?.isDirectMessage == true) {
                         val others = state.members.filterNot { it.username == me }
                         DropdownMenuItem(
                             text = {
@@ -435,7 +487,7 @@ fun ChatConversationScreen(
                             },
                         )
                     }
-                    DropdownMenuItem(
+                    if (room == null) DropdownMenuItem(
                         text = {
                             Text(
                                 stringResource(R.string.chat_notification_level),
@@ -448,7 +500,7 @@ fun ChatConversationScreen(
                             levelPickerOpen = true
                         },
                     )
-                    DropdownMenuItem(
+                    if (room == null) DropdownMenuItem(
                         text = {
                             Text(
                                 stringResource(R.string.chat_leave),
@@ -651,7 +703,9 @@ fun ChatConversationScreen(
                 )
             }
         }
-        Row(
+        // A reader who may look but not post gets the reason where the
+        // composer would be, rather than a field that refuses on send.
+        if (room?.deny != null) NodeChatDenied(room) else Row(
             Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.navigationBars)
@@ -791,6 +845,10 @@ fun ChatConversationScreen(
     acting?.let { message ->
         MessageActionSheet(
             isMine = message.user?.username == me,
+            canReply = room?.deny == null,
+            // Only a node room's messages can be reported, and only by its members.
+            canReport = ServerFeatures.CHAT_REPORT || room?.member == true,
+            canModerate = room?.manager == true,
             onReport = {
                 acting = null
                 reportingMessage = message.id
@@ -845,13 +903,41 @@ fun ChatConversationScreen(
     }
 
     if (levelPickerOpen) {
-        NotificationLevelSheet(
-            current = state.channel?.currentUserMembership?.notificationLevel,
-            onPick = {
-                levelPickerOpen = false
-                viewModel.setNotificationLevel(it)
+        if (room != null) {
+            NotificationLevelSheet(
+                current = room.level,
+                levels = NodeChatLevels,
+                onPick = {
+                    levelPickerOpen = false
+                    viewModel.setNodeLevel(it)
+                },
+                onDismiss = { levelPickerOpen = false },
+            )
+        } else {
+            NotificationLevelSheet(
+                current = state.channel?.currentUserMembership?.notificationLevel ?: "mention",
+                levels = ChatNotificationLevels,
+                onPick = {
+                    levelPickerOpen = false
+                    viewModel.setNotificationLevel(it)
+                },
+                onDismiss = { levelPickerOpen = false },
+            )
+        }
+    }
+
+    if (leavingNode && room != null) {
+        ConfirmDialog(
+            title = stringResource(R.string.chat_node_leave_title, state.title),
+            body = stringResource(
+                if (room.private) R.string.chat_node_leave_detail_private else R.string.chat_node_leave_detail,
+            ),
+            confirmLabel = stringResource(R.string.chat_node_leave),
+            onConfirm = {
+                leavingNode = false
+                viewModel.leaveNode { navigator.back() }
             },
-            onDismiss = { levelPickerOpen = false },
+            onDismiss = { leavingNode = false },
         )
     }
 
@@ -1369,6 +1455,10 @@ private fun ReactionRow(message: ChatMessage, onReact: (String) -> Unit) {
 @Composable
 private fun MessageActionSheet(
     isMine: Boolean,
+    canReply: Boolean,
+    canReport: Boolean,
+    /** A node's owner and moderators may delete anyone's message in its room. */
+    canModerate: Boolean,
     onQuickReact: (String) -> Unit,
     onReply: () -> Unit,
     onEdit: () -> Unit,
@@ -1406,14 +1496,15 @@ private fun MessageActionSheet(
                 }
             }
             if (ServerFeatures.CHAT_REACTIONS) ActionSheetRow(stringResource(R.string.chat_react), onPickReaction)
-            ActionSheetRow(stringResource(R.string.reader_reply), onReply)
+            if (canReply) ActionSheetRow(stringResource(R.string.reader_reply), onReply)
             ActionSheetRow(stringResource(R.string.chat_copy), onCopy)
             if (isMine) {
                 if (ServerFeatures.CHAT_EDIT) ActionSheetRow(stringResource(R.string.chat_edit), onEdit)
                 ActionSheetRow(stringResource(R.string.common_delete), onDelete, danger = true)
             } else {
-                if (ServerFeatures.CHAT_REPORT) ActionSheetRow(stringResource(R.string.reader_report), onReport, danger = true)
+                if (canReport) ActionSheetRow(stringResource(R.string.reader_report), onReport, danger = true)
                 ActionSheetRow(stringResource(R.string.post_more_block_author), onBlock, danger = true)
+                if (canModerate) ActionSheetRow(stringResource(R.string.chat_node_delete_message), onDelete, danger = true)
             }
         }
     }
@@ -1496,6 +1587,7 @@ private fun ChatMembersSheet(
 @Composable
 private fun NotificationLevelSheet(
     current: String?,
+    levels: List<Pair<String, Pair<Int, Int>>>,
     onPick: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -1511,9 +1603,9 @@ private fun NotificationLevelSheet(
                 color = Nocturne.muted(0.5f),
                 modifier = Modifier.padding(horizontal = Space.page, vertical = Space.s2),
             )
-            ChatNotificationLevels.forEach { (level, labels) ->
+            levels.forEach { (level, labels) ->
                 val (label, detail) = labels
-                val selected = level == (current ?: "mention")
+                val selected = level == current
                 Column(
                     Modifier
                         .fillMaxWidth()
@@ -1539,6 +1631,56 @@ private val ChatNotificationLevels = listOf(
     "mention" to (R.string.chat_level_mention to R.string.chat_level_mention_detail),
     "never" to (R.string.chat_level_never to R.string.chat_level_never_detail),
 )
+
+/** A node room's three, in the order the web lists them; quiet is where everyone starts. */
+private val NodeChatLevels = listOf(
+    ChatNodeRoom.LEVEL_QUIET to (R.string.chat_node_level_quiet to R.string.chat_node_level_quiet_detail),
+    ChatNodeRoom.LEVEL_NOTIFY to (R.string.chat_node_level_notify to R.string.chat_node_level_notify_detail),
+    ChatNodeRoom.LEVEL_OFF to (R.string.chat_node_level_off to R.string.chat_node_level_off_detail),
+)
+
+/**
+ * Why this reader cannot post in a node room, in the composer's place.
+ *
+ * The codes are the server's. A new member's wait is counted down in minutes
+ * and re-read as time passes; the view model asks the server again when it is
+ * over, and the composer comes back on its own.
+ */
+@Composable
+private fun NodeChatDenied(room: ChatNodeRoom) {
+    val until = remember(room.denyUntil) { DiscourseFormat.instant(room.denyUntil) }
+    val minutes by produceState(initialValue = minutesUntil(until), until) {
+        while (true) {
+            value = minutesUntil(until)
+            delay(15_000)
+        }
+    }
+    val text = when (room.deny) {
+        "new_member" ->
+            if (minutes > 0) pluralStringResource(R.plurals.chat_node_deny_new_member, minutes, minutes)
+            else stringResource(R.string.chat_node_deny_new_member_soon)
+        "managers" -> stringResource(R.string.chat_node_deny_managers)
+        "muted" -> stringResource(R.string.chat_node_deny_muted)
+        "read_only" -> stringResource(R.string.chat_node_deny_read_only)
+        else -> stringResource(R.string.chat_node_deny_not_member)
+    }
+    Text(
+        text,
+        style = Type.body(13),
+        color = Nocturne.muted(0.55f),
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(horizontal = Space.page, vertical = 14.dp),
+    )
+}
+
+/** Rounded up: "0 minutes" for the last forty seconds would read as now. */
+private fun minutesUntil(until: java.time.Instant?): Int {
+    val left = (until ?: return 0).toEpochMilli() - System.currentTimeMillis()
+    return if (left <= 0) 0 else ((left + 59_999) / 60_000).toInt()
+}
 
 /**
  * Whether this upload is a clip rather than a picture.

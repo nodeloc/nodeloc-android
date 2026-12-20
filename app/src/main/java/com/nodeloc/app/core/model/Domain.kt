@@ -203,8 +203,17 @@ data class NodeSummary(
     val parentCategoryId: Int? = null,
     val isJoined: Boolean = false,
     val notificationLevel: Int? = null,
+    /** The node's group chat, as the server names it: `on`, `managers` or `off`. */
+    val chatMode: String? = null,
 ) {
     val letter: String get() = name.take(1).uppercase()
+
+    /**
+     * Whether the node page offers its group chat. Unknown counts as no: a
+     * button that answers "no such chat" is worse than a missing one. A node
+     * category (no parent) is a shelf of nodes and has no chat of its own.
+     */
+    val hasChat: Boolean get() = chatMode != null && chatMode != "off" && parentCategoryId != null
 
     /** `/c/{parent}/{child}/{id}` needs the slug pair; callers resolve parent. */
     val handle: String get() = "n/$slug"
@@ -339,6 +348,17 @@ data class ChatChannelSummary(
      * different strings and only one of them can be matched against.
      */
     val memberUsernames: List<String> = emptyList(),
+    /** A node's group chat: its slug, for the row's tile and the way back to the node. */
+    val nodeSlug: String? = null,
+    val nodeColorHex: String? = null,
+    /**
+     * A quiet node room with something new in it. It gets a grey dot and no
+     * number: [unreadCount] for such a room is only the messages that @ this
+     * reader, which is all it adds to the badge.
+     */
+    val quietNew: Boolean = false,
+    /** [unreadCount] counts mentions, so the pill reads "@2" rather than "2". */
+    val mentionsOnly: Boolean = false,
 )
 
 data class InboxNotification(

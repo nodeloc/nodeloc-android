@@ -317,6 +317,28 @@
     <string name="chat_leave_detail">از فهرست شما ناپدید می‌شود. پیام تازه بازش می‌گرداند و چیزی حذف نمی‌شود.</string>
     <string name="chat_delete_title">این پیام حذف شود؟</string>
     <string name="chat_delete_detail">برای همهٔ کسانی که در گفت‌وگو هستند ناپدید می‌شود.</string>
+    <string name="chat_node_open">دیدن گره</string>
+    <string name="chat_node_leave">بیرون رفتن از گره</string>
+    <string name="chat_node_leave_title">از گره «%1$s» بیرون می‌روید؟</string>
+    <string name="chat_node_leave_detail">با بیرون رفتن از گره از این گپ هم بیرون می‌روید و دیگر اعلان‌های این گره را نمی‌گیرید. اگر فقط شلوغ است، می‌توانید گپ را پنهان کنید.</string>
+    <string name="chat_node_leave_detail_private">با بیرون رفتن از گره از این گپ هم بیرون می‌روید. این گره خصوصی است و برای برگشتن باید دوباره درخواست بدهید. اگر فقط شلوغ است، می‌توانید گپ را پنهان کنید.</string>
+    <string name="chat_node_level_quiet">آرام</string>
+    <string name="chat_node_level_quiet_detail">فقط وقتی کسی با @ نام مرا می‌آورد خبر بده.</string>
+    <string name="chat_node_level_notify">خبر بده</string>
+    <string name="chat_node_level_notify_detail">هر پیام تازه را خبر بده.</string>
+    <string name="chat_node_level_off">پنهان</string>
+    <string name="chat_node_level_off_detail">بدون اعلان، و در فهرست هم نمی‌آید.</string>
+    <string name="chat_node_level_quiet_set">روی آرام تنظیم شد: فقط وقتی کسی با @ نامتان را بیاورد خبردار می‌شوید</string>
+    <string name="chat_node_level_notify_set">اعلان روشن شد: از هر پیام تازهٔ این گپ خبردار می‌شوید</string>
+    <string name="chat_node_level_off_set">پنهان شد: این گپ دیگر در فهرست نمی‌آید و با @ هم خبردار نمی‌شوید. هنوز از صفحهٔ گره باز می‌شود</string>
+    <string name="chat_node_deny_new_member_soon">تازه به گره پیوسته‌اید. کمی بعد می‌توانید در گپ بنویسید</string>
+    <string name="chat_node_deny_managers">در این گپ فقط مدیران گره می‌توانند بنویسند</string>
+    <string name="chat_node_deny_muted">نوشتن شما در این گره محدود شده است</string>
+    <string name="chat_node_deny_read_only">این گره اکنون فقط‌خواندنی است و در گپ آن نمی‌شود نوشت</string>
+    <string name="chat_node_deny_not_member">برای نوشتن در گپ گره، به آن بپیوندید</string>
+    <string name="chat_node_delete_message">حذف این پیام</string>
+    <string name="chat_node_entry">گپ</string>
+    <string name="chat_node_join_first">برای استفاده از گپ گره، به آن بپیوندید</string>
     <string name="apps_load_failed">این برنامه بارگذاری نشد</string>
     <string name="search_empty_detail">کلیدواژهٔ دیگری را امتحان کنید</string>
     <string name="search_node_empty">در این گره چیزی پیدا نشد</string>
@@ -547,6 +569,14 @@
         <item quantity="one">%1$s موضوع</item>
         <item quantity="other">%1$s موضوع</item>
     </plurals>
+    <plurals name="chat_node_subtitle">
+        <item quantity="one">گپ گره · %1$d عضو</item>
+        <item quantity="other">گپ گره · %1$d عضو</item>
+    </plurals>
+    <plurals name="chat_node_deny_new_member">
+        <item quantity="one">تازه به گره پیوسته‌اید. %1$d دقیقهٔ دیگر می‌توانید در گپ بنویسید</item>
+        <item quantity="other">تازه به گره پیوسته‌اید. %1$d دقیقهٔ دیگر می‌توانید در گپ بنویسید</item>
+    </plurals>
     <plurals name="chat_member_count">
         <item quantity="one">%1$d عضو</item>
         <item quantity="other">%1$d عضو</item>
@@ -733,6 +763,7 @@
     <string name="mod_dash_item_held_reply">یک پاسخ تازه در انتظار بررسی است</string>
     <string name="mod_dash_item_node_report">گره %1$s توسط %2$d نفر گزارش شده</string>
     <string name="mod_dash_item_link_report">یک پیوند گزارش شد: %1$s</string>
+    <string name="mod_dash_item_chat_report">یک پیام گپ توسط %1$d نفر گزارش شده</string>
     <string name="mod_dash_item_risk_post">یک نوشته توسط سامانه ریسک علامت خورد</string>
     <string name="mod_dash_item_risk_user">حساب %1$s توسط سامانه ریسک علامت خورد</string>
     <string name="mod_dash_item_appeal">%1$s درخواست تجدیدنظر داد</string>
@@ -1002,6 +1033,7 @@
     <string name="mod_review_kind_reply">پاسخ</string>
     <string name="mod_review_kind_node">گره</string>
     <string name="mod_review_kind_link">پیوند</string>
+    <string name="mod_review_kind_chat">پیام گپ</string>
     <string name="mod_review_kind_account">حساب</string>
     <string name="mod_review_kind_other">سایر</string>
     <string name="mod_review_pill_new_user">پست کاربر جدید</string>
@@ -2128,6 +2160,8 @@
     <string name="mod_review_hide_title">پنهان کردن این پست</string>
     <string name="mod_confirm_reject">گزارش بی‌اساس شناخته شود؟</string>
     <string name="mod_confirm_reject_d">پست نمایان می‌ماند؛ اگر خودکار پنهان شده باشد دوباره نمایش داده می‌شود.</string>
+    <string name="mod_confirm_reject_chat_d">پیام در گپ می‌ماند.</string>
+    <string name="mod_confirm_delete_message_d">گزارش پذیرفته شد: پیام از گپ حذف می‌شود و به گزارش‌دهندگان خبر داده می‌شود.</string>
     <string name="mod_confirm_ignore">این مورد نادیده گرفته شود؟</string>
     <string name="mod_confirm_ignore_d">کاری انجام نمی‌شود و مورد از صف بیرون می‌رود.</string>
     <string name="mod_confirm_approve">این پست تأیید شود؟</string>

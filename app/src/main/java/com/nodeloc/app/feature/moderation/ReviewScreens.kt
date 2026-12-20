@@ -103,7 +103,10 @@ internal object ReviewItemStore {
 }
 
 /** Site-queue kinds that are reports in the design's sense. The rest belong to other admin pages. */
-private val QUEUE_REPORT_KINDS = setOf("report", "node_report", "link_report", "risk_flag")
+private val QUEUE_REPORT_KINDS = setOf("report", "node_report", "link_report", "chat_report", "risk_flag")
+
+/** A message reported in a node's group chat. It is not a post: nothing to hide, no topic to open. */
+private const val CHAT_REPORT_KIND = "chat_report"
 private const val QUEUE_HELD_KIND = "pending_post"
 
 /** The server's held-post reasons, verbatim: they are prose, not codes. */
@@ -129,7 +132,7 @@ private val STATUSES = listOf(
 
 @StringRes
 private fun resolutionLabel(resolution: String?): Int = when (resolution) {
-    "delete_post" -> R.string.mod_review_res_deleted
+    "delete_post", "delete_message" -> R.string.mod_review_res_deleted
     "hide_post" -> R.string.mod_review_res_hidden
     "reject" -> R.string.mod_review_res_rejected
     "ignore" -> R.string.mod_review_res_ignored
@@ -144,6 +147,7 @@ private fun resolutionLabel(resolution: String?): Int = when (resolution) {
 private fun kindLabel(item: ApiReviewItem): Int = when {
     item.kind == "node_report" -> R.string.mod_review_kind_node
     item.kind == "link_report" -> R.string.mod_review_kind_link
+    item.kind == CHAT_REPORT_KIND -> R.string.mod_review_kind_chat
     item.kind == "risk_flag" && !item.isPost -> R.string.mod_review_kind_account
     item.postNumber == 1 -> R.string.mod_review_kind_topic
     item.isPost -> R.string.mod_review_kind_reply
@@ -583,7 +587,7 @@ private fun BatchBar(state: ReviewQueueState, viewModel: ReviewQueueViewModel) {
                 BatchDecision.Approve -> viewModel.resolveSelected { "approve" }
                 BatchDecision.Ignore -> viewModel.resolveSelected { "ignore" }
                 // `reject` (report unfounded, un-hide) exists only for posts and links; a node or account flag is ignored.
-                BatchDecision.Dismiss -> viewModel.resolveSelected { item -> if (item.isPost || item.kind == "link_report") "reject" else "ignore" }
+                BatchDecision.Dismiss -> viewModel.resolveSelected { item -> if (item.isPost || item.kind == "link_report" || item.kind == CHAT_REPORT_KIND) "reject" else "ignore" }
             }
         }
     }
@@ -985,7 +989,13 @@ fun ReviewItemScreen(itemId: Long, nodeSlug: String?, navigator: Navigator) {
 
 /** What the confirmation says will happen: title, detail, and whether it is the severe kind. */
 private fun decisionCopy(action: String, item: ApiReviewItem?): Triple<Int, Int?, Boolean> = when (action) {
-    "reject" -> Triple(R.string.mod_confirm_reject, R.string.mod_confirm_reject_d, false)
+    "reject" -> Triple(
+        R.string.mod_confirm_reject,
+        if (item?.kind == CHAT_REPORT_KIND) R.string.mod_confirm_reject_chat_d else R.string.mod_confirm_reject_d,
+        false,
+    )
+    // Only a reported chat message is deleted from a plain confirmation; a post goes through the reason sheet.
+    "delete_post" -> Triple(R.string.chat_delete_title, R.string.mod_confirm_delete_message_d, true)
     "ignore" -> Triple(R.string.mod_confirm_ignore, R.string.mod_confirm_ignore_d, false)
     "approve" -> Triple(R.string.mod_confirm_approve, R.string.mod_confirm_approve_d, false)
     "confirm" -> if (item?.targetType == "user") {
@@ -1002,6 +1012,7 @@ private fun decisionConfirmLabel(action: String): Int = when (action) {
     "ignore" -> R.string.mod_review_ignore
     "reject" -> R.string.mod_review_dismiss
     "flag_link" -> R.string.mod_review_flag_link
+    "delete_post" -> R.string.chat_node_delete_message
     else -> R.string.common_confirm
 }
 
@@ -1097,6 +1108,15 @@ private fun ItemActions(
                 Spacer(Modifier.weight(1f))
                 ModButton(stringResource(R.string.mod_review_dismiss), ModButtonStyle.Outlined, enabled = !busy) { confirm("reject") }
                 ModButton(stringResource(R.string.mod_review_flag_link), ModButtonStyle.Danger, enabled = !busy) { confirm("flag_link") }
+            }
+            item.kind == CHAT_REPORT_KIND -> {
+                // The server takes the post action's name for "the report
+                // stands" and deletes the message; hiding and reputation
+                // penalties do not exist for chat.
+                ModButton(stringResource(R.string.mod_review_ignore), ModButtonStyle.Text, enabled = !busy) { confirm("ignore") }
+                Spacer(Modifier.weight(1f))
+                ModButton(stringResource(R.string.mod_review_dismiss), ModButtonStyle.Outlined, enabled = !busy) { confirm("reject") }
+                ModButton(stringResource(R.string.chat_node_delete_message), ModButtonStyle.Danger, enabled = !busy) { confirm("delete_post") }
             }
             item.kind == "risk_flag" -> {
                 ModButton(stringResource(R.string.mod_review_ignore), ModButtonStyle.Text, enabled = !busy) { confirm("ignore") }

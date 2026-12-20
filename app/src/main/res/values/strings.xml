@@ -321,6 +321,28 @@
     <string name="chat_leave_detail">It disappears from your list. A new message brings it back, and nothing is deleted.</string>
     <string name="chat_delete_title">Delete this message?</string>
     <string name="chat_delete_detail">It disappears for everyone in the conversation.</string>
+    <string name="chat_node_open">View node</string>
+    <string name="chat_node_leave">Leave node</string>
+    <string name="chat_node_leave_title">Leave the node \"%1$s\"?</string>
+    <string name="chat_node_leave_detail">Leaving the node also removes you from this chat, and you\'ll stop getting this node\'s notifications. If it\'s just too noisy, you can hide the chat instead.</string>
+    <string name="chat_node_leave_detail_private">Leaving the node also removes you from this chat. This is a private node, so you\'d have to request to join again. If it\'s just too noisy, you can hide the chat instead.</string>
+    <string name="chat_node_level_quiet">Quiet</string>
+    <string name="chat_node_level_quiet_detail">Only notify me when I\'m @mentioned.</string>
+    <string name="chat_node_level_notify">Notify</string>
+    <string name="chat_node_level_notify_detail">Notify me of every new message.</string>
+    <string name="chat_node_level_off">Hide</string>
+    <string name="chat_node_level_off_detail">No notifications, and it\'s left out of your list.</string>
+    <string name="chat_node_level_quiet_set">Set to quiet: you\'ll only be notified when someone @mentions you</string>
+    <string name="chat_node_level_notify_set">Notifications on: you\'ll be notified of every new message in this chat</string>
+    <string name="chat_node_level_off_set">Hidden: this chat no longer shows in your list and @mentions won\'t notify you. You can still open it from the node page</string>
+    <string name="chat_node_deny_new_member_soon">You just joined this node. You can post in the chat in a little while</string>
+    <string name="chat_node_deny_managers">Only the node\'s moderators can post in this chat</string>
+    <string name="chat_node_deny_muted">You\'re restricted from posting in this node</string>
+    <string name="chat_node_deny_read_only">This node is read-only right now, so its chat is closed for posting</string>
+    <string name="chat_node_deny_not_member">Join the node to post in its chat</string>
+    <string name="chat_node_delete_message">Delete this message</string>
+    <string name="chat_node_entry">Chat</string>
+    <string name="chat_node_join_first">Join the node to use its chat</string>
     <string name="apps_load_failed">Couldn\'t load this app</string>
     <string name="search_empty_detail">Try a different keyword</string>
     <string name="search_node_empty">Nothing found in this node</string>
@@ -551,6 +573,14 @@
         <item quantity="one">%1$s topic</item>
         <item quantity="other">%1$s topics</item>
     </plurals>
+    <plurals name="chat_node_subtitle">
+        <item quantity="one">Node chat · %1$d member</item>
+        <item quantity="other">Node chat · %1$d members</item>
+    </plurals>
+    <plurals name="chat_node_deny_new_member">
+        <item quantity="one">You just joined this node. You can post in the chat in %1$d min</item>
+        <item quantity="other">You just joined this node. You can post in the chat in %1$d min</item>
+    </plurals>
     <plurals name="chat_member_count">
         <item quantity="one">%1$d member</item>
         <item quantity="other">%1$d members</item>
@@ -735,6 +765,7 @@
     <string name="mod_dash_item_held_reply">A new reply is waiting for review</string>
     <string name="mod_dash_item_node_report">Node %1$s reported by %2$d people</string>
     <string name="mod_dash_item_link_report">A link was reported: %1$s</string>
+    <string name="mod_dash_item_chat_report">A chat message reported by %1$d people</string>
     <string name="mod_dash_item_risk_post">A post flagged by risk control</string>
     <string name="mod_dash_item_risk_user">Account %1$s flagged by risk control</string>
     <string name="mod_dash_item_appeal">%1$s filed an appeal</string>
@@ -1004,6 +1035,7 @@
     <string name="mod_review_kind_reply">Reply</string>
     <string name="mod_review_kind_node">Node</string>
     <string name="mod_review_kind_link">Link</string>
+    <string name="mod_review_kind_chat">Chat message</string>
     <string name="mod_review_kind_account">Account</string>
     <string name="mod_review_kind_other">Other</string>
     <string name="mod_review_pill_new_user">New user’s post</string>
@@ -2134,6 +2166,8 @@
     <string name="mod_review_hide_title">Hide this post</string>
     <string name="mod_confirm_reject">Mark the report unfounded?</string>
     <string name="mod_confirm_reject_d">The post stays up; if it was hidden automatically, it is shown again.</string>
+    <string name="mod_confirm_reject_chat_d">The message stays in the chat.</string>
+    <string name="mod_confirm_delete_message_d">The report is upheld: the message is removed from the chat and the reporters are told.</string>
     <string name="mod_confirm_ignore">Ignore this item?</string>
     <string name="mod_confirm_ignore_d">Nothing is done, and it leaves the pending list.</string>
     <string name="mod_confirm_approve">Approve this post?</string>

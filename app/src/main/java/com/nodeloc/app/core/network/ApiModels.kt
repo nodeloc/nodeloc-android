@@ -298,6 +298,8 @@ data class ApiNode(
     val ownerId: Int? = null,
     val joined: Boolean = false,
     val notificationLevel: String? = null,
+    /** The node's group chat: `on`, `managers` (only they post) or `off`. */
+    val chatMode: String? = null,
 )
 
 @Serializable
@@ -661,11 +663,42 @@ data class ApiDirect(
     val lastMessageAt: String? = null,
 )
 
+/**
+ * A node's group chat: everyone in the node is in it, and nobody joins or
+ * leaves it on its own. [id] is the conversation, read and written through the
+ * channel endpoints; [deny] says why this reader may look but not post.
+ */
+@Serializable
+data class ApiNodeRoom(
+    val id: Int,
+    val slug: String = "",
+    val name: String? = null,
+    val color: String? = null,
+    val logoUrl: String? = null,
+    val memberCount: Int = 0,
+    val private: Boolean = false,
+    val level: String = "quiet",
+    val member: Boolean = false,
+    val manager: Boolean = false,
+    val owner: Boolean = false,
+    val deny: String? = null,
+    val denyUntil: String? = null,
+    val hasNew: Boolean = false,
+    val unreadCount: Int = 0,
+    val mentionCount: Int = 0,
+    val excerpt: String? = null,
+    val lastKind: String? = null,
+    val lastSender: String? = null,
+    val lastMessageAt: String? = null,
+)
+
 @Serializable
 data class ApiChatOverview(
     val channels: List<ApiChatChannel> = emptyList(),
     val groups: List<ApiChatGroup> = emptyList(),
     val directs: List<ApiDirect> = emptyList(),
+    /** Only sent to a caller that asks with `nodes=1`, and only rooms somebody has spoken in. */
+    val nodes: List<ApiNodeRoom> = emptyList(),
     val unreadCount: Int = 0,
 )
 

@@ -85,6 +85,7 @@ import com.nodeloc.app.core.design.rememberTapSafeOverscroll
 import com.nodeloc.app.core.model.NodeNotificationLevel
 import com.nodeloc.app.core.model.NodeReadingMode
 import com.nodeloc.app.core.model.NodeSort
+import com.nodeloc.app.core.design.ToastCenter
 import com.nodeloc.app.core.network.DiscourseConfig
 import com.nodeloc.app.core.network.isOfflineError
 import com.nodeloc.app.core.util.DiscourseFormat
@@ -209,7 +210,13 @@ fun NodeDetailScreen(
                     if (state.node == null && state.showSkeleton) {
                         NodeHeaderSkeleton()
                     } else {
-                        NodeHeaderBlock(state, viewModel, isSignedIn, onManage = { state.node?.slug?.let(navigator::openNodeAdmin) })
+                        NodeHeaderBlock(
+                            state,
+                            viewModel,
+                            isSignedIn,
+                            onManage = { state.node?.slug?.let(navigator::openNodeAdmin) },
+                            onOpenChat = { navigator.openChat(it) },
+                        )
                     }
                 }
                 if (isSignedIn && state.isBlocked) {
@@ -369,6 +376,7 @@ private fun NodeHeaderBlock(
     viewModel: NodeDetailViewModel,
     isSignedIn: Boolean,
     onManage: () -> Unit,
+    onOpenChat: (Int) -> Unit,
 ) {
     val node = state.node
     val moderation = ServiceLocator.get.moderation
@@ -423,6 +431,27 @@ private fun NodeHeaderBlock(
                                 onDismiss = { levelMenu = false },
                                 onSelect = { levelMenu = false; viewModel.setNotificationLevel(it) },
                             )
+                        }
+                        if (node?.hasChat == true) {
+                            // The node's group chat is its members'. Someone
+                            // outside is told how to get in rather than shown
+                            // nothing; staff who review the node may read it
+                            // without joining, so they are let through to ask.
+                            HeaderAction(
+                                outlined = true,
+                                onClick = {
+                                    if (state.isJoined || canManage) viewModel.openChat(onOpenChat)
+                                    else ToastCenter.show(R.string.chat_node_join_first)
+                                },
+                                modifier = Modifier.size(HEADER_ACTION),
+                            ) {
+                                Icon(
+                                    Lucide.MessageCircle,
+                                    stringResource(R.string.chat_node_entry),
+                                    tint = Nocturne.text,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
                         }
                         JoinButton(joined = state.isJoined, onClick = viewModel::toggleJoin)
                     }

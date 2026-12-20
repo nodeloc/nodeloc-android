@@ -316,6 +316,28 @@
     <string name="chat_leave_detail">一覧から消えます。新しいメッセージが来ると戻り、履歴は消えません。</string>
     <string name="chat_delete_title">このメッセージを削除しますか？</string>
     <string name="chat_delete_detail">会話にいる全員から見えなくなります。</string>
+    <string name="chat_node_open">ノードを見る</string>
+    <string name="chat_node_leave">ノードから退出</string>
+    <string name="chat_node_leave_title">ノード「%1$s」から退出しますか？</string>
+    <string name="chat_node_leave_detail">ノードから退出すると、このチャットからも外れ、このノードの通知も届かなくなります。うるさいだけなら、チャットを非表示にできます。</string>
+    <string name="chat_node_leave_detail_private">ノードから退出すると、このチャットからも外れます。非公開ノードのため、戻るには再度申請が必要です。うるさいだけなら、チャットを非表示にできます。</string>
+    <string name="chat_node_level_quiet">静かに</string>
+    <string name="chat_node_level_quiet_detail">@ で名前を出されたときだけ通知します。</string>
+    <string name="chat_node_level_notify">通知する</string>
+    <string name="chat_node_level_notify_detail">新しいメッセージをすべて通知します。</string>
+    <string name="chat_node_level_off">非表示</string>
+    <string name="chat_node_level_off_detail">通知せず、一覧にも表示しません。</string>
+    <string name="chat_node_level_quiet_set">静かにしました：@ で名前を出されたときだけ通知します</string>
+    <string name="chat_node_level_notify_set">通知をオンにしました：このチャットの新しいメッセージをすべて通知します</string>
+    <string name="chat_node_level_off_set">非表示にしました：一覧に表示されず、@ されても通知しません。ノードのページからは開けます</string>
+    <string name="chat_node_deny_new_member_soon">ノードに参加したばかりです。しばらくするとチャットで発言できます</string>
+    <string name="chat_node_deny_managers">このチャットで発言できるのはノードの管理者だけです</string>
+    <string name="chat_node_deny_muted">このノードでの発言が制限されています</string>
+    <string name="chat_node_deny_read_only">このノードは現在読み取り専用のため、チャットでは発言できません</string>
+    <string name="chat_node_deny_not_member">ノードに参加するとチャットで発言できます</string>
+    <string name="chat_node_delete_message">このメッセージを削除</string>
+    <string name="chat_node_entry">チャット</string>
+    <string name="chat_node_join_first">ノードに参加するとチャットを利用できます</string>
     <string name="apps_load_failed">このアプリを読み込めませんでした</string>
     <string name="search_empty_detail">別のキーワードで試してください</string>
     <string name="search_node_empty">このノードでは見つかりませんでした</string>
@@ -544,6 +566,12 @@
     <plurals name="common_topics">
         <item quantity="other">トピック %1$s 件</item>
     </plurals>
+    <plurals name="chat_node_subtitle">
+        <item quantity="other">ノードチャット · %1$d 人</item>
+    </plurals>
+    <plurals name="chat_node_deny_new_member">
+        <item quantity="other">ノードに参加したばかりです。%1$d 分後にチャットで発言できます</item>
+    </plurals>
     <plurals name="chat_member_count">
         <item quantity="other">メンバー %1$d 人</item>
     </plurals>
@@ -722,6 +750,7 @@
     <string name="mod_dash_item_held_reply">新しい返信が審査待ちです</string>
     <string name="mod_dash_item_node_report">ノード %1$s が %2$d 人から通報されました</string>
     <string name="mod_dash_item_link_report">リンクが通報されました：%1$s</string>
+    <string name="mod_dash_item_chat_report">チャットメッセージが %1$d 人から通報されました</string>
     <string name="mod_dash_item_risk_post">投稿がリスク管理で検知されました</string>
     <string name="mod_dash_item_risk_user">アカウント %1$s がリスク管理で検知されました</string>
     <string name="mod_dash_item_appeal">%1$s が異議を申し立てました</string>
@@ -991,6 +1020,7 @@
     <string name="mod_review_kind_reply">返信</string>
     <string name="mod_review_kind_node">ノード</string>
     <string name="mod_review_kind_link">リンク</string>
+    <string name="mod_review_kind_chat">チャットメッセージ</string>
     <string name="mod_review_kind_account">アカウント</string>
     <string name="mod_review_kind_other">その他</string>
     <string name="mod_review_pill_new_user">新規ユーザーの投稿</string>
@@ -2117,6 +2147,8 @@
     <string name="mod_review_hide_title">この投稿を非表示にする</string>
     <string name="mod_confirm_reject">通報は不当と判断しますか？</string>
     <string name="mod_confirm_reject_d">投稿は表示されたままです。自動で非表示になっていた場合は再表示されます。</string>
+    <string name="mod_confirm_reject_chat_d">メッセージはチャットに残ります。</string>
+    <string name="mod_confirm_delete_message_d">通報を認め、このメッセージをチャットから削除します。通報者に通知されます。</string>
     <string name="mod_confirm_ignore">この項目を無視しますか？</string>
     <string name="mod_confirm_ignore_d">何もせず、保留リストから外します。</string>
     <string name="mod_confirm_approve">この投稿を承認しますか？</string>

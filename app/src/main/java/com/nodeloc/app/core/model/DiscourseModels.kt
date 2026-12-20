@@ -339,6 +339,8 @@ data class DiscourseCategory(
     val parentCategoryId: Int? = null,
     val isJoined: Boolean? = null,
     val isCreator: Boolean? = null,
+    /** The node's group chat (`on`, `managers`, `off`); null from a source that does not say. */
+    val chatMode: String? = null,
     val uploadedLogo: DiscourseUploadAsset? = null,
     val uploadedLogoDark: DiscourseUploadAsset? = null,
     val uploadedBackground: DiscourseUploadAsset? = null,
@@ -1748,6 +1750,40 @@ data class PresenceChannelState(
 @Serializable
 data class PresenceGetResponse(val channels: Map<String, PresenceChannelState> = emptyMap())
 
+/**
+ * What makes a node's group chat different from a channel.
+ *
+ * Its members are the node's, so there is no joining or leaving it: [level] is
+ * how loud it is for this reader (`quiet`, `notify`, `off`), and [deny] is why
+ * the composer is closed to them (`new_member`, `managers`, `muted`,
+ * `read_only`, `not_member`), if it is.
+ */
+@Serializable
+data class ChatNodeRoom(
+    val slug: String = "",
+    val color: String? = null,
+    val logoUrl: String? = null,
+    val memberCount: Int = 0,
+    val private: Boolean = false,
+    val level: String = LEVEL_QUIET,
+    val member: Boolean = false,
+    val manager: Boolean = false,
+    val owner: Boolean = false,
+    val deny: String? = null,
+    val denyUntil: String? = null,
+    /** Something new since the last visit; all a quiet room says about it. */
+    val hasNew: Boolean = false,
+    val mentionCount: Int = 0,
+) {
+    val quiet: Boolean get() = level != LEVEL_NOTIFY
+
+    companion object {
+        const val LEVEL_QUIET = "quiet"
+        const val LEVEL_NOTIFY = "notify"
+        const val LEVEL_OFF = "off"
+    }
+}
+
 @Serializable
 data class ChatChannel(
     val id: Int,
@@ -1759,6 +1795,8 @@ data class ChatChannel(
     val chatableType: String? = null,
     val lastMessage: ChatLastMessage? = null,
     val currentUserMembership: ChatMembership? = null,
+    /** Set when this is a node's group chat, which has rules of its own. */
+    val node: ChatNodeRoom? = null,
 ) {
     val isDirectMessage: Boolean
         get() = chatableType == "DirectMessage" || chatable?.users?.isNotEmpty() == true

@@ -1266,8 +1266,20 @@ class DiscourseClient(
 
     suspend fun unignoreUser(username: String) = setUserNotificationLevel(username, "normal")
 
+    /**
+     * Only a node room's messages can be reported: the report goes to that
+     * node's review queue. For a message anywhere else the server answers as
+     * though it did not exist, so the entry point is offered only there.
+     */
     suspend fun flagChatMessage(channelId: Int, messageId: Int, flagTypeId: Int, message: String? = null) {
-        throw unavailable()
+        call(
+            "POST",
+            "api/v1/chat/messages/$messageId/reports",
+            buildJsonObject {
+                put("reason", Legacy.reportReasonFor(flagTypeId))
+                message?.takeIf { it.isNotBlank() }?.let { put("note", it) }
+            },
+        )
     }
 
     suspend fun joinNode(categoryId: Int): NodeMembershipResponse {
@@ -1281,6 +1293,15 @@ class DiscourseClient(
         nodesAt = 0
         return NodeMembershipResponse(success = FlexibleBool(true), joined = false)
     }
+
+    /** Leaving by slug, for the places that know a node only by it (its group chat). */
+    suspend fun leaveNode(slug: String) {
+        call("DELETE", "api/v1/nodes/$slug/membership")
+        nodesAt = 0
+    }
+
+    /** The directory's id for a slug, which is what the node page is opened by. */
+    suspend fun nodeIdFor(slug: String): Int? = nodeId(slug)
 
     suspend fun setCategoryNotification(categoryId: Int, level: Int) {
         call("PUT", "api/v1/nodes/${nodeSlug(categoryId)}/notification", buildJsonObject { put("level", Legacy.nodeLevel(level)) })
@@ -1586,11 +1607,44 @@ class DiscourseClient(
 
     @Volatile private var overview: ApiChatOverview? = null
 
+    /**
+     * Node rooms by conversation id. The overview only lists the ones somebody
+     * has spoken in, so a room opened from its node page is known only from
+     * here.
+     */
+    private val nodeRooms = java.util.concurrent.ConcurrentHashMap<Int, ApiNodeRoom>()
+
+    /**
+     * `nodes=1` is how a caller says it knows what a node room is: without it
+     * the server leaves them out of the list, the counts and the live events,
+     * which is what keeps a build from before them free of rows it cannot open.
+     */
     private suspend fun chatOverview(): ApiChatOverview {
-        val fresh = get<ApiChatOverview>("api/v1/chat")
+        val fresh = get<ApiChatOverview>("api/v1/chat", listOf("nodes" to "1"))
         fresh.directs.forEach { directUsers[it.id] = it.with }
+        fresh.nodes.forEach { nodeRooms[it.id] = it }
         overview = fresh
         return fresh
+    }
+
+    /**
+     * A node's group chat, by the node's slug. The first call for a node is
+     * also what creates the conversation, so this is the way in from a node
+     * page. 404 covers every reason it cannot be opened — not a member, turned
+     * off by the owner, no such node — without saying which.
+     */
+    suspend fun nodeChat(slug: String): ChatChannel {
+        val room = get<ApiNodeRoom>("api/v1/chat/nodes/$slug")
+        nodeRooms[room.id] = room
+        return Legacy.nodeRoom(room)
+    }
+
+    /** `quiet`, `notify` or `off`; members only. */
+    suspend fun setNodeChatLevel(slug: String, level: String) {
+        call("PUT", "api/v1/chat/nodes/$slug/level", buildJsonObject { put("level", level) })
+        nodeRooms.entries.firstOrNull { it.value.slug == slug }?.let { (id, room) ->
+            nodeRooms[id] = room.copy(level = level)
+        }
     }
 
     private fun isDirect(channelId: Int): Boolean = directUsers.containsKey(channelId)
@@ -1599,11 +1653,16 @@ class DiscourseClient(
     suspend fun chatChannels(): ChatChannelsResponse {
         val data = chatOverview()
         val me = auth.username ?: this.me?.username
-        val channels = data.channels.sortedByDescending { it.joined }.map(Legacy::channel)
+        val channels = data.channels.sortedByDescending { it.joined }.map(Legacy::channel) +
+            data.nodes.map(Legacy::nodeRoom)
         val dms = data.groups.map { Legacy.group(it, me) } + data.directs.map(Legacy::direct)
         val tracking = (data.channels.map { it.id to (it.unreadCount to it.mentionCount) } +
             data.groups.map { it.id to (it.unreadCount to 0) } +
-            data.directs.map { it.id to (it.unreadCount to 0) })
+            data.directs.map { it.id to (it.unreadCount to 0) } +
+            // A quiet room counts only what @s the reader, as the server's own total does.
+            data.nodes.map {
+                it.id to if (it.level == ChatNodeRoom.LEVEL_NOTIFY) it.unreadCount to 0 else 0 to it.mentionCount
+            })
             .associate { (id, counts) ->
                 id.toString() to ChatTrackingState(unreadCount = counts.first, mentionCount = counts.second)
             }
@@ -1734,6 +1793,10 @@ class DiscourseClient(
     suspend fun presenceGet(channels: List<String>): PresenceGetResponse = PresenceGetResponse()
 
     suspend fun chatChannel(channelId: Int): ChatChannelResponse {
+        // Asked again rather than read from the list: whether this reader may
+        // post changes by the minute for a new member, and the list is older
+        // than that.
+        nodeRooms[channelId]?.let { return ChatChannelResponse(nodeChat(it.slug)) }
         val data = overview?.takeIf { cached ->
             cached.channels.any { it.id == channelId } || cached.groups.any { it.id == channelId } || cached.directs.any { it.id == channelId }
         } ?: chatOverview()
@@ -1741,6 +1804,7 @@ class DiscourseClient(
         data.channels.firstOrNull { it.id == channelId }?.let { return ChatChannelResponse(Legacy.channel(it)) }
         data.groups.firstOrNull { it.id == channelId }?.let { return ChatChannelResponse(Legacy.group(it, me)) }
         data.directs.firstOrNull { it.id == channelId }?.let { return ChatChannelResponse(Legacy.direct(it)) }
+        data.nodes.firstOrNull { it.id == channelId }?.let { return ChatChannelResponse(nodeChat(it.slug)) }
         directUsers[channelId]?.let { return ChatChannelResponse(Legacy.direct(ApiDirect(id = channelId, with = it))) }
         throw DiscourseError.BadResponse(404)
     }
@@ -1758,7 +1822,8 @@ class DiscourseClient(
     }
 
     suspend fun leaveChatChannel(channelId: Int) {
-        if (isDirect(channelId)) throw unavailable()
+        // A node room is left by leaving the node; the server refuses this call for one.
+        if (isDirect(channelId) || nodeRooms.containsKey(channelId)) throw unavailable()
         call("DELETE", "api/v1/chat/channels/$channelId/membership")
     }
 

@@ -715,7 +715,8 @@ class MessageCenterRepository(
     }
 
     suspend fun markChatChannelRead(channelId: Int, messageId: Int) {
-        val updated = _state.value.channels.map { if (it.id == channelId) it.copy(unreadCount = 0) else it }
+        // A quiet node room's grey dot is its unread; it goes with the count.
+        val updated = _state.value.channels.map { if (it.id == channelId) it.copy(unreadCount = 0, quietNew = false) else it }
         _state.value = _state.value.copy(channels = updated, unreadChat = updated.sumOf { it.unreadCount })
         runCatchingCancellable { client.markChatChannelRead(channelId, messageId) }
     }
@@ -808,13 +809,16 @@ class MessageCenterRepository(
                 ?: context.getString(R.string.chat_channel)
             val membershipUnread = channel.currentUserMembership?.unreadCount ?: 0
             val trackedUnread = tracking?.state(channel.id)?.totalUnreadCount ?: 0
+            val room = channel.node
             ChatChannelSummary(
                 id = channel.id,
                 title = title,
                 letter = title.take(1).uppercase(),
-                avatarUrl = DiscourseConfig.avatarUrl(
-                    channel.chatable?.users?.firstOrNull()?.avatarTemplate,
-                ),
+                avatarUrl = if (room != null) {
+                    DiscourseConfig.absoluteUrl(room.logoUrl)
+                } else {
+                    DiscourseConfig.avatarUrl(channel.chatable?.users?.firstOrNull()?.avatarTemplate)
+                },
                 lastMessage = channel.lastMessage?.excerpt?.let { DiscourseFormat.plainText(it) }
                     ?: channel.lastMessage?.message.orEmpty(),
                 time = DiscourseFormat.relative(channel.lastMessage?.createdAt),
@@ -824,6 +828,10 @@ class MessageCenterRepository(
                 lastReadMessageId = channel.currentUserMembership?.lastReadMessageId,
                 lastActivityAt = channel.lastMessage?.createdAt,
                 memberUsernames = channel.chatable?.users.orEmpty().map { it.username }.filter { it.isNotEmpty() },
+                nodeSlug = room?.slug,
+                nodeColorHex = room?.color,
+                quietNew = room != null && room.quiet && room.hasNew,
+                mentionsOnly = room != null && room.quiet,
             )
         }
             // The response hands back every direct message first and every

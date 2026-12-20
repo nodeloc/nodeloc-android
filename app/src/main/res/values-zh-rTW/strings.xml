@@ -317,6 +317,28 @@
     <string name="chat_leave_detail">它會從清單裡消失。對方再傳訊息時會重新出現，紀錄不會不見。</string>
     <string name="chat_delete_title">刪除這則訊息？</string>
     <string name="chat_delete_detail">對話裡的所有人都會看不到它。</string>
+    <string name="chat_node_open">查看節點</string>
+    <string name="chat_node_leave">退出節點</string>
+    <string name="chat_node_leave_title">退出節點「%1$s」？</string>
+    <string name="chat_node_leave_detail">退出節點就不在這個群裡了，也不再收到這個節點的通知。只是嫌吵的話，可以把群設成屏蔽。</string>
+    <string name="chat_node_leave_detail_private">退出節點就不在這個群裡了。這是私密節點，退出後要重新申請才能加入。只是嫌吵的話，可以把群設成屏蔽。</string>
+    <string name="chat_node_level_quiet">安靜</string>
+    <string name="chat_node_level_quiet_detail">有人 @ 我才提醒。</string>
+    <string name="chat_node_level_notify">提醒</string>
+    <string name="chat_node_level_notify_detail">新訊息都提醒。</string>
+    <string name="chat_node_level_off">屏蔽</string>
+    <string name="chat_node_level_off_detail">不提醒，列表裡也不顯示。</string>
+    <string name="chat_node_level_quiet_set">已設為安靜：只在有人 @ 你時提醒</string>
+    <string name="chat_node_level_notify_set">已開啟提醒：這個群的新訊息都會提醒你</string>
+    <string name="chat_node_level_off_set">已屏蔽：這個群不再出現在列表裡，有人 @ 你也不提醒；從節點頁還能進來</string>
+    <string name="chat_node_deny_new_member_soon">剛加入節點，過一會兒才能在群裡發言</string>
+    <string name="chat_node_deny_managers">這個群只有節點的管理者可以發言</string>
+    <string name="chat_node_deny_muted">你在這個節點被限制發言</string>
+    <string name="chat_node_deny_read_only">這個節點現在是唯讀的，群裡不能發言</string>
+    <string name="chat_node_deny_not_member">加入節點之後才能在群裡發言</string>
+    <string name="chat_node_delete_message">刪除這則訊息</string>
+    <string name="chat_node_entry">聊天</string>
+    <string name="chat_node_join_first">加入節點之後才能進群聊天</string>
     <string name="apps_load_failed">無法載入這個應用</string>
     <string name="search_empty_detail">換個關鍵字試試</string>
     <string name="search_node_empty">這個節點裡沒有找到內容</string>
@@ -545,6 +567,12 @@
     <plurals name="common_topics">
         <item quantity="other">%1$s 主題</item>
     </plurals>
+    <plurals name="chat_node_subtitle">
+        <item quantity="other">節點群 · %1$d 人</item>
+    </plurals>
+    <plurals name="chat_node_deny_new_member">
+        <item quantity="other">剛加入節點，%1$d 分鐘後可以在群裡發言</item>
+    </plurals>
     <plurals name="chat_member_count">
         <item quantity="other">%1$d 位成員</item>
     </plurals>
@@ -723,6 +751,7 @@
     <string name="mod_dash_item_held_reply">一則新回覆等待審核</string>
     <string name="mod_dash_item_node_report">節點 %1$s 被 %2$d 人檢舉</string>
     <string name="mod_dash_item_link_report">一個連結被檢舉：%1$s</string>
+    <string name="mod_dash_item_chat_report">一則群訊息被 %1$d 人檢舉</string>
     <string name="mod_dash_item_risk_post">一則貼文被風控標記</string>
     <string name="mod_dash_item_risk_user">帳號 %1$s 被風控標記</string>
     <string name="mod_dash_item_appeal">%1$s 提交了申訴</string>
@@ -992,6 +1021,7 @@
     <string name="mod_review_kind_reply">回覆</string>
     <string name="mod_review_kind_node">節點</string>
     <string name="mod_review_kind_link">連結</string>
+    <string name="mod_review_kind_chat">群訊息</string>
     <string name="mod_review_kind_account">帳號</string>
     <string name="mod_review_kind_other">其他</string>
     <string name="mod_review_pill_new_user">新使用者首帖</string>
@@ -2118,6 +2148,8 @@
     <string name="mod_review_hide_title">隱藏這則內容</string>
     <string name="mod_confirm_reject">判定檢舉不成立？</string>
     <string name="mod_confirm_reject_d">帖子保持顯示；如果它被自動隱藏，會恢復顯示。</string>
+    <string name="mod_confirm_reject_chat_d">這則訊息會留在群裡。</string>
+    <string name="mod_confirm_delete_message_d">檢舉成立，這則訊息會從群裡刪除，檢舉人會收到通知。</string>
     <string name="mod_confirm_ignore">忽略這一項？</string>
     <string name="mod_confirm_ignore_d">不做處理，這一項移出待處理。</string>
     <string name="mod_confirm_approve">通過這個帖子？</string>
