@@ -262,6 +262,8 @@ class DiscourseClient(
 
     // ------------------------------------------------------- public reading
 
+    @Volatile private var personalSeed = 0
+
     private suspend fun topicPage(
         key: String,
         path: String,
@@ -308,7 +310,13 @@ class DiscourseClient(
             // `sort=fresh` stays on the request; its own key keeps it apart
             // from latest's.
             "fresh" -> topicPage("fresh", "api/v1/topics", listOf("sort" to "fresh"), page, offsetPaging = false)
-            "best" -> topicPage("best", "api/v1/feed/personal", emptyList(), page, offsetPaging = true)
+            "best" -> {
+                // A new seed is a new batch: one per visit (opening the tab,
+                // pulling to refresh), and the same one for the pages after it,
+                // or page two would be dealt from a different shuffle.
+                if (page == 0 || personalSeed == 0) personalSeed = kotlin.random.Random.nextInt(1, Int.MAX_VALUE)
+                topicPage("best", "api/v1/feed/personal", listOf("seed" to personalSeed.toString()), page, offsetPaging = true)
+            }
             "featured" -> topicPage("featured", "api/v1/topics", listOf("featured" to "1"), page, offsetPaging = false)
             "following" -> topicPage("following", "api/v1/topics", listOf("joined" to "1"), page, offsetPaging = false)
             else -> topicPage("latest", "api/v1/topics", emptyList(), page, offsetPaging = false)

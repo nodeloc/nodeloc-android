@@ -298,5 +298,11 @@ class BackendSmokeTest {
         assertEquals("off", alice.chatChannel(room.id).channel?.node?.level)
         alice.setNodeChatLevel(node.slug, "quiet")
         step("levels", "notify, off and back to quiet")
+
+        // The recommended list: one seed for a visit, so page two continues page one.
+        val first = alice.topics("best", 0).topicList.topics.map { it.id }
+        val second = alice.topics("best", 1).topicList.topics.map { it.id }
+        step("recommended", "${first.size} then ${second.size}, overlap ${first.intersect(second.toSet()).size}")
+        assertTrue("page two repeats page one", first.intersect(second.toSet()).isEmpty())
     }
 }
