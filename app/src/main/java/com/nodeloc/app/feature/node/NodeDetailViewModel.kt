@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.nodeloc.app.ServiceLocator
 import com.nodeloc.app.R
 import com.nodeloc.app.core.design.ToastCenter
+import com.nodeloc.app.core.network.DiscourseError
 import com.nodeloc.app.core.model.DiscourseUser
 import com.nodeloc.app.core.model.NodeNotificationLevel
 import com.nodeloc.app.core.model.NodeReadingMode
@@ -240,6 +241,33 @@ class NodeDetailViewModel : ViewModel() {
                 ToastCenter.show(if (joining) R.string.node_join_success else R.string.node_leave_success)
                 site.refresh()
             }
+        }
+    }
+
+    private var openingChat = false
+
+    /**
+     * The node's group chat. Asking for it is also what creates it the first
+     * time, so there is nothing to open until the server has answered.
+     *
+     * Every reason it cannot be opened is the same 404; for a reader outside
+     * the node the likely one is exactly that, so that is what they are told.
+     */
+    fun openChat(onOpen: (Int) -> Unit) {
+        val slug = _state.value.node?.slug ?: return
+        if (openingChat) return
+        openingChat = true
+        viewModelScope.launch {
+            runCatchingCancellable { client.nodeChat(slug) }
+                .onSuccess { onOpen(it.id) }
+                .onFailure { error ->
+                    if ((error as? DiscourseError)?.isNotFound == true && !_state.value.isJoined) {
+                        ToastCenter.show(R.string.chat_node_join_first)
+                    } else {
+                        ToastCenter.showError(error)
+                    }
+                }
+            openingChat = false
         }
     }
 

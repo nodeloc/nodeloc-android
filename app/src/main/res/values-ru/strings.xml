@@ -317,6 +317,28 @@
     <string name="chat_leave_detail">Он исчезнет из вашего списка. Новое сообщение вернёт его обратно, и ничего не удаляется.</string>
     <string name="chat_delete_title">Удалить это сообщение?</string>
     <string name="chat_delete_detail">Оно исчезнет у всех участников разговора.</string>
+    <string name="chat_node_open">Открыть ноду</string>
+    <string name="chat_node_leave">Выйти из ноды</string>
+    <string name="chat_node_leave_title">Выйти из ноды «%1$s»?</string>
+    <string name="chat_node_leave_detail">Выйдя из ноды, вы покинете и этот чат и перестанете получать уведомления этой ноды. Если просто слишком шумно, чат можно скрыть.</string>
+    <string name="chat_node_leave_detail_private">Выйдя из ноды, вы покинете и этот чат. Нода закрытая: чтобы вернуться, придётся снова подать заявку. Если просто слишком шумно, чат можно скрыть.</string>
+    <string name="chat_node_level_quiet">Тихо</string>
+    <string name="chat_node_level_quiet_detail">Уведомлять, только когда меня упоминают через @.</string>
+    <string name="chat_node_level_notify">Уведомлять</string>
+    <string name="chat_node_level_notify_detail">Уведомлять о каждом новом сообщении.</string>
+    <string name="chat_node_level_off">Скрыть</string>
+    <string name="chat_node_level_off_detail">Без уведомлений, и чата нет в списке.</string>
+    <string name="chat_node_level_quiet_set">Тихий режим: уведомления только при упоминании через @</string>
+    <string name="chat_node_level_notify_set">Уведомления включены: вы узнаете о каждом новом сообщении в этом чате</string>
+    <string name="chat_node_level_off_set">Скрыто: чата больше нет в списке, упоминания через @ не уведомляют. Открыть его можно со страницы ноды</string>
+    <string name="chat_node_deny_new_member_soon">Вы только что вступили в ноду. Писать в чате можно будет чуть позже</string>
+    <string name="chat_node_deny_managers">В этом чате могут писать только модераторы ноды</string>
+    <string name="chat_node_deny_muted">Вам ограничили право писать в этой ноде</string>
+    <string name="chat_node_deny_read_only">Нода сейчас только для чтения, писать в чате нельзя</string>
+    <string name="chat_node_deny_not_member">Вступите в ноду, чтобы писать в её чате</string>
+    <string name="chat_node_delete_message">Удалить это сообщение</string>
+    <string name="chat_node_entry">Чат</string>
+    <string name="chat_node_join_first">Вступите в ноду, чтобы пользоваться её чатом</string>
     <string name="apps_load_failed">Не удалось загрузить это приложение</string>
     <string name="search_empty_detail">Попробуйте другое слово</string>
     <string name="search_node_empty">В этой ноде ничего не нашлось</string>
@@ -551,6 +573,18 @@
         <item quantity="many">%1$s тем</item>
         <item quantity="other">%1$s темы</item>
     </plurals>
+    <plurals name="chat_node_subtitle">
+        <item quantity="one">Чат ноды · %1$d участник</item>
+        <item quantity="few">Чат ноды · %1$d участника</item>
+        <item quantity="many">Чат ноды · %1$d участников</item>
+        <item quantity="other">Чат ноды · %1$d участника</item>
+    </plurals>
+    <plurals name="chat_node_deny_new_member">
+        <item quantity="one">Вы только что вступили в ноду. Писать в чате можно будет через %1$d минуту</item>
+        <item quantity="few">Вы только что вступили в ноду. Писать в чате можно будет через %1$d минуты</item>
+        <item quantity="many">Вы только что вступили в ноду. Писать в чате можно будет через %1$d минут</item>
+        <item quantity="other">Вы только что вступили в ноду. Писать в чате можно будет через %1$d минуты</item>
+    </plurals>
     <plurals name="chat_member_count">
         <item quantity="one">%1$d участник</item>
         <item quantity="few">%1$d участника</item>
@@ -753,6 +787,7 @@
     <string name="mod_dash_item_held_reply">Новый ответ ждёт проверки</string>
     <string name="mod_dash_item_node_report">На узел %1$s пожаловались: %2$d</string>
     <string name="mod_dash_item_link_report">Жалоба на ссылку: %1$s</string>
+    <string name="mod_dash_item_chat_report">На сообщение в чате пожаловались: %1$d</string>
     <string name="mod_dash_item_risk_post">Пост отмечен системой защиты</string>
     <string name="mod_dash_item_risk_user">Аккаунт %1$s отмечен системой защиты</string>
     <string name="mod_dash_item_appeal">%1$s подал(а) апелляцию</string>
@@ -1022,6 +1057,7 @@
     <string name="mod_review_kind_reply">Ответ</string>
     <string name="mod_review_kind_node">Узел</string>
     <string name="mod_review_kind_link">Ссылка</string>
+    <string name="mod_review_kind_chat">Сообщение в чате</string>
     <string name="mod_review_kind_account">Аккаунт</string>
     <string name="mod_review_kind_other">Другое</string>
     <string name="mod_review_pill_new_user">Пост новичка</string>
@@ -2148,6 +2184,8 @@
     <string name="mod_review_hide_title">Скрыть этот пост</string>
     <string name="mod_confirm_reject">Признать жалобу необоснованной?</string>
     <string name="mod_confirm_reject_d">Пост остаётся видимым; если он был скрыт автоматически, он снова появится.</string>
+    <string name="mod_confirm_reject_chat_d">Сообщение останется в чате.</string>
+    <string name="mod_confirm_delete_message_d">Жалоба признана обоснованной: сообщение будет удалено из чата, а подавшие жалобу получат уведомление.</string>
     <string name="mod_confirm_ignore">Игнорировать этот пункт?</string>
     <string name="mod_confirm_ignore_d">Ничего не делается, пункт уходит из очереди.</string>
     <string name="mod_confirm_approve">Одобрить этот пост?</string>

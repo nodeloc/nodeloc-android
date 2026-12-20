@@ -93,6 +93,12 @@ class SessionRepository(
                 val user = client.currentUser().currentUser
                 _currentUser.value = user
                 _isSignedIn.value = true
+                // An admin can rename an account. The stored name is what "is
+                // this mine" is asked against all over the client, and until
+                // the next sign-in it would go on answering for the old one.
+                if (user.username.isNotEmpty() && client.auth.username != user.username) {
+                    authService.rememberUsername(user.username)
+                }
                 preferences.applyAccountReadingMode(user.userOption?.communityViewMode)
                 adoptAccountLanguage(user.username)
                 user

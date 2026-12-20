@@ -317,6 +317,28 @@
     <string name="chat_leave_detail">Nó biến mất khỏi danh sách. Có tin nhắn mới thì nó quay lại, và không có gì bị xoá.</string>
     <string name="chat_delete_title">Xoá tin nhắn này?</string>
     <string name="chat_delete_detail">Mọi người trong cuộc trò chuyện sẽ không thấy nó nữa.</string>
+    <string name="chat_node_open">Xem node</string>
+    <string name="chat_node_leave">Rời node</string>
+    <string name="chat_node_leave_title">Rời node \"%1$s\"?</string>
+    <string name="chat_node_leave_detail">Rời node thì bạn cũng rời nhóm trò chuyện này và không còn nhận thông báo của node. Nếu chỉ thấy ồn, bạn có thể ẩn nhóm trò chuyện.</string>
+    <string name="chat_node_leave_detail_private">Rời node thì bạn cũng rời nhóm trò chuyện này. Đây là node riêng tư, muốn quay lại phải xin tham gia lại. Nếu chỉ thấy ồn, bạn có thể ẩn nhóm trò chuyện.</string>
+    <string name="chat_node_level_quiet">Yên lặng</string>
+    <string name="chat_node_level_quiet_detail">Chỉ báo khi có người nhắc @tên tôi.</string>
+    <string name="chat_node_level_notify">Thông báo</string>
+    <string name="chat_node_level_notify_detail">Báo mọi tin nhắn mới.</string>
+    <string name="chat_node_level_off">Ẩn</string>
+    <string name="chat_node_level_off_detail">Không thông báo và không hiện trong danh sách.</string>
+    <string name="chat_node_level_quiet_set">Đã đặt yên lặng: chỉ báo khi có người nhắc @tên bạn</string>
+    <string name="chat_node_level_notify_set">Đã bật thông báo: mọi tin nhắn mới trong nhóm này đều được báo</string>
+    <string name="chat_node_level_off_set">Đã ẩn: nhóm này không còn trong danh sách và nhắc @tên cũng không báo. Vẫn mở được từ trang node</string>
+    <string name="chat_node_deny_new_member_soon">Bạn vừa tham gia node. Lát nữa mới có thể nhắn trong nhóm</string>
+    <string name="chat_node_deny_managers">Chỉ người quản lý node mới được nhắn trong nhóm này</string>
+    <string name="chat_node_deny_muted">Bạn đang bị hạn chế phát biểu trong node này</string>
+    <string name="chat_node_deny_read_only">Node này hiện chỉ cho đọc, không thể nhắn trong nhóm</string>
+    <string name="chat_node_deny_not_member">Tham gia node để nhắn trong nhóm trò chuyện</string>
+    <string name="chat_node_delete_message">Xóa tin nhắn này</string>
+    <string name="chat_node_entry">Trò chuyện</string>
+    <string name="chat_node_join_first">Tham gia node để vào nhóm trò chuyện</string>
     <string name="apps_load_failed">Không tải được ứng dụng này</string>
     <string name="search_empty_detail">Thử từ khoá khác xem</string>
     <string name="search_node_empty">Không tìm thấy gì trong node này</string>
@@ -545,6 +567,12 @@
     <plurals name="common_topics">
         <item quantity="other">%1$s chủ đề</item>
     </plurals>
+    <plurals name="chat_node_subtitle">
+        <item quantity="other">Nhóm node · %1$d thành viên</item>
+    </plurals>
+    <plurals name="chat_node_deny_new_member">
+        <item quantity="other">Bạn vừa tham gia node. %1$d phút nữa mới có thể nhắn trong nhóm</item>
+    </plurals>
     <plurals name="chat_member_count">
         <item quantity="other">%1$d thành viên</item>
     </plurals>
@@ -723,6 +751,7 @@
     <string name="mod_dash_item_held_reply">Một trả lời mới đang chờ duyệt</string>
     <string name="mod_dash_item_node_report">Nút %1$s bị %2$d người báo cáo</string>
     <string name="mod_dash_item_link_report">Một liên kết bị báo cáo: %1$s</string>
+    <string name="mod_dash_item_chat_report">Một tin nhắn nhóm bị %1$d người báo cáo</string>
     <string name="mod_dash_item_risk_post">Một bài viết bị hệ thống rủi ro gắn cờ</string>
     <string name="mod_dash_item_risk_user">Tài khoản %1$s bị hệ thống rủi ro gắn cờ</string>
     <string name="mod_dash_item_appeal">%1$s đã gửi khiếu nại</string>
@@ -992,6 +1021,7 @@
     <string name="mod_review_kind_reply">Trả lời</string>
     <string name="mod_review_kind_node">Nút</string>
     <string name="mod_review_kind_link">Liên kết</string>
+    <string name="mod_review_kind_chat">Tin nhắn nhóm</string>
     <string name="mod_review_kind_account">Tài khoản</string>
     <string name="mod_review_kind_other">Khác</string>
     <string name="mod_review_pill_new_user">Bài của người mới</string>
@@ -2118,6 +2148,8 @@
     <string name="mod_review_hide_title">Ẩn bài này</string>
     <string name="mod_confirm_reject">Đánh dấu báo cáo là không có cơ sở?</string>
     <string name="mod_confirm_reject_d">Bài vẫn hiển thị; nếu bị ẩn tự động thì sẽ hiện lại.</string>
+    <string name="mod_confirm_reject_chat_d">Tin nhắn vẫn ở lại trong nhóm.</string>
+    <string name="mod_confirm_delete_message_d">Báo cáo được chấp nhận: tin nhắn bị xóa khỏi nhóm và người báo cáo sẽ được thông báo.</string>
     <string name="mod_confirm_ignore">Bỏ qua mục này?</string>
     <string name="mod_confirm_ignore_d">Không xử lý gì, mục này rời danh sách chờ.</string>
     <string name="mod_confirm_approve">Duyệt bài này?</string>

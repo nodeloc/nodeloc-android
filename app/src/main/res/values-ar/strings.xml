@@ -318,6 +318,28 @@
     <string name="chat_leave_detail">ستختفي من قائمتك. أي رسالة جديدة تعيدها، ولا يُحذف شيء.</string>
     <string name="chat_delete_title">حذف هذه الرسالة؟</string>
     <string name="chat_delete_detail">ستختفي عن جميع من في المحادثة.</string>
+    <string name="chat_node_open">عرض العقدة</string>
+    <string name="chat_node_leave">مغادرة العقدة</string>
+    <string name="chat_node_leave_title">مغادرة العقدة «%1$s»؟</string>
+    <string name="chat_node_leave_detail">بمغادرة العقدة تخرج من هذه الدردشة أيضًا ولن تصلك إشعارات هذه العقدة. إن كان الأمر مجرد إزعاج فيمكنك إخفاء الدردشة.</string>
+    <string name="chat_node_leave_detail_private">بمغادرة العقدة تخرج من هذه الدردشة أيضًا. هذه عقدة خاصة، وللعودة عليك تقديم طلب انضمام من جديد. إن كان الأمر مجرد إزعاج فيمكنك إخفاء الدردشة.</string>
+    <string name="chat_node_level_quiet">هادئ</string>
+    <string name="chat_node_level_quiet_detail">أشعرني فقط عندما يذكرني أحد بـ @.</string>
+    <string name="chat_node_level_notify">إشعار</string>
+    <string name="chat_node_level_notify_detail">أشعرني بكل رسالة جديدة.</string>
+    <string name="chat_node_level_off">إخفاء</string>
+    <string name="chat_node_level_off_detail">بلا إشعارات، ولا تظهر في القائمة.</string>
+    <string name="chat_node_level_quiet_set">الوضع الهادئ: ستُشعَر فقط عندما يذكرك أحد بـ @</string>
+    <string name="chat_node_level_notify_set">الإشعارات مفعّلة: ستُشعَر بكل رسالة جديدة في هذه الدردشة</string>
+    <string name="chat_node_level_off_set">أُخفيت: لن تظهر هذه الدردشة في قائمتك ولن يصلك إشعار عند ذكرك بـ @. ما زال فتحها ممكنًا من صفحة العقدة</string>
+    <string name="chat_node_deny_new_member_soon">انضممت للتو إلى العقدة. يمكنك الكتابة في الدردشة بعد قليل</string>
+    <string name="chat_node_deny_managers">الكتابة في هذه الدردشة لمشرفي العقدة فقط</string>
+    <string name="chat_node_deny_muted">أنت مقيَّد عن الكتابة في هذه العقدة</string>
+    <string name="chat_node_deny_read_only">هذه العقدة للقراءة فقط حاليًا، ولا يمكن الكتابة في دردشتها</string>
+    <string name="chat_node_deny_not_member">انضم إلى العقدة لتكتب في دردشتها</string>
+    <string name="chat_node_delete_message">حذف هذه الرسالة</string>
+    <string name="chat_node_entry">الدردشة</string>
+    <string name="chat_node_join_first">انضم إلى العقدة لتستخدم دردشتها</string>
     <string name="apps_load_failed">تعذّر تحميل هذا التطبيق</string>
     <string name="search_empty_detail">جرّب كلمة مختلفة</string>
     <string name="search_node_empty">لم يُعثر على شيء في هذه العقدة</string>
@@ -556,6 +578,22 @@
         <item quantity="many">%1$s موضوعًا</item>
         <item quantity="other">%1$s موضوع</item>
     </plurals>
+    <plurals name="chat_node_subtitle">
+        <item quantity="zero">دردشة العقدة · %1$d عضو</item>
+        <item quantity="one">دردشة العقدة · عضو واحد</item>
+        <item quantity="two">دردشة العقدة · عضوان</item>
+        <item quantity="few">دردشة العقدة · %1$d أعضاء</item>
+        <item quantity="many">دردشة العقدة · %1$d عضوًا</item>
+        <item quantity="other">دردشة العقدة · %1$d عضو</item>
+    </plurals>
+    <plurals name="chat_node_deny_new_member">
+        <item quantity="zero">انضممت للتو إلى العقدة. يمكنك الكتابة في الدردشة بعد %1$d دقيقة</item>
+        <item quantity="one">انضممت للتو إلى العقدة. يمكنك الكتابة في الدردشة بعد دقيقة واحدة</item>
+        <item quantity="two">انضممت للتو إلى العقدة. يمكنك الكتابة في الدردشة بعد دقيقتين</item>
+        <item quantity="few">انضممت للتو إلى العقدة. يمكنك الكتابة في الدردشة بعد %1$d دقائق</item>
+        <item quantity="many">انضممت للتو إلى العقدة. يمكنك الكتابة في الدردشة بعد %1$d دقيقة</item>
+        <item quantity="other">انضممت للتو إلى العقدة. يمكنك الكتابة في الدردشة بعد %1$d دقيقة</item>
+    </plurals>
     <plurals name="chat_member_count">
         <item quantity="zero">%1$d عضو</item>
         <item quantity="one">عضو واحد</item>
@@ -774,6 +812,7 @@
     <string name="mod_dash_item_held_reply">رد جديد بانتظار المراجعة</string>
     <string name="mod_dash_item_node_report">العقدة %1$s أبلغ عنها %2$d أشخاص</string>
     <string name="mod_dash_item_link_report">تم الإبلاغ عن رابط: %1$s</string>
+    <string name="mod_dash_item_chat_report">رسالة دردشة أبلغ عنها %1$d أشخاص</string>
     <string name="mod_dash_item_risk_post">منشور وضعت عليه علامة من نظام المخاطر</string>
     <string name="mod_dash_item_risk_user">الحساب %1$s عليه علامة من نظام المخاطر</string>
     <string name="mod_dash_item_appeal">قدّم %1$s طعنًا</string>
@@ -1043,6 +1082,7 @@
     <string name="mod_review_kind_reply">رد</string>
     <string name="mod_review_kind_node">عقدة</string>
     <string name="mod_review_kind_link">رابط</string>
+    <string name="mod_review_kind_chat">رسالة دردشة</string>
     <string name="mod_review_kind_account">حساب</string>
     <string name="mod_review_kind_other">أخرى</string>
     <string name="mod_review_pill_new_user">منشور مستخدم جديد</string>
@@ -2169,6 +2209,8 @@
     <string name="mod_review_hide_title">إخفاء هذا المنشور</string>
     <string name="mod_confirm_reject">اعتبار البلاغ غير مؤسس؟</string>
     <string name="mod_confirm_reject_d">يبقى المنشور ظاهرًا؛ وإن أُخفي تلقائيًا فسيظهر مجددًا.</string>
+    <string name="mod_confirm_reject_chat_d">تبقى الرسالة في الدردشة.</string>
+    <string name="mod_confirm_delete_message_d">البلاغ صحيح: ستُحذف الرسالة من الدردشة ويُشعَر المبلّغون.</string>
     <string name="mod_confirm_ignore">تجاهل هذا العنصر؟</string>
     <string name="mod_confirm_ignore_d">لا يُتخذ أي إجراء، ويخرج العنصر من قائمة الانتظار.</string>
     <string name="mod_confirm_approve">الموافقة على هذا المنشور؟</string>

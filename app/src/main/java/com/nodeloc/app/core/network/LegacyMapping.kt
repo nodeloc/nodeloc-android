@@ -347,6 +347,7 @@ object Legacy {
         description = node.description,
         parentCategoryId = node.parentId,
         isJoined = node.joined,
+        chatMode = node.chatMode,
         uploadedLogo = node.logoUrl?.let { DiscourseUploadAsset(url = it) },
         uploadedBackground = node.bannerUrl?.let { DiscourseUploadAsset(url = it) },
         url = "/n/${node.slug}",
@@ -547,6 +548,48 @@ object Legacy {
             notificationLevel = if (item.muted) "never" else "always",
         ),
     )
+
+    /**
+     * A node room rides in the list as a channel. Its unread is what it adds to
+     * the badge: every message when the reader asked to be notified, and only
+     * the ones that @ them when it is quiet.
+     */
+    fun nodeRoom(item: ApiNodeRoom): ChatChannel {
+        val notify = item.level == ChatNodeRoom.LEVEL_NOTIFY
+        return ChatChannel(
+            id = item.id,
+            title = item.name?.takeIf { it.isNotBlank() } ?: item.slug,
+            slug = item.slug,
+            chatableType = "Category",
+            lastMessage = ChatLastMessage(
+                excerpt = item.excerpt,
+                message = item.excerpt,
+                createdAt = item.lastMessageAt,
+                user = item.lastSender?.takeIf { it.isNotEmpty() }?.let { chatUser(it, null) },
+            ),
+            currentUserMembership = ChatMembership(
+                unreadCount = if (notify) item.unreadCount else item.mentionCount,
+                following = item.member,
+                muted = !notify,
+                notificationLevel = item.level,
+            ),
+            node = ChatNodeRoom(
+                slug = item.slug,
+                color = item.color,
+                logoUrl = item.logoUrl,
+                memberCount = item.memberCount,
+                private = item.private,
+                level = item.level,
+                member = item.member,
+                manager = item.manager,
+                owner = item.owner,
+                deny = item.deny?.takeIf { it.isNotEmpty() },
+                denyUntil = item.denyUntil,
+                hasNew = item.hasNew,
+                mentionCount = item.mentionCount,
+            ),
+        )
+    }
 
     fun direct(item: ApiDirect): ChatChannel = ChatChannel(
         id = item.id,

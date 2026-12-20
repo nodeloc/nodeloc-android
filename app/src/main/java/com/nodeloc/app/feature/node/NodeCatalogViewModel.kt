@@ -97,6 +97,7 @@ object NodeSummaryFactory {
         parentCategoryId = category.parentCategoryId,
         isJoined = category.isJoined == true,
         notificationLevel = category.notificationLevel,
+        chatMode = category.chatMode,
     )
 }
 
@@ -280,6 +281,7 @@ class NodeCatalogViewModel : ViewModel() {
         topicCount = node.topicCount,
         parentCategoryId = node.parentId,
         isJoined = node.joined,
+        chatMode = node.chatMode,
     )
 }
 

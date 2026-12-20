@@ -96,7 +96,7 @@ class MessageBusClient(private val client: DiscourseClient) {
     /** One connection, read until the server closes it (it does, every half hour). */
     private suspend fun streamOnce() {
         val api = client.api
-        val request = api.requestBuilder(api.url("api/v1/notifications/stream"))
+        val request = api.requestBuilder(api.url("api/v1/notifications/stream", listOf("nodes" to "1")))
             .header("Accept", "text/event-stream")
             .get()
             .build()

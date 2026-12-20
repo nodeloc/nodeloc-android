@@ -317,6 +317,28 @@
     <string name="chat_leave_detail">Вона зникне зі списку. Нове повідомлення поверне її, і нічого не видаляється.</string>
     <string name="chat_delete_title">Видалити це повідомлення?</string>
     <string name="chat_delete_detail">Воно зникне в усіх учасників розмови.</string>
+    <string name="chat_node_open">Відкрити ноду</string>
+    <string name="chat_node_leave">Покинути ноду</string>
+    <string name="chat_node_leave_title">Покинути ноду «%1$s»?</string>
+    <string name="chat_node_leave_detail">Покинувши ноду, ви вийдете й із цього чату та перестанете отримувати сповіщення цієї ноди. Якщо просто надто гамірно, чат можна приховати.</string>
+    <string name="chat_node_leave_detail_private">Покинувши ноду, ви вийдете й із цього чату. Нода закрита: щоб повернутися, доведеться знову подати заявку. Якщо просто надто гамірно, чат можна приховати.</string>
+    <string name="chat_node_level_quiet">Тихо</string>
+    <string name="chat_node_level_quiet_detail">Сповіщати, лише коли мене згадують через @.</string>
+    <string name="chat_node_level_notify">Сповіщати</string>
+    <string name="chat_node_level_notify_detail">Сповіщати про кожне нове повідомлення.</string>
+    <string name="chat_node_level_off">Приховати</string>
+    <string name="chat_node_level_off_detail">Без сповіщень, і чату немає у списку.</string>
+    <string name="chat_node_level_quiet_set">Тихий режим: сповіщення лише коли вас згадують через @</string>
+    <string name="chat_node_level_notify_set">Сповіщення ввімкнено: ви дізнаєтеся про кожне нове повідомлення в цьому чаті</string>
+    <string name="chat_node_level_off_set">Приховано: чату більше немає у списку, згадки через @ не сповіщають. Відкрити його можна зі сторінки ноди</string>
+    <string name="chat_node_deny_new_member_soon">Ви щойно приєдналися до ноди. Писати в чаті можна буде трохи згодом</string>
+    <string name="chat_node_deny_managers">У цьому чаті можуть писати лише модератори ноди</string>
+    <string name="chat_node_deny_muted">Вам обмежено право писати в цій ноді</string>
+    <string name="chat_node_deny_read_only">Нода зараз лише для читання, писати в чаті не можна</string>
+    <string name="chat_node_deny_not_member">Приєднайтеся до ноди, щоб писати в її чаті</string>
+    <string name="chat_node_delete_message">Видалити це повідомлення</string>
+    <string name="chat_node_entry">Чат</string>
+    <string name="chat_node_join_first">Приєднайтеся до ноди, щоб користуватися її чатом</string>
     <string name="apps_load_failed">Не вдалося завантажити цей застосунок</string>
     <string name="search_empty_detail">Спробуйте інше слово</string>
     <string name="search_node_empty">У цій ноді нічого не знайшлося</string>
@@ -551,6 +573,18 @@
         <item quantity="many">%1$s тем</item>
         <item quantity="other">%1$s теми</item>
     </plurals>
+    <plurals name="chat_node_subtitle">
+        <item quantity="one">Чат ноди · %1$d учасник</item>
+        <item quantity="few">Чат ноди · %1$d учасники</item>
+        <item quantity="many">Чат ноди · %1$d учасників</item>
+        <item quantity="other">Чат ноди · %1$d учасника</item>
+    </plurals>
+    <plurals name="chat_node_deny_new_member">
+        <item quantity="one">Ви щойно приєдналися до ноди. Писати в чаті можна буде через %1$d хвилину</item>
+        <item quantity="few">Ви щойно приєдналися до ноди. Писати в чаті можна буде через %1$d хвилини</item>
+        <item quantity="many">Ви щойно приєдналися до ноди. Писати в чаті можна буде через %1$d хвилин</item>
+        <item quantity="other">Ви щойно приєдналися до ноди. Писати в чаті можна буде через %1$d хвилини</item>
+    </plurals>
     <plurals name="chat_member_count">
         <item quantity="one">%1$d учасник</item>
         <item quantity="few">%1$d учасники</item>
@@ -753,6 +787,7 @@
     <string name="mod_dash_item_held_reply">Нова відповідь чекає перевірки</string>
     <string name="mod_dash_item_node_report">На вузол %1$s поскаржилися: %2$d</string>
     <string name="mod_dash_item_link_report">Скарга на посилання: %1$s</string>
+    <string name="mod_dash_item_chat_report">На повідомлення в чаті поскаржилися: %1$d</string>
     <string name="mod_dash_item_risk_post">Допис позначено системою захисту</string>
     <string name="mod_dash_item_risk_user">Обліковий запис %1$s позначено системою захисту</string>
     <string name="mod_dash_item_appeal">%1$s подав(ла) апеляцію</string>
@@ -1022,6 +1057,7 @@
     <string name="mod_review_kind_reply">Відповідь</string>
     <string name="mod_review_kind_node">Вузол</string>
     <string name="mod_review_kind_link">Посилання</string>
+    <string name="mod_review_kind_chat">Повідомлення в чаті</string>
     <string name="mod_review_kind_account">Акаунт</string>
     <string name="mod_review_kind_other">Інше</string>
     <string name="mod_review_pill_new_user">Допис новачка</string>
@@ -2148,6 +2184,8 @@
     <string name="mod_review_hide_title">Приховати цей допис</string>
     <string name="mod_confirm_reject">Визнати скаргу безпідставною?</string>
     <string name="mod_confirm_reject_d">Допис лишається видимим; якщо його приховано автоматично, він знову з’явиться.</string>
+    <string name="mod_confirm_reject_chat_d">Повідомлення залишиться в чаті.</string>
+    <string name="mod_confirm_delete_message_d">Скаргу визнано обґрунтованою: повідомлення буде видалено з чату, а скаржники отримають сповіщення.</string>
     <string name="mod_confirm_ignore">Ігнорувати цей пункт?</string>
     <string name="mod_confirm_ignore_d">Нічого не робиться, пункт іде з черги.</string>
     <string name="mod_confirm_approve">Схвалити цей допис?</string>

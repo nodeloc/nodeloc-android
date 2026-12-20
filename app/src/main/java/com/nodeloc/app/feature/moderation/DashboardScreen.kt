@@ -83,7 +83,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Item kinds that are somebody's report rather than content held for a look. */
-internal val REPORT_KINDS = setOf("report", "node_report", "link_report")
+internal val REPORT_KINDS = setOf("report", "node_report", "link_report", "chat_report")
 
 data class DashTiles(val pending: Int, val reports: Int, val appeals: Int?)
 
@@ -591,6 +591,7 @@ internal fun reviewItemSummary(item: ApiReviewItem): String {
         "pending_post" -> stringResource(if (isTopic) R.string.mod_dash_item_held_topic else R.string.mod_dash_item_held_reply)
         "node_report" -> stringResource(R.string.mod_dash_item_node_report, item.nodeName ?: item.nodeSlug.orEmpty(), reporters)
         "link_report" -> stringResource(R.string.mod_dash_item_link_report, item.payload.str("host").orEmpty())
+        "chat_report" -> stringResource(R.string.mod_dash_item_chat_report, reporters)
         "risk_flag" -> if (item.targetType == "user") stringResource(R.string.mod_dash_item_risk_user, who)
         else stringResource(R.string.mod_dash_item_risk_post)
         "risk_appeal" -> stringResource(R.string.mod_dash_item_appeal, who)
