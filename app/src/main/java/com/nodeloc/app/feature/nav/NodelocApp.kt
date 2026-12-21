@@ -91,7 +91,8 @@ fun NodelocApp(startDestination: Any = Route.Home) {
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val showsTabBar = backStackEntry.isTabDestination()
-    val unread by app.unreadTotal.collectAsState()
+    val unreadConversations by app.unreadConversations.collectAsState()
+    val unreadNotifications by app.unreadNotifications.collectAsState()
     val isSignedIn by app.isSignedIn.collectAsState()
 
     LaunchedEffect(isSignedIn) {
@@ -156,7 +157,7 @@ fun NodelocApp(startDestination: Any = Route.Home) {
                         },
                     ) {
                         com.nodeloc.app.core.design.HairLine()
-                        BottomTabBar(navController, unread)
+                        BottomTabBar(navController, unreadConversations, unreadNotifications)
                     }
                 }
             },
@@ -182,7 +183,7 @@ fun NodelocApp(startDestination: Any = Route.Home) {
 }
 
 @Composable
-private fun BottomTabBar(navController: NavHostController, unread: Int) {
+private fun BottomTabBar(navController: NavHostController, unreadConversations: Int, unreadNotifications: Int) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     NavigationBar(containerColor = Nocturne.headerBg, tonalElevation = 0.dp0()) {
         TabItem.entries.forEach { tab ->
@@ -207,7 +208,12 @@ private fun BottomTabBar(navController: NavHostController, unread: Int) {
                             else androidx.compose.material3.LocalContentColor.current,
                         )
                     }
-                    if (tab == TabItem.Inbox && unread > 0) {
+                    val unread = when (tab) {
+                        TabItem.Inbox -> unreadConversations
+                        TabItem.Profile -> unreadNotifications
+                        else -> 0
+                    }
+                    if (unread > 0) {
                         BadgedBox(badge = { Badge { Text(if (unread > 99) "99+" else unread.toString()) } }) { glyph() }
                     } else {
                         glyph()
@@ -310,6 +316,7 @@ private fun NodelocNavHost(
             com.nodeloc.app.feature.feed.CustomFeedScreen(route.id, route.name, navigator)
         }
         composable<Route.History> { com.nodeloc.app.feature.profile.HistoryScreen(navigator) }
+        composable<Route.Notifications> { com.nodeloc.app.feature.chat.NotificationsScreen(app, navigator) }
         composable<Route.Trades> { com.nodeloc.app.feature.profile.TradesScreen(navigator) }
         composable<Route.OnboardingGuide> { com.nodeloc.app.feature.profile.OnboardingGuideScreen(navigator) }
         composable<Route.TagTopics> { entry ->

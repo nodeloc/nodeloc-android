@@ -42,7 +42,7 @@
     <!-- ناوبری پایین -->
     <string name="tab_home">خانه</string>
     <string name="tab_nodes">گره‌ها</string>
-    <string name="tab_inbox">صندوق ورودی</string>
+    <string name="tab_inbox">گپ</string>
     <string name="tab_search">جست‌وجو</string>
     <string name="tab_profile">نمایه</string>
 

@@ -28,8 +28,15 @@ class AppViewModel : ViewModel() {
         .map { DiscourseConfig.avatarUrl(it?.avatarTemplate, 120) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    val unreadTotal: StateFlow<Int> = messageCenter.state
-        .map { it.unreadTotal }
+    // Split by where each one is read: conversations under 聊天, notifications
+    // under 我的. One combined number on 聊天 would point at a tab that no
+    // longer holds what most of it counts.
+    val unreadConversations: StateFlow<Int> = messageCenter.state
+        .map { it.unreadChat + it.unreadPrivateMessages }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
+    val unreadNotifications: StateFlow<Int> = messageCenter.state
+        .map { it.unreadNotifications }
         .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
     init {

@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -125,7 +127,15 @@ fun SidebarDrawer(
     ModalDrawerSheet(
         drawerContainerColor = Nocturne.bg,
         drawerShape = RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp),
-        modifier = Modifier.fillMaxHeight().width(300.dp),
+        // A share of the screen rather than a fixed 300dp, which felt cramped
+        // on a 412dp phone; capped at Material's own 360dp drawer maximum so a
+        // tablet does not get a half-screen drawer. Worked out from the screen
+        // width, not chained modifiers: the sheet clamps to 360dp before it
+        // measures, so fillMaxWidth's share was taken of 360, not the screen.
+        modifier = Modifier.fillMaxHeight().width(
+            with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.width * 0.86f).toDp() }
+                .coerceAtMost(360.dp),
+        ),
     ) {
         Column(Modifier.windowInsetsPadding(WindowInsets.systemBars)) {
             LazyColumn(Modifier.weight(1f)) {

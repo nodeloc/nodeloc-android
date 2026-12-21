@@ -32,11 +32,12 @@ enum class InboxSegment(@StringRes val labelRes: Int) {
 
     companion object {
         /**
-         * Topic-style private messages are gone; conversations are under Chats.
-         * Chats lead: the first entry is also the tab the inbox opens on.
+         * What 聊天 shows. Notifications have their own page under 我的, so
+         * the tab is conversations only; topic-style private messages are gone
+         * from the server, which normally leaves Chats alone and no switcher.
          */
         val visible: List<InboxSegment>
-            get() = listOf(Chats, Notifications, Messages).filter { it != Messages || ServerFeatures.PRIVATE_MESSAGE_TOPICS }
+            get() = listOf(Chats, Messages).filter { it != Messages || ServerFeatures.PRIVATE_MESSAGE_TOPICS }
     }
 }
 

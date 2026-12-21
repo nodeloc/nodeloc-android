@@ -41,7 +41,7 @@
     <!-- ボトムナビゲーション -->
     <string name="tab_home">ホーム</string>
     <string name="tab_nodes">ノード</string>
-    <string name="tab_inbox">受信箱</string>
+    <string name="tab_inbox">チャット</string>
     <string name="tab_search">検索</string>
     <string name="tab_profile">マイページ</string>
 

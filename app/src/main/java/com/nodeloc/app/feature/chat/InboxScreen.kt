@@ -104,7 +104,10 @@ import com.nodeloc.app.feature.nav.Route
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** 消息: notifications, and the chat conversations beside them. */
+/**
+ * 聊天: the chat conversations. Notifications moved to their own page under
+ * 我的 ([NotificationsScreen]), so this tab is conversations only.
+ */
 @Composable
 fun InboxScreen(
     app: AppViewModel,
@@ -114,22 +117,9 @@ fun InboxScreen(
 ) {
     val viewModel: InboxViewModel = viewModel()
     val state by viewModel.state.collectAsState()
-    val filterState by viewModel.filter.collectAsState()
-    val followed by viewModel.followed.collectAsState()
-    val loadingMoreAll by viewModel.loadingMoreAll.collectAsState()
     val isSignedIn by app.isSignedIn.collectAsState()
-    val moderation = ServiceLocator.get.moderation
-    val privileges by moderation.privileges.collectAsState()
-    val nodePending by moderation.nodePending.collectAsState()
-    val pendingTotal by moderation.menuBadge.collectAsState()
     var segment by remember { mutableStateOf(InboxSegment.visible.first()) }
-    val context = LocalContext.current
 
-    // Loading only. Marking everything read here dropped the badge from four
-    // to one the instant the tab was tapped — before the list had rendered,
-    // whichever segment the user landed on, and with no way afterwards to tell
-    // which rows had been the new ones. Reading is what marks a notification
-    // read now; the header keeps the explicit "mark all read".
     // Refetched every time the inbox comes back, not just the first time. The
     // repository caches its last good pass, so `load()` on a second visit was
     // a no-op: coming out of a conversation left the row above it saying
@@ -139,18 +129,10 @@ fun InboxScreen(
         if (isSignedIn) viewModel.refresh()
     }
 
-    // 版务 is a moderator's chip; losing the role while it is selected must not
-    // leave the list filtered by a chip that is no longer drawn.
-    LaunchedEffect(privileges.isModerator) {
-        viewModel.setModerator(privileges.isModerator)
-        if (!privileges.isModerator && filterState.filter == InboxFilter.Moderation) viewModel.selectFilter(InboxFilter.All)
-        if (privileges.isModerator) runCatchingCancellable { moderation.refreshNodeCounts() }
-    }
-
     Box(Modifier.fillMaxSize().background(Nocturne.bg)) {
         Column(Modifier.fillMaxSize().padding(top = floatingHeaderInset)) {
-            when {
-                !isSignedIn -> EmptyStateView(
+            if (!isSignedIn) {
+                EmptyStateView(
                     icon = Lucide.MessageCircle,
                     title = stringResource(R.string.inbox_guest),
                     detail = stringResource(R.string.inbox_guest_detail),
@@ -159,81 +141,18 @@ fun InboxScreen(
                     retryLabel = stringResource(R.string.common_login),
                     onRetry = { navigator.openAuth() },
                 )
-
-                segment == InboxSegment.Notifications -> {
-                    val all = filterState.filter == InboxFilter.All
-                    val rows = if (all) state.notifications else filterState.rows.orEmpty()
-                    val meta = if (all) state.notificationMeta else filterState.meta
-                    val loading = if (all) state.isLoading && state.notifications.isEmpty() else filterState.loading
-                    val modCard = privileges.isModerator && pendingTotal > 0
-                    // A lone node with work in it is named; anything wider is
-                    // the queue the viewer can reach.
-                    val busyNodes = nodePending.filterValues { it > 0 }.keys
-                    val modNode = busyNodes.singleOrNull()?.takeIf { !privileges.reviewsSite }
-                    NotificationList(
-                        rows = rows,
-                        meta = meta,
-                        loading = loading,
-                        error = if (all) state.error else filterState.error,
-                        hasMore = if (all) state.notificationsNextBefore != null else filterState.nextBefore != null,
-                        loadingMore = if (all) loadingMoreAll else filterState.loadingMore,
-                        followed = followed,
-                        contentPadding = contentPadding,
-                        header = {
-                            item(key = "chips") {
-                                FilterChips(
-                                    selected = filterState.filter,
-                                    moderator = privileges.isModerator,
-                                    unread = state.unreadNotifications,
-                                    shared = state.notifications,
-                                    sharedMeta = state.notificationMeta,
-                                    onSelect = viewModel::selectFilter,
-                                )
-                            }
-                            state.offlineSavedAt?.let { savedAt ->
-                                item(key = "offline") {
-                                    com.nodeloc.app.core.design.OfflineBanner(
-                                        savedAt,
-                                        Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-                                    )
-                                }
-                            }
-                            if (modCard) {
-                                item(key = "mod") {
-                                    ModerationCard(
-                                        node = modNode,
-                                        count = if (modNode != null) nodePending[modNode] ?: pendingTotal else pendingTotal,
-                                        onClick = { navigator.openReviewQueue(modNode) },
-                                    )
-                                }
-                            }
-                        },
-                        onOpen = { notification, info ->
-                            // Opening it is what makes it read — the whole list
-                            // no longer clears itself just because the tab was tapped.
-                            viewModel.markNotificationRead(notification.id)
-                            openNotification(notification, info, navigator, context)
-                        },
-                        onToggleRead = viewModel::toggleRead,
-                        onFollowBack = viewModel::toggleFollowBack,
-                        onLoadMore = viewModel::loadMore,
-                        navigator = navigator,
+            } else {
+                HairLine()
+                state.offlineSavedAt?.let { savedAt ->
+                    com.nodeloc.app.core.design.OfflineBanner(
+                        savedAt,
+                        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
                     )
                 }
-
-                else -> Column {
-                    HairLine()
-                    state.offlineSavedAt?.let { savedAt ->
-                        com.nodeloc.app.core.design.OfflineBanner(
-                            savedAt,
-                            Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
-                        )
-                    }
-                    if (segment == InboxSegment.Messages) {
-                        MessageList(state, viewModel, navigator, contentPadding)
-                    } else {
-                        ChannelList(state, navigator, contentPadding)
-                    }
+                if (segment == InboxSegment.Messages) {
+                    MessageList(state, viewModel, navigator, contentPadding)
+                } else {
+                    ChannelList(state, navigator, contentPadding)
                 }
             }
         }
@@ -246,17 +165,22 @@ fun InboxScreen(
         FloatingHeaderBar(
             leading = { com.nodeloc.app.feature.nav.DrawerMenuButton(onClick = onOpenDrawer) },
             center = {
-                if (isSignedIn) {
+                // A switcher with one cell is a label pretending to be a control.
+                if (isSignedIn && InboxSegment.visible.size > 1) {
                     SegmentRow(
                         segment = segment,
                         onSelect = { segment = it },
+                    )
+                } else {
+                    Text(
+                        stringResource(R.string.tab_inbox),
+                        style = Type.body(16, FontWeight.SemiBold),
+                        color = Nocturne.headerText,
                     )
                 }
             },
             trailing = {
                 if (isSignedIn) {
-                    // The only control the bar has room for beside centred
-                    // segments on a 360dp phone; push settings live in 设置.
                     HeaderIconButton(
                         Lucide.CheckCheck,
                         stringResource(R.string.inbox3_mark_all),
@@ -267,6 +191,109 @@ fun InboxScreen(
                     GuestLoginButton(onClick = { navigator.openAuth() })
                 }
             },
+        )
+    }
+}
+
+/** 通知, opened from 我的: the notification list with its filter chips. */
+@Composable
+fun NotificationsScreen(app: AppViewModel, navigator: Navigator) {
+    val viewModel: InboxViewModel = viewModel()
+    val state by viewModel.state.collectAsState()
+    val filterState by viewModel.filter.collectAsState()
+    val followed by viewModel.followed.collectAsState()
+    val loadingMoreAll by viewModel.loadingMoreAll.collectAsState()
+    val isSignedIn by app.isSignedIn.collectAsState()
+    val moderation = ServiceLocator.get.moderation
+    val privileges by moderation.privileges.collectAsState()
+    val nodePending by moderation.nodePending.collectAsState()
+    val pendingTotal by moderation.menuBadge.collectAsState()
+    val context = LocalContext.current
+
+    // Loading only. Marking everything read on arrival dropped the badge to
+    // zero before the list had rendered, with no way afterwards to tell which
+    // rows had been the new ones. Reading is what marks a notification read;
+    // the header keeps the explicit "mark all read".
+    LaunchedEffect(isSignedIn) {
+        if (isSignedIn) viewModel.refresh()
+    }
+
+    // 版务 is a moderator's chip; losing the role while it is selected must not
+    // leave the list filtered by a chip that is no longer drawn.
+    LaunchedEffect(privileges.isModerator) {
+        viewModel.setModerator(privileges.isModerator)
+        if (!privileges.isModerator && filterState.filter == InboxFilter.Moderation) viewModel.selectFilter(InboxFilter.All)
+        if (privileges.isModerator) runCatchingCancellable { moderation.refreshNodeCounts() }
+    }
+
+    com.nodeloc.app.feature.moderation.ModScaffold(
+        title = stringResource(R.string.inbox_notifications),
+        onBack = navigator::back,
+        actions = {
+            HeaderIconButton(
+                Lucide.CheckCheck,
+                stringResource(R.string.inbox3_mark_all),
+                enabled = state.unreadNotifications > 0,
+                onClick = { viewModel.markSegmentRead(InboxSegment.Notifications) },
+            )
+        },
+    ) {
+        val all = filterState.filter == InboxFilter.All
+        val rows = if (all) state.notifications else filterState.rows.orEmpty()
+        val meta = if (all) state.notificationMeta else filterState.meta
+        val loading = if (all) state.isLoading && state.notifications.isEmpty() else filterState.loading
+        val modCard = privileges.isModerator && pendingTotal > 0
+        // A lone node with work in it is named; anything wider is
+        // the queue the viewer can reach.
+        val busyNodes = nodePending.filterValues { it > 0 }.keys
+        val modNode = busyNodes.singleOrNull()?.takeIf { !privileges.reviewsSite }
+        NotificationList(
+            rows = rows,
+            meta = meta,
+            loading = loading,
+            error = if (all) state.error else filterState.error,
+            hasMore = if (all) state.notificationsNextBefore != null else filterState.nextBefore != null,
+            loadingMore = if (all) loadingMoreAll else filterState.loadingMore,
+            followed = followed,
+            // ModScaffold already keeps the list clear of the navigation bar.
+            contentPadding = PaddingValues(),
+            header = {
+                item(key = "chips") {
+                    FilterChips(
+                        selected = filterState.filter,
+                        moderator = privileges.isModerator,
+                        unread = state.unreadNotifications,
+                        shared = state.notifications,
+                        sharedMeta = state.notificationMeta,
+                        onSelect = viewModel::selectFilter,
+                    )
+                }
+                state.offlineSavedAt?.let { savedAt ->
+                    item(key = "offline") {
+                        com.nodeloc.app.core.design.OfflineBanner(
+                            savedAt,
+                            Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                        )
+                    }
+                }
+                if (modCard) {
+                    item(key = "mod") {
+                        ModerationCard(
+                            node = modNode,
+                            count = if (modNode != null) nodePending[modNode] ?: pendingTotal else pendingTotal,
+                            onClick = { navigator.openReviewQueue(modNode) },
+                        )
+                    }
+                }
+            },
+            onOpen = { notification, info ->
+                viewModel.markNotificationRead(notification.id)
+                openNotification(notification, info, navigator, context)
+            },
+            onToggleRead = viewModel::toggleRead,
+            onFollowBack = viewModel::toggleFollowBack,
+            onLoadMore = viewModel::loadMore,
+            navigator = navigator,
         )
     }
 }

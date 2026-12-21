@@ -43,7 +43,7 @@
     <!-- شريط التنقل السفلي -->
     <string name="tab_home">الرئيسية</string>
     <string name="tab_nodes">العُقد</string>
-    <string name="tab_inbox">الوارد</string>
+    <string name="tab_inbox">الدردشة</string>
     <string name="tab_search">بحث</string>
     <string name="tab_profile">حسابي</string>
 

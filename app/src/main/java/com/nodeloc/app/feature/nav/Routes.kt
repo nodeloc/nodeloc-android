@@ -23,6 +23,7 @@ object Route {
     @Serializable data class CustomFeed(val id: Long, val name: String)
     @Serializable data class TagTopics(val name: String)
     @Serializable data object History
+    @Serializable data object Notifications
     @Serializable data object Trades
     @Serializable data object OnboardingGuide
     @Serializable data object CreateCustomFeed

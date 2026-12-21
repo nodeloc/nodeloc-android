@@ -43,7 +43,7 @@
     <!-- Bottom navigation -->
     <string name="tab_home">Home</string>
     <string name="tab_nodes">Nodes</string>
-    <string name="tab_inbox">Inbox</string>
+    <string name="tab_inbox">Chat</string>
     <string name="tab_search">Search</string>
     <string name="tab_profile">Profile</string>
 

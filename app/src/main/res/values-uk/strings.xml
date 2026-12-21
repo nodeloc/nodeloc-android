@@ -42,7 +42,7 @@
     <!-- Нижня навігація -->
     <string name="tab_home">Головна</string>
     <string name="tab_nodes">Ноди</string>
-    <string name="tab_inbox">Вхідні</string>
+    <string name="tab_inbox">Чат</string>
     <string name="tab_search">Пошук</string>
     <string name="tab_profile">Профіль</string>
 

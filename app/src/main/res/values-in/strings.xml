@@ -43,7 +43,7 @@
     <!-- Navigasi bawah -->
     <string name="tab_home">Beranda</string>
     <string name="tab_nodes">Node</string>
-    <string name="tab_inbox">Kotak masuk</string>
+    <string name="tab_inbox">Obrolan</string>
     <string name="tab_search">Cari</string>
     <string name="tab_profile">Profil</string>
 

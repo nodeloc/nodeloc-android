@@ -42,7 +42,7 @@
     <!-- Thanh điều hướng -->
     <string name="tab_home">Trang chủ</string>
     <string name="tab_nodes">Node</string>
-    <string name="tab_inbox">Hộp thư</string>
+    <string name="tab_inbox">Trò chuyện</string>
     <string name="tab_search">Tìm kiếm</string>
     <string name="tab_profile">Cá nhân</string>
 

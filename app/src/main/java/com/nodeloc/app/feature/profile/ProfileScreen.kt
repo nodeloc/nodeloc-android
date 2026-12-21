@@ -130,6 +130,7 @@ fun ProfileScreen(
 ) {
     val isSignedIn by app.isSignedIn.collectAsState()
     val currentUser by app.currentUser.collectAsState()
+    val unreadNotifications by app.unreadNotifications.collectAsState()
     val viewModel: ProfileViewModel = viewModel()
     val state by viewModel.state.collectAsState()
     val listState = rememberLazyListState()
@@ -205,10 +206,12 @@ fun ProfileScreen(
                 }
             },
             trailing = {
-                // 签到 and 设置 share one group, check-in first. Editing the
-                // profile lives in 设置 › 个人资料, not on the page itself.
+                // 通知, 签到 and 设置 share one group. Notifications live here now
+                // that 聊天 is conversations only; editing the profile lives in
+                // 设置 › 个人资料, not on the page itself.
                 HeaderGroup {
                     if (isSignedIn) {
+                        NotificationsHeaderButton(unread = unreadNotifications, onClick = { navigator.openNotifications() })
                         CheckInHeaderButton(
                             checkedIn = state.checkedInToday,
                             busy = state.isCheckingIn,
@@ -222,6 +225,25 @@ fun ProfileScreen(
                 }
             },
         )
+    }
+}
+
+/**
+ * 通知 in the profile's top bar, with the unread count on the bell — the
+ * number that used to sit on the 聊天 tab, now that notifications live here.
+ */
+@Composable
+private fun NotificationsHeaderButton(unread: Int, onClick: () -> Unit) {
+    Box(contentAlignment = Alignment.Center) {
+        HeaderIconButton(Lucide.Bell, stringResource(R.string.inbox_notifications), onClick = onClick)
+        if (unread > 0) {
+            // Styled as the tab bar's badge, so the two read as the same count.
+            androidx.compose.material3.Badge(
+                modifier = Modifier.align(Alignment.Center).offset(x = 10.dp, y = (-10).dp),
+            ) {
+                Text(if (unread > 99) "99+" else unread.toString())
+            }
+        }
     }
 }
 

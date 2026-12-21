@@ -63,6 +63,8 @@ class Navigator(private val controller: NavHostController) {
 
     fun openHistory() = push(Route.History)
 
+    fun openNotifications() = push(Route.Notifications)
+
     fun openTrades() = push(Route.Trades)
 
     fun openOnboardingGuide() = push(Route.OnboardingGuide)

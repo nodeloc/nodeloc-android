@@ -42,7 +42,7 @@
     <!-- 底部导航 -->
     <string name="tab_home">首页</string>
     <string name="tab_nodes">节点</string>
-    <string name="tab_inbox">消息</string>
+    <string name="tab_inbox">聊天</string>
     <string name="tab_search">搜索</string>
     <string name="tab_profile">我的</string>
 

@@ -42,7 +42,7 @@
     <!-- 底部導覽 -->
     <string name="tab_home">首頁</string>
     <string name="tab_nodes">節點</string>
-    <string name="tab_inbox">訊息</string>
+    <string name="tab_inbox">聊天</string>
     <string name="tab_search">搜尋</string>
     <string name="tab_profile">我的</string>
 
