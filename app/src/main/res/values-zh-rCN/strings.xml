@@ -645,6 +645,8 @@
     <string name="lottery_field_trust_level">最低信任等级</string>
     <string name="lottery_members_only">仅本节点成员可参与</string>
     <string name="lottery_members_only_hint">只有加入了「%1$s」的人能买票</string>
+    <string name="lottery_reply_required">回复后才能参与</string>
+    <string name="lottery_reply_required_hint">要先在这个主题里回复才能买票</string>
     <string name="lottery_field_levels">奖项</string>
     <string name="lottery_add_level">添加奖项</string>
     <string name="lottery_remove_level">移除</string>
@@ -1977,6 +1979,9 @@
     <string name="lot2_members_only">仅本节点成员</string>
     <string name="lot2_members_only_hint">仅本节点成员可参与，加入节点后再来</string>
     <string name="lot2_join_node">加入本节点</string>
+    <string name="lot2_reply_required">回复后才能参与</string>
+    <string name="lot2_reply_required_hint">先在这个主题里回复，才能参与这个抽奖</string>
+    <string name="lot2_reply_first">先回复</string>
     <string name="lot2_joined_node">已加入节点，可以买票了</string>
     <string name="lot2_participants">参与者</string>
     <string name="lot2_all">全部</string>

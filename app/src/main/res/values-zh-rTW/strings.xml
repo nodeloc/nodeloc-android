@@ -642,6 +642,8 @@
     <string name="lottery_field_trust_level">最低信任等級</string>
     <string name="lottery_members_only">僅本節點成員可參與</string>
     <string name="lottery_members_only_hint">只有加入了「%1$s」的人能買票</string>
+    <string name="lottery_reply_required">回覆後才能參與</string>
+    <string name="lottery_reply_required_hint">要先在這個主題裡回覆才能買票</string>
     <string name="lottery_field_levels">獎項</string>
     <string name="lottery_add_level">新增獎項</string>
     <string name="lottery_remove_level">移除</string>
@@ -1976,6 +1978,9 @@
     <string name="lot2_members_only">僅本節點成員</string>
     <string name="lot2_members_only_hint">僅本節點成員可參與，加入節點後再來</string>
     <string name="lot2_join_node">加入本節點</string>
+    <string name="lot2_reply_required">回覆後才能參與</string>
+    <string name="lot2_reply_required_hint">先在這個主題裡回覆，才能參與這個抽獎</string>
+    <string name="lot2_reply_first">先回覆</string>
     <string name="lot2_joined_node">已加入節點，可以買票了</string>
     <string name="lot2_participants">參與者</string>
     <string name="lot2_all">全部</string>

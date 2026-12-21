@@ -282,6 +282,8 @@ object Legacy {
         minTrustLevel = lottery.minTrustLevel,
         membersOnly = lottery.membersOnly,
         viewerIsMember = lottery.viewerIsMember,
+        replyRequired = lottery.replyRequired,
+        viewerReplied = lottery.viewerReplied,
         drawAt = lottery.drawAt,
         drawnAt = lottery.drawnAt,
         status = lottery.status,

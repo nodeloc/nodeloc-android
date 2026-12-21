@@ -471,6 +471,7 @@ private fun CountdownPanel(lottery: PostLottery, onDeadline: () -> Unit) {
                     lottery.maxParticipants?.takeIf { lottery.hasParticipantCap }?.let { stringResource(R.string.lot2_cap, it) },
                     tierName?.let { stringResource(R.string.lot2_requires_tier, it) },
                     if (lottery.membersOnly) stringResource(R.string.lot2_members_only) else null,
+                    if (lottery.replyRequired) stringResource(R.string.lot2_reply_required) else null,
                 )
                 Text(
                     facts.joinToString(" · "),
@@ -907,6 +908,12 @@ fun LotteryBuyBar(
     needsToJoinNode: Boolean = false,
     joiningNode: Boolean = false,
     onJoinNode: () -> Unit = {},
+    /**
+     * 回复后才能参与 and the server says the reader has no reply in the topic:
+     * the button opens the reply composer instead of the purchase. Joining
+     * the node comes first when both stand in the way.
+     */
+    needsToReply: Boolean = false,
 ) {
     var sheetOpen by remember { mutableStateOf(false) }
     val held = lottery.userTickets ?: 0
@@ -927,6 +934,7 @@ fun LotteryBuyBar(
                 Text(
                     when {
                         needsToJoinNode -> stringResource(R.string.lot2_members_only_hint)
+                        needsToReply -> stringResource(R.string.lot2_reply_required_hint)
                         held > 0 -> stringResource(R.string.lot2_bar_holding, held, lottery.room())
                         balance != null -> stringResource(R.string.lot2_bar_new, formatCount(balance))
                         else -> stringResource(R.string.lot2_bar_new_plain)
@@ -958,7 +966,11 @@ fun LotteryBuyBar(
                     .clip(RoundedCornerShape(24.dp))
                     .background(LotteryArt.button)
                     .clickable(interactionSource = buyPress, indication = ripple(), enabled = !joiningNode) {
-                        if (needsToJoinNode) onJoinNode() else sheetOpen = true
+                        when {
+                            needsToJoinNode -> onJoinNode()
+                            needsToReply -> onComment()
+                            else -> sheetOpen = true
+                        }
                     }
                     .padding(horizontal = 22.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -967,12 +979,22 @@ fun LotteryBuyBar(
                 if (joiningNode) {
                     CircularProgressIndicator(color = LotteryArt.onRed, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
                 } else {
-                    Icon(if (needsToJoinNode) Lucide.UserPlus else Lucide.Ticket, null, tint = LotteryArt.onRed, modifier = Modifier.size(18.dp))
+                    Icon(
+                        when {
+                            needsToJoinNode -> Lucide.UserPlus
+                            needsToReply -> Lucide.MessageSquare
+                            else -> Lucide.Ticket
+                        },
+                        null,
+                        tint = LotteryArt.onRed,
+                        modifier = Modifier.size(18.dp),
+                    )
                 }
                 Text(
                     stringResource(
                         when {
                             needsToJoinNode -> R.string.lot2_join_node
+                            needsToReply -> R.string.lot2_reply_first
                             held > 0 -> R.string.lot2_buy_more
                             else -> R.string.lot2_buy
                         },

@@ -75,6 +75,8 @@ data class LotteryDraft(
     val minTrustLevel: Int = LOTTERY_MIN_TRUST_LEVEL,
     /** 仅本节点成员可参与: only members of the topic's node may buy tickets. */
     val membersOnly: Boolean = false,
+    /** 回复后才能参与: only people who have replied in the topic may buy tickets. */
+    val replyRequired: Boolean = false,
     /** Turned into an absolute `draw_at` at submit time. */
     val drawDays: Int = 3,
     val levels: List<LotteryLevelDraft> = listOf(LotteryLevelDraft()),
@@ -1101,6 +1103,7 @@ class ComposeViewModel : ViewModel() {
             "max_tickets_per_user":${draft.maxTicketsPerUser},
             "min_trust_level":${draft.minTrustLevel},
             "members_only":${draft.membersOnly},
+            "reply_required":${draft.replyRequired},
             "draw_at":${drawAt.jsonString()},
             "levels":[$levels]}
         """.trimIndent().replace("\n", "")

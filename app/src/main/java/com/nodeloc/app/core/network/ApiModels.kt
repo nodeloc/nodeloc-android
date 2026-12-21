@@ -539,6 +539,10 @@ data class ApiLottery(
     val membersOnly: Boolean = false,
     /** The reader is in the topic's node (its owner counts); older servers leave it out. */
     val viewerIsMember: Boolean? = null,
+    /** 回复后才能参与: buying without a reply in the topic gets 403 `reply_required`. */
+    val replyRequired: Boolean = false,
+    /** The reader has a reply standing in the topic; worked out only for a [replyRequired] lottery, false signed out. */
+    val viewerReplied: Boolean? = null,
     val participantCount: Int? = null,
     val ticketCount: Int? = null,
     val myTickets: Int? = null,

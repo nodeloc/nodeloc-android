@@ -641,6 +641,8 @@
     <string name="lottery_field_trust_level">最低トラストレベル</string>
     <string name="lottery_members_only">このノードのメンバー限定</string>
     <string name="lottery_members_only_hint">「%1$s」に参加している人だけがチケットを購入できます</string>
+    <string name="lottery_reply_required">返信した人だけ参加可能</string>
+    <string name="lottery_reply_required_hint">このトピックに返信してからでないとチケットを購入できません</string>
     <string name="lottery_field_levels">賞</string>
     <string name="lottery_add_level">賞を追加</string>
     <string name="lottery_remove_level">削除</string>
@@ -1975,6 +1977,9 @@
     <string name="lot2_members_only">ノードメンバー限定</string>
     <string name="lot2_members_only_hint">このノードのメンバー限定です。ノードに参加してからどうぞ</string>
     <string name="lot2_join_node">このノードに参加</string>
+    <string name="lot2_reply_required">返信が必要</string>
+    <string name="lot2_reply_required_hint">この抽選に参加するには、先にこのトピックへ返信してください</string>
+    <string name="lot2_reply_first">先に返信</string>
     <string name="lot2_joined_node">ノードに参加しました。チケットを購入できます</string>
     <string name="lot2_participants">参加者</string>
     <string name="lot2_all">すべて</string>

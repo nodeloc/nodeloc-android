@@ -859,6 +859,9 @@ fun ReaderScreen(
                     (sellingLottery.viewerIsMember ?: state.nodeJoined) == false,
                 joiningNode = joiningNode,
                 onJoinNode = viewModel::joinLotteryNode,
+                // Posting a reply reloads the topic, and the lottery with it,
+                // so the bar goes back to 买票 once the reply is in.
+                needsToReply = sellingLottery.replyRequired && sellingLottery.viewerReplied == false,
             )
         } else if (!state.failedToLoad) {
             ReplyBar(

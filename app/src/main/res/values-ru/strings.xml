@@ -678,6 +678,8 @@
     <string name="lottery_field_trust_level">Минимальный уровень доверия</string>
     <string name="lottery_members_only">Только для участников этой ноды</string>
     <string name="lottery_members_only_hint">Билеты могут покупать только вступившие в «%1$s»</string>
+    <string name="lottery_reply_required">Участие только после ответа</string>
+    <string name="lottery_reply_required_hint">Чтобы купить билеты, нужно сначала ответить в этой теме</string>
     <string name="lottery_field_levels">Призы</string>
     <string name="lottery_add_level">Добавить приз</string>
     <string name="lottery_remove_level">Убрать</string>
@@ -2012,6 +2014,9 @@
     <string name="lot2_members_only">Только участники ноды</string>
     <string name="lot2_members_only_hint">Только для участников ноды — вступите, чтобы участвовать</string>
     <string name="lot2_join_node">Вступить в ноду</string>
+    <string name="lot2_reply_required">Нужен ответ в теме</string>
+    <string name="lot2_reply_required_hint">Сначала ответьте в этой теме, чтобы участвовать в розыгрыше</string>
+    <string name="lot2_reply_first">Сначала ответить</string>
     <string name="lot2_joined_node">Вы вступили в ноду — теперь можно купить билеты</string>
     <string name="lot2_participants">Участники</string>
     <string name="lot2_all">Все</string>
