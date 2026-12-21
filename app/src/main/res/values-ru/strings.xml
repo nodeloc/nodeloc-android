@@ -162,6 +162,17 @@
     <string name="reader_repost">Репост</string>
     <string name="reader_reposted">Репост сделан</string>
     <string name="reader_repost_to">Репост в %1$s</string>
+    <string name="repost_badge">Репост</string>
+    <string name="repost_from">Репост из %1$s</string>
+    <string name="repost_stats">Одобрений: %1$s · Комментариев: %2$s</string>
+    <string name="repost_view_original">Открыть исходный пост</string>
+    <string name="repost_gated">Для чтения текста нужен уровень доступа</string>
+    <string name="repost_adult_folded">NSFW-контент свёрнут. Откройте исходный пост, чтобы увидеть его</string>
+    <string name="repost_gone_private">Исходный пост находится в закрытом узле</string>
+    <string name="repost_gone_removed">Исходный пост удалён модератором</string>
+    <string name="repost_gone_deleted">Исходный пост удалён автором</string>
+    <string name="repost_from_private">Репост из закрытого узла</string>
+    <string name="repost_from_gone">Исходного поста больше нет</string>
     <string name="reader_comment">Комментарии</string>
     <string name="reader_like">Нравится</string>
     <string name="vote_upvote">За</string>

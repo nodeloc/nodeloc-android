@@ -161,6 +161,17 @@
     <string name="reader_repost">リポスト</string>
     <string name="reader_reposted">リポストしました</string>
     <string name="reader_repost_to">%1$s にリポストしました</string>
+    <string name="repost_badge">リポスト</string>
+    <string name="repost_from">%1$s からリポスト</string>
+    <string name="repost_stats">賛成 %1$s · コメント %2$s</string>
+    <string name="repost_view_original">元の投稿を見る</string>
+    <string name="repost_gated">本文には閲覧条件があります</string>
+    <string name="repost_adult_folded">NSFW コンテンツは折りたたまれています。元の投稿でご覧ください</string>
+    <string name="repost_gone_private">元の投稿は非公開ノードにあります</string>
+    <string name="repost_gone_removed">元の投稿はモデレーターにより削除されました</string>
+    <string name="repost_gone_deleted">元の投稿は投稿者により削除されました</string>
+    <string name="repost_from_private">非公開ノードからリポスト</string>
+    <string name="repost_from_gone">元の投稿はもうありません</string>
     <string name="reader_comment">コメント</string>
     <string name="reader_like">いいね</string>
     <string name="vote_upvote">賛成</string>

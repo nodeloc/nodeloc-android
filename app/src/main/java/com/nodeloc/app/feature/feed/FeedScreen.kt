@@ -193,6 +193,7 @@ fun FeedScreen(
                             navigator.openTopic(post.id)
                         },
                         onOpenAuthor = { navigator.openProfile(it) },
+                        onOpenTopic = { navigator.openTopic(it) },
                         onShare = {
                             navigator.share(context, "${DiscourseConfig.BASE_URL}/t/${post.id}", post.title)
                         },

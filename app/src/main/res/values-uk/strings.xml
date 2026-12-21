@@ -162,6 +162,17 @@
     <string name="reader_repost">Репост</string>
     <string name="reader_reposted">Репост зроблено</string>
     <string name="reader_repost_to">Репост у %1$s</string>
+    <string name="repost_badge">Репост</string>
+    <string name="repost_from">Репост із %1$s</string>
+    <string name="repost_stats">Схвалень: %1$s · Коментарів: %2$s</string>
+    <string name="repost_view_original">Відкрити оригінальний допис</string>
+    <string name="repost_gated">Для читання тексту потрібен рівень доступу</string>
+    <string name="repost_adult_folded">NSFW-вміст згорнуто. Відкрийте оригінальний допис, щоб побачити його</string>
+    <string name="repost_gone_private">Оригінальний допис розміщено в закритому вузлі</string>
+    <string name="repost_gone_removed">Оригінальний допис видалено модератором</string>
+    <string name="repost_gone_deleted">Оригінальний допис видалено автором</string>
+    <string name="repost_from_private">Репост із закритого вузла</string>
+    <string name="repost_from_gone">Оригінального допису більше немає</string>
     <string name="reader_comment">Коментарі</string>
     <string name="reader_like">Подобається</string>
     <string name="vote_upvote">За</string>

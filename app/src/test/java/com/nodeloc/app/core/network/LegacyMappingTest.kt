@@ -295,6 +295,108 @@ class LegacyMappingTest {
     }
 
     @Test
+    fun `a repost row carries the topic it quotes, clip and pictures included`() {
+        val json = """
+            {"id": 31, "title": "看看这个", "card_media": null, "repost": {
+              "id": 12, "state": "ok", "title": "原帖的标题", "node_slug": "ai", "node_name": "AI", "author": "alice",
+              "created_at": "2026-12-21T10:00:00+08:00", "image_url": "https://www.nodeloc.com/c/1.jpg",
+              "card_media": {
+                "images": [{"url": "https://www.nodeloc.com/c/1.jpg", "original_url": "https://www.nodeloc.com/o/1.jpg", "w": 1280, "h": 720}],
+                "video": {"provider": "upload", "id": "30c7", "url": "https://v.nodeloc.com/30c7/master.m3u8", "poster": "https://v.nodeloc.com/30c7.jpg", "w": 1280, "h": 720}
+              },
+              "excerpt": "原帖正文的开头", "vote_score": 3, "reply_count": 5
+            }}
+        """.trimIndent()
+        val row = Legacy.topicListItem(NodelocApi.json.decodeFromString<ApiTopicSummary>(json), null)
+        val origin = requireNotNull(row.repost)
+        assertTrue(origin.available)
+        assertEquals(12, origin.id)
+        assertEquals("原帖的标题", origin.title)
+        assertEquals("ai", origin.nodeSlug)
+        assertEquals("alice", origin.author)
+        assertEquals("原帖正文的开头", origin.excerpt)
+        assertEquals("https://v.nodeloc.com/30c7/master.m3u8", origin.videoUrl)
+        assertEquals(1280, requireNotNull(origin.cardImages).single().width)
+        assertEquals(3, origin.voteScore)
+        assertEquals(5, origin.replyCount)
+        // The row's own media stays its own; the mapper for the screen decides what is drawn.
+        assertNull(row.topicVideoUrl)
+        // An ordinary row has none.
+        assertNull(Legacy.topicListItem(NodelocApi.json.decodeFromString<ApiTopicSummary>("""{"id": 32, "repost": null}"""), null).repost)
+    }
+
+    @Test
+    fun `a quoted clip that only has a poster shows the poster, and an older card its one picture`() {
+        val poster = Legacy.repost(
+            NodelocApi.json.decodeFromString<ApiRepost>(
+                """{"id": 1, "state": "ok", "title": "t", "card_media": {"video": {"provider": "upload", "poster": "https://v/p.jpg", "w": 720, "h": 1280}}}""",
+            ),
+        )
+        assertNull("still transcoding: nothing to play", poster.videoUrl)
+        assertEquals("https://v/p.jpg", requireNotNull(poster.cardImages).single().url)
+        val old = Legacy.repost(
+            NodelocApi.json.decodeFromString<ApiRepost>("""{"id": 2, "state": "ok", "title": "t", "image_url": "https://s/thumb.jpg"}"""),
+        )
+        assertEquals("https://s/thumb.jpg", requireNotNull(old.cardImages).single().url)
+    }
+
+    @Test
+    fun `an original the reader may not see keeps its id and the reason and nothing else`() {
+        fun map(json: String) = Legacy.repost(NodelocApi.json.decodeFromString<ApiRepost>(json))
+        for (state in listOf("private", "deleted", "removed")) {
+            val gone = map("""{"id": 12, "state": "$state", "unavailable": true, "vote_score": 0, "reply_count": 0}""")
+            assertFalse(gone.available)
+            assertEquals(state, gone.state)
+            assertNull(gone.title)
+        }
+        // Even if a title came along, it is not carried.
+        val leaky = map("""{"id": 12, "state": "private", "unavailable": true, "title": "秘密", "author": "bob", "node_slug": "secret"}""")
+        assertNull(leaky.title)
+        assertNull(leaky.author)
+        assertNull(leaky.nodeSlug)
+        // A state from a newer server is drawn as gone, not as a card with holes in it.
+        val unknown = map("""{"id": 12, "state": "archived", "title": "t"}""")
+        assertFalse(unknown.available)
+        assertEquals("deleted", unknown.state)
+        assertNull(unknown.title)
+    }
+
+    @Test
+    fun `a gated original keeps its title and byline and shows no media or text`() {
+        val gated = Legacy.repost(
+            NodelocApi.json.decodeFromString<ApiRepost>(
+                """
+                {"id": 12, "state": "gated", "title": "有门槛的帖子", "node_slug": "vip", "author": "carol",
+                 "image_url": "https://s/x.jpg", "excerpt": "不该露出来", "card_media": {"images": [{"url": "https://s/x.jpg"}]},
+                 "vote_score": 9, "reply_count": 2}
+                """.trimIndent(),
+            ),
+        )
+        assertTrue(gated.available)
+        assertEquals("gated", gated.state)
+        assertEquals("有门槛的帖子", gated.title)
+        assertEquals("carol", gated.author)
+        assertNull(gated.cardImages)
+        assertNull(gated.videoUrl)
+        assertNull(gated.excerpt)
+    }
+
+    @Test
+    fun `a repost's topic page carries the topic it quotes`() {
+        val page = NodelocApi.json.decodeFromString(ApiTopicPage.serializer(), """
+            {"topic": {"id": 31, "title": "看看这个", "node_slug": "brasil",
+                       "repost": {"id": 12, "state": "ok", "title": "原帖的标题", "node_slug": "ai", "author": "alice",
+                                  "card_media": {"video": {"provider": "upload", "url": "https://v/a.m3u8"}}, "vote_score": 1, "reply_count": 0}},
+             "posts": [{"id": 900, "post_number": 1, "author": "bob", "html": ""}]}
+        """.trimIndent())
+        val topic = Legacy.topicResponse(page, nodeId = null, viewer = Legacy.Viewer(null, false))
+        assertEquals(12, topic.repost?.id)
+        assertEquals("https://v/a.m3u8", topic.repost?.videoUrl)
+        val plain = NodelocApi.json.decodeFromString(ApiTopicPage.serializer(), """{"topic": {"id": 12, "title": "原帖的标题"}, "posts": []}""")
+        assertNull(Legacy.topicResponse(plain, nodeId = null, viewer = Legacy.Viewer(null, false)).repost)
+    }
+
+    @Test
     fun `a youtube card shows its poster cropped to 16 by 9 and plays nothing`() {
         val json = """
             {"id": 10, "title": "t", "card_media": {"video": {"provider": "youtube", "url": "https://youtu.be/x", "poster": "https://i.ytimg.com/x.jpg"}}}

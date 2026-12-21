@@ -281,6 +281,7 @@ fun TagScreen(name: String, navigator: Navigator) {
                         navigator.openTopic(post.id)
                     },
                     onOpenAuthor = { navigator.openProfile(it) },
+                    onOpenTopic = { navigator.openTopic(it) },
                     onShare = { navigator.share(context, "${DiscourseConfig.BASE_URL}/t/${post.id}", post.title) },
                     onVote = { direction, face -> viewModel.vote(post.id, direction, face) },
                 )

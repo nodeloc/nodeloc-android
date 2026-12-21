@@ -163,6 +163,17 @@
     <string name="reader_repost">Kirim ulang</string>
     <string name="reader_reposted">Sudah dikirim ulang</string>
     <string name="reader_repost_to">Dikirim ulang ke %1$s</string>
+    <string name="repost_badge">Kirim ulang</string>
+    <string name="repost_from">Dikirim ulang dari %1$s</string>
+    <string name="repost_stats">%1$s setuju · %2$s komentar</string>
+    <string name="repost_view_original">Lihat postingan asli</string>
+    <string name="repost_gated">Isi postingan punya ambang baca</string>
+    <string name="repost_adult_folded">Konten NSFW dilipat. Buka postingan asli untuk melihatnya</string>
+    <string name="repost_gone_private">Postingan asli ada di node privat</string>
+    <string name="repost_gone_removed">Postingan asli dihapus oleh moderator</string>
+    <string name="repost_gone_deleted">Postingan asli dihapus oleh penulisnya</string>
+    <string name="repost_from_private">Dikirim ulang dari node privat</string>
+    <string name="repost_from_gone">Postingan asli sudah tidak ada</string>
     <string name="reader_comment">Komentar</string>
     <string name="reader_like">Suka</string>
     <string name="vote_upvote">Dukung</string>

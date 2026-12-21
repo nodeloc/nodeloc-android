@@ -162,6 +162,17 @@
     <string name="reader_repost">بازنشر</string>
     <string name="reader_reposted">بازنشر شد</string>
     <string name="reader_repost_to">در %1$s بازنشر شد</string>
+    <string name="repost_badge">بازنشر</string>
+    <string name="repost_from">بازنشر از %1$s</string>
+    <string name="repost_stats">%1$s موافق · %2$s دیدگاه</string>
+    <string name="repost_view_original">دیدن پست اصلی</string>
+    <string name="repost_gated">خواندن متن به سطح مشخصی نیاز دارد</string>
+    <string name="repost_adult_folded">محتوای NSFW جمع شده است. برای دیدنش پست اصلی را باز کنید</string>
+    <string name="repost_gone_private">پست اصلی در یک گره خصوصی است</string>
+    <string name="repost_gone_removed">پست اصلی را ناظر حذف کرده است</string>
+    <string name="repost_gone_deleted">پست اصلی را نویسنده‌اش حذف کرده است</string>
+    <string name="repost_from_private">بازنشر از یک گره خصوصی</string>
+    <string name="repost_from_gone">پست اصلی دیگر وجود ندارد</string>
     <string name="reader_comment">دیدگاه‌ها</string>
     <string name="reader_like">پسند</string>
     <string name="vote_upvote">موافق</string>

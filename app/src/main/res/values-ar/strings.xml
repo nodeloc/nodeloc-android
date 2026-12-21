@@ -163,6 +163,17 @@
     <string name="reader_repost">إعادة نشر</string>
     <string name="reader_reposted">أُعيد النشر</string>
     <string name="reader_repost_to">أُعيد النشر في %1$s</string>
+    <string name="repost_badge">إعادة نشر</string>
+    <string name="repost_from">أُعيد نشره من %1$s</string>
+    <string name="repost_stats">التأييدات: %1$s · التعليقات: %2$s</string>
+    <string name="repost_view_original">عرض المنشور الأصلي</string>
+    <string name="repost_gated">لقراءة النص حدٌّ أدنى من المستوى</string>
+    <string name="repost_adult_folded">محتوى NSFW مطوي. افتح المنشور الأصلي لعرضه</string>
+    <string name="repost_gone_private">المنشور الأصلي في عقدة خاصة</string>
+    <string name="repost_gone_removed">حذف مشرف المنشور الأصلي</string>
+    <string name="repost_gone_deleted">حذف الكاتب المنشور الأصلي</string>
+    <string name="repost_from_private">أُعيد نشره من عقدة خاصة</string>
+    <string name="repost_from_gone">المنشور الأصلي لم يعد موجودًا</string>
     <string name="reader_comment">التعليقات</string>
     <string name="reader_like">إعجاب</string>
     <string name="vote_upvote">تأييد</string>

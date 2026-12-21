@@ -165,6 +165,17 @@
     <string name="reader_repost">转发</string>
     <string name="reader_reposted">已转发</string>
     <string name="reader_repost_to">已转发到 %1$s</string>
+    <string name="repost_badge">转发</string>
+    <string name="repost_from">转发自 %1$s</string>
+    <string name="repost_stats">%1$s 赞同 · %2$s 条评论</string>
+    <string name="repost_view_original">查看原帖</string>
+    <string name="repost_gated">正文有阅读门槛</string>
+    <string name="repost_adult_folded">NSFW 内容已折叠，到原帖查看</string>
+    <string name="repost_gone_private">原帖在一个私密节点里</string>
+    <string name="repost_gone_removed">原帖已被版主移除</string>
+    <string name="repost_gone_deleted">原帖已被作者删除</string>
+    <string name="repost_from_private">转发自一个私密节点</string>
+    <string name="repost_from_gone">原帖已经不在了</string>
     <string name="reader_comment">评论</string>
     <string name="reader_like">点赞</string>
     <string name="vote_upvote">赞</string>

@@ -112,6 +112,42 @@ data class TopicCardImage(
 )
 
 /**
+ * The topic a repost quotes, as far as this reader may see it.
+ *
+ * A repost copies nothing: it points at the original, and the card shows the
+ * original as it is now. [state] is `ok`, `gated` (title and byline only), or
+ * why there is nothing to show: `private`, `deleted`, `removed`.
+ */
+@Serializable
+data class TopicRepost(
+    val id: Int,
+    val state: String = STATE_OK,
+    val title: String? = null,
+    val nodeSlug: String? = null,
+    val nodeName: String? = null,
+    val author: String? = null,
+    val createdAt: String? = null,
+    val excerpt: String? = null,
+    val cardImages: List<TopicCardImage>? = null,
+    /** A playable upload; YouTube and bilibili ride in [cardImages] as their poster. */
+    val videoUrl: String? = null,
+    val voteScore: Int = 0,
+    val replyCount: Int = 0,
+    val adult: Boolean = false,
+) {
+    /** False for the dashed placeholder: nothing of the original may be shown. */
+    val available: Boolean get() = state == STATE_OK || state == STATE_GATED
+
+    companion object {
+        const val STATE_OK = "ok"
+        const val STATE_GATED = "gated"
+        const val STATE_PRIVATE = "private"
+        const val STATE_DELETED = "deleted"
+        const val STATE_REMOVED = "removed"
+    }
+}
+
+/**
  * One resolution in a topic's responsive image set. The field is `thumbnails`
  * (not `topic_thumbnails`), and the largest entry is the original upload.
  */
@@ -174,6 +210,8 @@ data class TopicListItem(
     val cardImages: List<TopicCardImage>? = null,
     /** 抽奖 / 投票 / 红包 / 交易 summary for the row's status strip. */
     val special: TopicSpecial? = null,
+    /** Set on a repost: the topic it quotes. The row's own media is not drawn then. */
+    val repost: TopicRepost? = null,
 
     /**
      * discourse-vote, carried on the row so a feed needs no extra request.
@@ -638,6 +676,8 @@ data class TopicResponse(
      * not send it yet.
      */
     val canAccept: Boolean? = null,
+    /** Set on a repost: the topic it quotes, drawn under the opening post. */
+    val repost: TopicRepost? = null,
 )
 
 /** Only the parts of `details` a private message needs to name itself. */

@@ -162,6 +162,17 @@
     <string name="reader_repost">Đăng lại</string>
     <string name="reader_reposted">Đã đăng lại</string>
     <string name="reader_repost_to">Đã đăng lại vào %1$s</string>
+    <string name="repost_badge">Đăng lại</string>
+    <string name="repost_from">Đăng lại từ %1$s</string>
+    <string name="repost_stats">%1$s tán thành · %2$s bình luận</string>
+    <string name="repost_view_original">Xem bài gốc</string>
+    <string name="repost_gated">Nội dung có ngưỡng đọc</string>
+    <string name="repost_adult_folded">Nội dung NSFW đã được thu gọn. Mở bài gốc để xem</string>
+    <string name="repost_gone_private">Bài gốc nằm trong một nút riêng tư</string>
+    <string name="repost_gone_removed">Bài gốc đã bị điều hành viên gỡ</string>
+    <string name="repost_gone_deleted">Bài gốc đã bị tác giả xóa</string>
+    <string name="repost_from_private">Đăng lại từ một nút riêng tư</string>
+    <string name="repost_from_gone">Bài gốc không còn nữa</string>
     <string name="reader_comment">Bình luận</string>
     <string name="reader_like">Thích</string>
     <string name="vote_upvote">Ủng hộ</string>

@@ -166,6 +166,17 @@
     <string name="reader_repost">Repost</string>
     <string name="reader_reposted">Reposted</string>
     <string name="reader_repost_to">Reposted to %1$s</string>
+    <string name="repost_badge">Repost</string>
+    <string name="repost_from">Reposted from %1$s</string>
+    <string name="repost_stats">%1$s upvotes · %2$s comments</string>
+    <string name="repost_view_original">View original post</string>
+    <string name="repost_gated">The post has a reading threshold</string>
+    <string name="repost_adult_folded">NSFW content is folded. Open the original post to see it</string>
+    <string name="repost_gone_private">The original post is in a private node</string>
+    <string name="repost_gone_removed">The original post was removed by a moderator</string>
+    <string name="repost_gone_deleted">The original post was deleted by its author</string>
+    <string name="repost_from_private">Reposted from a private node</string>
+    <string name="repost_from_gone">The original post is no longer there</string>
     <string name="reader_comment">Comments</string>
     <string name="reader_like">Like</string>
     <string name="vote_upvote">Upvote</string>
