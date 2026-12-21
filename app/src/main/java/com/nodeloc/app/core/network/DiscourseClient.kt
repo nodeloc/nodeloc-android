@@ -1140,7 +1140,15 @@ class DiscourseClient(
         api.getRaw("api/v1/auth/username-check", listOf("username" to username))
         UsernameCheckResponse(available = true)
     } catch (error: DiscourseError.BadResponse) {
-        if (error.code in 400..499) UsernameCheckResponse(available = false) else throw error
+        if (error.code !in 400..499) throw error
+        // The server's own sentence says which it is — taken, too short, a
+        // character it does not allow — and only "taken" is worth suggesting
+        // alternatives for.
+        UsernameCheckResponse(
+            available = false,
+            message = error.fault?.fields?.get("username") ?: error.fault?.messages?.firstOrNull(),
+            taken = error.fault?.type == "username_taken",
+        )
     }
 
     suspend fun honeypot(): HoneypotResponse = HoneypotResponse()
@@ -1300,6 +1308,12 @@ class DiscourseClient(
         call("DELETE", "api/v1/nodes/${nodeSlug(categoryId)}/membership")
         nodesAt = 0
         return NodeMembershipResponse(success = FlexibleBool(true), joined = false)
+    }
+
+    /** Joining by slug, for the places that know a node only by it (signup's recommendations). */
+    suspend fun joinNode(slug: String) {
+        call("PUT", "api/v1/nodes/$slug/membership")
+        nodesAt = 0
     }
 
     /** Leaving by slug, for the places that know a node only by it (its group chat). */

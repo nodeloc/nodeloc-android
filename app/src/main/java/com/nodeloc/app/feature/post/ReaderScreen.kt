@@ -156,6 +156,8 @@ import com.nodeloc.app.feature.media.imageViewerFor
 import com.nodeloc.app.feature.media.VideoViewerOverlay
 import com.nodeloc.app.feature.feed.ReaderSkeleton
 import com.nodeloc.app.feature.feed.RepliesSkeleton
+import com.nodeloc.app.feature.feed.RepostBadge
+import com.nodeloc.app.feature.feed.RepostOriginCard
 import com.nodeloc.app.feature.nav.AppViewModel
 import com.nodeloc.app.feature.nav.LoginPromptContext
 import com.nodeloc.app.feature.nav.Navigator
@@ -495,6 +497,11 @@ fun ReaderScreen(
                             readerCode = readerCode,
                             onTranslate = { viewModel.translate(opId) },
                         )
+                    }
+                    // A repost: the topic it quotes, under whatever the
+                    // reposter wrote. Opens the original.
+                    state.repost?.let { origin ->
+                        RepostOriginCard(origin, onOpen = { navigator.openTopic(origin.id) })
                     }
                     state.lottery?.let { lottery ->
                         LotteryCard(
@@ -1188,6 +1195,7 @@ private fun AuthorHeader(
                 Text("·", style = Type.body(12), color = Nocturne.muted(0.3f))
                 Text(state.createdAt, style = Type.body(12), color = Nocturne.muted(0.45f))
                 PostDeviceBadge(state.firstPostVia)
+                if (state.repost != null) RepostBadge()
                 // After the time rather than on a line of its own: this row is
                 // already the line under the name, and a third one under a
                 // 34dp avatar would leave the header taller than the title it

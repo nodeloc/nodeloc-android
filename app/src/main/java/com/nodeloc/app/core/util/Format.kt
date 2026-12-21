@@ -8,7 +8,10 @@ import com.nodeloc.app.core.model.DiscourseUser
 import com.nodeloc.app.core.model.ImageVariant
 import com.nodeloc.app.core.model.Post
 import com.nodeloc.app.core.model.PostMedia
+import com.nodeloc.app.core.model.RepostCard
+import com.nodeloc.app.core.model.TopicCardImage
 import com.nodeloc.app.core.model.TopicListItem
+import com.nodeloc.app.core.model.TopicRepost
 import com.nodeloc.app.core.model.TopicThumbnail
 import com.nodeloc.app.core.model.VoteDirection
 import com.nodeloc.app.core.network.DiscourseConfig
@@ -144,12 +147,7 @@ object DiscourseFormat {
     fun mediaItems(topic: TopicListItem): List<PostMedia> {
         // The 2.0 list's own card media, sizes and originals included: no
         // file-name guessing needed.
-        topic.cardImages?.takeIf { it.isNotEmpty() }?.let { cards ->
-            return cards.mapNotNull { card ->
-                val url = DiscourseConfig.absoluteUrl(card.url) ?: return@mapNotNull null
-                PostMedia(url = url, width = card.width, height = card.height, fullUrl = DiscourseConfig.absoluteUrl(card.fullUrl))
-            }
-        }
+        topic.cardImages?.takeIf { it.isNotEmpty() }?.let { return cardMedia(it) }
         val first = responsiveMedia(topic.thumbnails)
         val gallery = topic.topicImages.orEmpty()
         if (gallery.size > 1) {
@@ -169,6 +167,12 @@ object DiscourseFormat {
         val url = DiscourseConfig.absoluteUrl(raw) ?: return emptyList()
         val (width, height) = dimensions(raw)
         return listOf(PostMedia(url = url, width = width, height = height))
+    }
+
+    /** `card_media` pictures as the card draws them. */
+    fun cardMedia(cards: List<TopicCardImage>): List<PostMedia> = cards.mapNotNull { card ->
+        val url = DiscourseConfig.absoluteUrl(card.url) ?: return@mapNotNull null
+        PostMedia(url = url, width = card.width, height = card.height, fullUrl = DiscourseConfig.absoluteUrl(card.fullUrl))
     }
 
     private fun responsiveMedia(thumbnails: List<TopicThumbnail>?): PostMedia? {
@@ -230,7 +234,9 @@ object FeedMapper {
         category: DiscourseCategory? = null,
     ): Post {
         val author = topic.posters?.firstNotNullOfOrNull { poster -> poster.userId?.let { usersById[it] } }
-        val media = DiscourseFormat.mediaItems(topic)
+        // A repost's own first post holds only what the reposter wrote; the
+        // picture on its card is the original's, carried on [Post.repost].
+        val media = if (topic.repost != null) emptyList() else DiscourseFormat.mediaItems(topic)
         val letter = (author?.username ?: category?.name ?: "N").take(1).uppercase()
         // Brand new, or read progress trailing the latest post.
         val hasUnreadPosts = topic.lastReadPostNumber != null &&
@@ -267,7 +273,7 @@ object FeedMapper {
             authorName = author?.name,
             media = media,
             tags = topic.tags.orEmpty().mapNotNull { it.name },
-            videoUrl = DiscourseConfig.absoluteUrl(topic.topicVideoUrl),
+            videoUrl = if (topic.repost != null) null else DiscourseConfig.absoluteUrl(topic.topicVideoUrl),
             categoryId = topic.categoryId,
             // Only where discourse-vote serialized a score: that is the
             // plugin's own signal that voting applies to this row, and the app
@@ -278,6 +284,34 @@ object FeedMapper {
             opPostId = topic.opPostId,
             canVoteDown = topic.opCanVoteDown,
             special = topic.special,
+            repost = topic.repost?.let(::repost),
+        )
+    }
+
+    /**
+     * The quoted topic of a repost, for the row and for the reader.
+     *
+     * An adult original keeps its title and byline and loses the rest, here
+     * rather than at each place that draws it: the card says it is folded and
+     * the original is one tap away, where the reader's own setting applies.
+     */
+    fun repost(origin: TopicRepost): RepostCard {
+        if (!origin.available) return RepostCard(id = origin.id, state = origin.state)
+        val folded = origin.adult
+        val media = if (folded) emptyList() else DiscourseFormat.cardMedia(origin.cardImages.orEmpty())
+        return RepostCard(
+            id = origin.id,
+            state = origin.state,
+            title = origin.title.orEmpty(),
+            node = origin.nodeSlug?.takeIf { it.isNotBlank() }?.let { "n/$it" }.orEmpty(),
+            author = origin.author?.takeIf { it.isNotBlank() }?.let { "u/$it" }.orEmpty(),
+            time = DiscourseFormat.relative(origin.createdAt),
+            excerpt = if (folded) "" else DiscourseFormat.plainText(origin.excerpt),
+            media = media,
+            videoUrl = if (folded) null else DiscourseConfig.absoluteUrl(origin.videoUrl),
+            score = origin.voteScore,
+            comments = origin.replyCount,
+            adult = origin.adult,
         )
     }
 }

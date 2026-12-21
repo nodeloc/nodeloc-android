@@ -20,6 +20,7 @@ import com.nodeloc.app.core.model.PostLottery
 import com.nodeloc.app.core.model.PostPoll
 import com.nodeloc.app.core.model.PostReaction
 import com.nodeloc.app.core.model.ReplySort
+import com.nodeloc.app.core.model.RepostCard
 import com.nodeloc.app.core.model.TopicPost
 import com.nodeloc.app.core.model.NodeFlair
 import com.nodeloc.app.core.model.PostedVia
@@ -32,6 +33,7 @@ import com.nodeloc.app.core.model.VoteDirection
 import com.nodeloc.app.core.network.ApiPollVoter
 import com.nodeloc.app.core.network.DiscourseConfig
 import com.nodeloc.app.core.util.DiscourseFormat
+import com.nodeloc.app.core.util.FeedMapper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
@@ -148,6 +150,12 @@ data class ReaderState(
      */
     val nodeJoined: Boolean? = null,
     val redEnvelope: TopicRedEnvelope? = null,
+    /**
+     * Set on a repost: the topic it quotes. The opening post of a repost holds
+     * only what the reposter wrote, which is often nothing — the original's
+     * title, pictures and clip are here.
+     */
+    val repost: RepostCard? = null,
     val totalReplyCount: Int = 0,
     val replySort: ReplySort = ReplySort.Old,
     val isLoading: Boolean = false,
@@ -415,6 +423,7 @@ class ReaderViewModel : ViewModel() {
                     myPollVotes = first?.pollsVotes.orEmpty(),
                     lottery = first?.lottery,
                     redEnvelope = topic.redEnvelope,
+                    repost = topic.repost?.let(FeedMapper::repost),
                     canAccept = topic.canAccept ?: topic.tagNames.any { it.equals(HELP_TAG, ignoreCase = true) },
                     tags = topic.tagNames,
                     totalReplyCount = ((topic.postsCount ?: 1) - 1).coerceAtLeast(0),

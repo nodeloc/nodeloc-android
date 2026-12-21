@@ -4,12 +4,16 @@ import android.content.Context
 import android.net.Uri
 import androidx.annotation.StringRes
 import com.nodeloc.app.R
+import com.nodeloc.app.core.util.runCatchingCancellable
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.add
 
 /**
  * Login/signup outcomes the UI branches on.
@@ -42,6 +46,32 @@ sealed interface SignupResult {
     data object SignedIn : SignupResult
     data class NeedsActivation(val message: String) : SignupResult
 }
+
+/** One 兴趣标签 offered at the last signup step. */
+@Serializable
+data class ApiInterest(val id: Long = 0, val name: String = "")
+
+/** `GET /api/v1/interests`: what can be picked, and how many the step asks for. */
+@Serializable
+data class ApiInterestChoices(
+    val interests: List<ApiInterest> = emptyList(),
+    val min: Int = 3,
+    val max: Int = 30,
+)
+
+/** A node recommended from the picked interests (`GET /api/v1/me/interest-nodes`). */
+@Serializable
+data class ApiSuggestedNode(
+    val slug: String = "",
+    val name: String = "",
+    val color: String? = null,
+    val description: String? = null,
+    val logoUrl: String? = null,
+    val memberCount: Int = 0,
+)
+
+@Serializable
+internal data class ApiSuggestedNodes(val nodes: List<ApiSuggestedNode> = emptyList())
 
 /**
  * Signing in against the native API (docs/specs/mobile-api.md, 登录).
@@ -244,7 +274,46 @@ class AuthService(
     }
 
     /**
-     * The one-page registration (mobile-api.md 注册). With a verified email
+     * The second step's 验证 (`POST auth/register/email-code/check`): is this
+     * the code that was mailed? It is not spent here — registering sends it
+     * again and that is where it counts.
+     *
+     * A server from before the guided signup has no such endpoint and answers
+     * 404; that is "cannot tell yet", not "wrong", so the step moves on and a
+     * bad code comes back from [register] as an `email_code` field error.
+     */
+    suspend fun checkSignupEmailCode(email: String, code: String) {
+        try {
+            client.api.sendRaw(
+                "POST",
+                "api/v1/auth/register/email-code/check",
+                buildJsonObject {
+                    put("email", email.trim())
+                    put("code", code.trim())
+                },
+            )
+        } catch (error: DiscourseError.BadResponse) {
+            if (error.code == 404) return
+            throw rejected(error)
+        }
+    }
+
+    /**
+     * The 兴趣标签 list for the last step, or null when there is none to show:
+     * the list is empty, the server predates it, or it could not be reached.
+     * All three mean the same thing to the form — three steps instead of four.
+     */
+    suspend fun signupInterests(): ApiInterestChoices? =
+        runCatchingCancellable { client.api.get<ApiInterestChoices>("api/v1/interests") }
+            .getOrNull()
+            ?.takeIf { it.interests.isNotEmpty() }
+
+    /** Nodes worth joining given what was just picked; needs the new session. */
+    suspend fun suggestedNodes(limit: Int = 3): List<ApiSuggestedNode> =
+        client.api.get<ApiSuggestedNodes>("api/v1/me/interest-nodes", listOf("limit" to limit.toString())).nodes
+
+    /**
+     * The registration itself (mobile-api.md 注册). With a verified email
      * code the server signs the account straight in when no review is
      * needed. 人机验证 is asked for only if the server says so: a code sent
      * moments ago already passed it for this address.
@@ -256,6 +325,10 @@ class AuthService(
         emailCode: String,
         inviteCode: String?,
         reason: String?,
+        /** 昵称; blank leaves the account showing its username alone. */
+        name: String? = null,
+        /** Picked 兴趣标签 ids. Left out entirely when empty: a server without the step refuses unknown fields. */
+        interests: List<Long> = emptyList(),
     ): SignupResult {
         val user = username.trim()
         val mail = email.trim()
@@ -269,11 +342,13 @@ class AuthService(
                     "api/v1/auth/register",
                     buildJsonObject {
                         put("username", user)
+                        name?.trim()?.takeIf { it.isNotEmpty() }?.let { put("name", it) }
                         put("email", mail)
                         put("password", password)
                         emailCode.trim().takeIf { it.isNotEmpty() }?.let { put("email_code", it) }
                         invite.forEach { (key, value) -> put(key, value) }
                         reason?.trim()?.takeIf { it.isNotEmpty() }?.let { put("reason", it) }
+                        if (interests.isNotEmpty()) putJsonArray("interests") { interests.forEach { add(it) } }
                         captcha?.let { put("captcha", it) }
                         put("device", device())
                     },

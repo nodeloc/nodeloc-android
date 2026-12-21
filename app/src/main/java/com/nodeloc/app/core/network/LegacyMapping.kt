@@ -52,26 +52,8 @@ object Legacy {
         // the old one as two post numbers; this rebuilds the pair.
         val highest = if (lastRead != null) lastRead + topic.unreadCount else replies + 1
         val images = topic.images.orEmpty().ifEmpty { listOfNotNull(topic.imageUrl) }
-        val card = topic.cardMedia
-        val video = card?.video
-        // Only an upload plays in the card; YouTube and bilibili show their poster.
-        val playable = video?.url?.takeIf { video?.provider == "upload" && it.isNotBlank() }
-        val cardImages = card?.images.orEmpty().filter { it.url.isNotBlank() }
-            .map { TopicCardImage(url = it.url, fullUrl = it.originalUrl, width = it.w, height = it.h) }
-            .ifEmpty {
-                // No pictures, but a video: its poster stands in, as the clip's
-                // backdrop or as the picture itself. YouTube's is 4:3 with the
-                // 16:9 frame letterboxed inside, so it is sized 16:9 to crop the bars.
-                val poster = video?.poster?.takeIf { it.isNotBlank() }
-                if (poster == null) emptyList()
-                else listOf(
-                    TopicCardImage(
-                        url = poster,
-                        width = if (video?.provider == "youtube") 1600 else video?.w,
-                        height = if (video?.provider == "youtube") 900 else video?.h,
-                    ),
-                )
-            }
+        val playable = playableVideo(topic.cardMedia)
+        val cardImages = cardImages(topic.cardMedia)
         return TopicListItem(
             id = topic.id,
             title = topic.title,
@@ -91,6 +73,7 @@ object Legacy {
             topicImages = images.takeIf { it.size > 1 },
             cardImages = cardImages.takeIf { it.isNotEmpty() },
             special = topic.special?.let(::special),
+            repost = topic.repost?.let(::repost),
             topicVideoUrl = playable,
             posters = topic.author?.let { listOf(TopicPoster(userId = topic.authorId ?: syntheticUserId(it))) },
             tags = topic.tags.map { TopicTag(name = it, slug = it) },
@@ -98,6 +81,67 @@ object Legacy {
             opPostId = topic.firstPostId,
             opVoteDirection = topic.viewerVote?.let(::direction),
             opCanVoteDown = topic.firstPostId != null,
+        )
+    }
+
+    /** Only an upload plays in the card; YouTube and bilibili show their poster. */
+    private fun playableVideo(card: ApiCardMedia?): String? {
+        val video = card?.video ?: return null
+        return video.url?.takeIf { video.provider == "upload" && it.isNotBlank() }
+    }
+
+    private fun cardImages(card: ApiCardMedia?): List<TopicCardImage> {
+        val video = card?.video
+        return card?.images.orEmpty().filter { it.url.isNotBlank() }
+            .map { TopicCardImage(url = it.url, fullUrl = it.originalUrl, width = it.w, height = it.h) }
+            .ifEmpty {
+                // No pictures, but a video: its poster stands in, as the clip's
+                // backdrop or as the picture itself. YouTube's is 4:3 with the
+                // 16:9 frame letterboxed inside, so it is sized 16:9 to crop the bars.
+                val poster = video?.poster?.takeIf { it.isNotBlank() }
+                if (poster == null) emptyList()
+                else listOf(
+                    TopicCardImage(
+                        url = poster,
+                        width = if (video.provider == "youtube") 1600 else video.w,
+                        height = if (video.provider == "youtube") 900 else video.h,
+                    ),
+                )
+            }
+    }
+
+    /**
+     * The topic a repost quotes. What the server withheld stays withheld: an
+     * unavailable original keeps only its id and the reason, and a state this
+     * build has not heard of is drawn as one that is gone rather than guessed at.
+     */
+    fun repost(r: ApiRepost): TopicRepost {
+        val known = r.state == TopicRepost.STATE_OK || r.state == TopicRepost.STATE_GATED
+        if (r.unavailable || !known) {
+            val why = r.state.takeIf {
+                it == TopicRepost.STATE_PRIVATE || it == TopicRepost.STATE_REMOVED
+            } ?: TopicRepost.STATE_DELETED
+            return TopicRepost(id = r.id, state = why)
+        }
+        val gated = r.state == TopicRepost.STATE_GATED
+        val images = if (gated) emptyList() else cardImages(r.cardMedia).ifEmpty {
+            // A server from before `card_media` rode on the card still names one picture.
+            listOfNotNull(r.imageUrl?.takeIf { it.isNotBlank() }?.let { TopicCardImage(url = it) })
+        }
+        return TopicRepost(
+            id = r.id,
+            state = r.state,
+            title = r.title,
+            nodeSlug = r.nodeSlug,
+            nodeName = r.nodeName,
+            author = r.author,
+            createdAt = r.createdAt,
+            excerpt = r.excerpt?.takeIf { !gated && it.isNotBlank() },
+            cardImages = images.takeIf { it.isNotEmpty() },
+            videoUrl = if (gated) null else playableVideo(r.cardMedia),
+            voteScore = r.voteScore,
+            replyCount = r.replyCount,
+            adult = r.adult,
         )
     }
 
@@ -226,6 +270,7 @@ object Legacy {
             postStream = PostStream(posts = posts, stream = posts.map { it.id }),
             tagNames = topic.tags,
             canAccept = topic.canAccept,
+            repost = topic.repost?.let(::repost),
         )
     }
 

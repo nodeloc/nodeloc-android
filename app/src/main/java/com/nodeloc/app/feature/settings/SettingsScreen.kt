@@ -374,12 +374,20 @@ private fun AccountTab(state: AccountSettingsState, viewModel: AccountSettingsVi
         AccountDialog.Delete -> SetFormDialog(
             title = stringResource(R.string.settings2_delete_title),
             detail = stringResource(R.string.settings2_delete_body),
-            fields = listOf(secretField),
+            fields = listOf(
+                secretField,
+                SetField(
+                    stringResource(R.string.settings2_delete_reason),
+                    multiline = true,
+                    maxLength = DELETE_REASON_MAX,
+                    required = false,
+                ),
+            ),
             confirmLabel = stringResource(R.string.settings2_delete_confirm),
             danger = true,
             onDismiss = { dialog = null },
-        ) { (secret) ->
-            viewModel.deleteAccount(secret) {
+        ) { (secret, reason) ->
+            viewModel.deleteAccount(secret, reason) {
                 dialog = null
                 app.signOut()
                 navigator.back()
@@ -644,6 +652,9 @@ private fun PrefsRows(top: Int, onGames: () -> Unit) {
 }
 
 private const val LANGUAGE_SYSTEM = "system"
+
+/** The server's limit on why an account asks to be deleted (`reason`), in characters. */
+private const val DELETE_REASON_MAX = 500
 
 @androidx.annotation.StringRes
 private fun homeLabel(value: String): Int = when (value) {

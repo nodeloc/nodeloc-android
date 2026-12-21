@@ -40,6 +40,31 @@ data class PostMedia(
     val fullSizeUrl: String get() = fullUrl ?: bestUrl(2048)
 }
 
+/**
+ * The topic a repost quotes, ready to draw: in a feed row and under the
+ * opening post of the repost itself.
+ */
+data class RepostCard(
+    val id: Int,
+    /** One of [TopicRepost]'s states. */
+    val state: String,
+    val title: String = "",
+    /** `n/slug`, empty when the original may not be named. */
+    val node: String = "",
+    /** `u/name`. */
+    val author: String = "",
+    val time: String = "",
+    val excerpt: String = "",
+    val media: List<PostMedia> = emptyList(),
+    val videoUrl: String? = null,
+    val score: Int = 0,
+    val comments: Int = 0,
+    val adult: Boolean = false,
+) {
+    val available: Boolean get() = state == TopicRepost.STATE_OK || state == TopicRepost.STATE_GATED
+    val gated: Boolean get() = state == TopicRepost.STATE_GATED
+}
+
 /** A feed row: the shared shape behind all three reading modes. */
 data class Post(
     val id: Int,
@@ -77,6 +102,8 @@ data class Post(
     val canVoteDown: Boolean = false,
     /** 抽奖 / 投票 / 红包 / 交易: the status strip (or, compact, the chip) under the title. */
     val special: TopicSpecial? = null,
+    /** Set on a repost: the quoted topic, drawn in place of the row's own media. */
+    val repost: RepostCard? = null,
 ) {
     /** `u/name`, for lists where every row is already in the same node. */
     val authorHandle: String? get() = authorUsername?.takeIf { it.isNotBlank() }?.let { "u/$it" }

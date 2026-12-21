@@ -99,6 +99,36 @@ data class ApiTopicSummary(
     val adult: Boolean = false,
     /** The topic's lottery, poll, red envelope or trade, summed up for the list's status strip. */
     val special: ApiTopicSpecial? = null,
+    /** The topic a repost quotes; null on anything that is not a repost. */
+    val repost: ApiRepost? = null,
+)
+
+/**
+ * `repost` on a list row and on a topic (mobile-api.md 主题列表): the topic a
+ * repost quotes, as the reader may see it now.
+ *
+ * `ok` carries the whole card; `gated` the title and byline but neither media
+ * nor excerpt (the reader's level is under the topic's threshold). Anything
+ * else comes with [unavailable] and nothing but the id and the reason:
+ * `private`, `deleted` (by its author) or `removed` (by a moderator).
+ */
+@Serializable
+data class ApiRepost(
+    val id: Int = 0,
+    val state: String = "",
+    val unavailable: Boolean = false,
+    val title: String? = null,
+    val nodeSlug: String? = null,
+    val nodeName: String? = null,
+    val author: String? = null,
+    val createdAt: String? = null,
+    val imageUrl: String? = null,
+    /** The quoted topic's own card media, the same shape a list row carries (2026-12-22). */
+    val cardMedia: ApiCardMedia? = null,
+    val excerpt: String? = null,
+    val voteScore: Int = 0,
+    val replyCount: Int = 0,
+    val adult: Boolean = false,
 )
 
 /**
@@ -259,6 +289,8 @@ data class ApiTopicDetail(
     val createdAt: String? = null,
     val viewerFollowing: Boolean? = null,
     val canAccept: Boolean? = null,
+    /** Present only on a repost: the quoted topic, as on a list row. */
+    val repost: ApiRepost? = null,
 )
 
 @Serializable

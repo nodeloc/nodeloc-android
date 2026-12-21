@@ -391,12 +391,17 @@ class AccountSettingsViewModel : ViewModel() {
         }
     }
 
-    fun deleteAccount(secret: String, onDeleted: () -> Unit) {
+    /**
+     * Files the request to delete the account. The server has signed every
+     * device out by the time this returns, so [onRequested] signs this one out
+     * too; signing back in is how the request is withdrawn.
+     */
+    fun deleteAccount(secret: String, reason: String, onRequested: () -> Unit) {
         viewModelScope.launch {
-            runCatchingCancellable { api.deleteAccount(secret) }
+            runCatchingCancellable { api.deleteAccount(secret, reason) }
                 .onSuccess {
                     ToastCenter.show(R.string.settings2_deleted)
-                    onDeleted()
+                    onRequested()
                 }
                 .onFailure { ToastCenter.showError(it) }
         }
