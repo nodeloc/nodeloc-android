@@ -1228,7 +1228,14 @@ data class SessionTrustResponse(
 
 
 @Serializable
-data class UsernameCheckResponse(val available: Boolean? = null, val suggestion: String? = null)
+data class UsernameCheckResponse(
+    val available: Boolean? = null,
+    val suggestion: String? = null,
+    /** Why not, in the server's words. */
+    val message: String? = null,
+    /** Somebody has it, as opposed to it being malformed. */
+    val taken: Boolean = false,
+)
 
 /**
  * `session/hp.json`. The two values a signup has to echo back to prove it came

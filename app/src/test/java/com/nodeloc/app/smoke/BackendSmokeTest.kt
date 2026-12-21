@@ -1,8 +1,11 @@
 package com.nodeloc.app.smoke
 
 import com.nodeloc.app.core.model.VoteDirection
+import com.nodeloc.app.core.network.ApiInterestChoices
+import com.nodeloc.app.core.network.ApiSuggestedNodes
 import com.nodeloc.app.core.network.DiscourseAuth
 import com.nodeloc.app.core.network.DiscourseClient
+import com.nodeloc.app.core.network.DiscourseError
 import com.nodeloc.app.core.network.InMemoryCookieStorage
 import com.nodeloc.app.core.network.MessageBusClient
 import com.nodeloc.app.core.network.NodelocApi
@@ -304,5 +307,50 @@ class BackendSmokeTest {
         val second = alice.topics("best", 1).topicList.topics.map { it.id }
         step("recommended", "${first.size} then ${second.size}, overlap ${first.intersect(second.toSet()).size}")
         assertTrue("page two repeats page one", first.intersect(second.toSet()).isEmpty())
+    }
+
+    /**
+     * What the guided signup reads before there is an account, and what its
+     * welcome page reads just after: the 兴趣标签 list, the code check's
+     * refusal, the username check's "taken", and the recommended nodes.
+     * Registering itself needs the mailed code, which a test cannot read.
+     */
+    @Test
+    fun `the guided signup's endpoints answer in the shapes the form reads`() = runBlocking {
+        assumeTrue("NODELOC_SMOKE_URL not set", !base.isNullOrEmpty())
+        val guest = DiscourseClient("smoke-guest", DiscourseAuth(), PersistentCookieJar(InMemoryCookieStorage()), base!!)
+
+        val choices = guest.api.get<ApiInterestChoices>("api/v1/interests")
+        step("interests", "${choices.interests.size} to pick from, min ${choices.min}, max ${choices.max}")
+        assertTrue("min is positive", choices.min > 0)
+        assertTrue("every interest has an id and a name", choices.interests.all { it.id > 0 && it.name.isNotBlank() })
+
+        // A code nobody was sent: refused under the field the form shows it at.
+        val refused = runCatching {
+            guest.api.sendRaw(
+                "POST",
+                "api/v1/auth/register/email-code/check",
+                buildJsonObject {
+                    put("email", "nobody@example.com")
+                    put("code", "000000")
+                },
+            )
+        }.exceptionOrNull() as? DiscourseError.BadResponse
+        step("code check", "${refused?.code} ${refused?.fault?.fields}")
+        assertEquals(422, refused?.code)
+        assertNotNull("the refusal names the email_code field", refused?.fault?.fields?.get("email_code"))
+
+        val taken = guest.checkUsername("alice")
+        step("username", "available=${taken.available} taken=${taken.taken} message=${taken.message}")
+        assertEquals(false, taken.available)
+        assertTrue("alice exists, so the name is taken rather than malformed", taken.taken)
+        assertNotNull(taken.message)
+        assertEquals(true, guest.checkUsername("smoke_free_${System.currentTimeMillis() % 100000}").available)
+
+        val alice = signedIn("alice")
+        val nodes = alice.api.get<ApiSuggestedNodes>("api/v1/me/interest-nodes", listOf("limit" to "3")).nodes
+        step("suggested nodes", nodes.map { it.slug })
+        assertTrue("at most the three asked for", nodes.size <= 3)
+        assertTrue("each has a slug to join by", nodes.all { it.slug.isNotBlank() })
     }
 }

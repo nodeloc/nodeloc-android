@@ -1,6 +1,7 @@
 package com.nodeloc.app.feature.auth
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,6 +28,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -78,20 +81,25 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.X
 import com.nodeloc.app.R
 import com.nodeloc.app.ServiceLocator
+import com.nodeloc.app.core.design.Avatar
 import com.nodeloc.app.core.design.FieldSurface
 import com.nodeloc.app.core.design.FilledAccentButton
 import com.nodeloc.app.core.design.HeaderIconButton
 import com.nodeloc.app.core.design.Nocturne
 import com.nodeloc.app.core.design.NodelocLogo
+import com.nodeloc.app.core.design.PrimaryButton
 import com.nodeloc.app.core.design.Radius
+import com.nodeloc.app.core.design.RemoteAvatar
 import com.nodeloc.app.core.design.SecondaryButton
 import com.nodeloc.app.core.design.Space
 import com.nodeloc.app.core.design.Type
 import com.nodeloc.app.core.model.AuthProvider
+import com.nodeloc.app.core.network.DiscourseConfig
 import com.nodeloc.app.core.network.SignupResult
 import com.nodeloc.app.feature.nav.AppViewModel
 import com.nodeloc.app.feature.nav.Navigator
 import com.nodeloc.app.feature.nav.Route
+import com.nodeloc.app.feature.node.nodeColor
 
 /**
  * The whole auth flow lives in its own nested graph, so signing in never
@@ -144,7 +152,7 @@ fun AuthNavHost(app: AppViewModel, navigator: Navigator, startAtSignup: Boolean 
                 viewModel = viewModel,
                 // Opened from 注册 this page is the root of the stack, and
                 // popping the root does nothing: back has to leave the flow.
-                onBack = { if (controller.previousBackStackEntry != null) controller.popBackStack() else navigator.back() },
+                onLeave = { if (controller.previousBackStackEntry != null) controller.popBackStack() else navigator.back() },
                 onLogin = {
                     if (controller.previousBackStackEntry != null) controller.popBackStack()
                     else controller.navigate(Route.AuthLogin) { popUpTo(Route.SignupEmail) { inclusive = true } }
@@ -152,14 +160,23 @@ fun AuthNavHost(app: AppViewModel, navigator: Navigator, startAtSignup: Boolean 
                 onSocial = { viewModel.startSocialLogin(context, it) },
                 onResult = { result ->
                     when (result) {
+                        // The welcome page takes over from here; leaving it is
+                        // what ends the flow, so the session is only refreshed.
                         is SignupResult.SignedIn -> {
                             app.refreshSession()
                             app.refreshBadge()
-                            navigator.finishAuth()
                         }
-                        is SignupResult.NeedsActivation ->
-                            controller.navigate(Route.SignupActivation(viewModel.register.value.email.trim()))
+                        is SignupResult.NeedsActivation -> {
+                            val email = viewModel.register.value.email.trim()
+                            viewModel.finishRegister()
+                            controller.navigate(Route.SignupActivation(email))
+                        }
                     }
+                },
+                onFinish = { guide ->
+                    viewModel.finishRegister()
+                    navigator.finishAuth()
+                    if (guide) navigator.openOnboardingGuide()
                 },
             )
         }
@@ -178,9 +195,12 @@ fun AuthNavHost(app: AppViewModel, navigator: Navigator, startAtSignup: Boolean 
 
 @Composable
 private fun AuthScaffold(
-    title: String,
+    /** null leaves the wordmark and heading out, for a page that draws its own top. */
+    title: String?,
     onBack: (() -> Unit)? = null,
     trailing: @Composable (() -> Unit)? = null,
+    /** The guided signup's place: this step (from 1) of that many, drawn as segments beside the back arrow. */
+    progress: Pair<Int, Int>? = null,
     /**
      * The step's one button. Pinned above the keyboard rather than left at the
      * end of the fields: on a short screen it was the first thing the keyboard
@@ -211,7 +231,30 @@ private fun AuthScaffold(
             if (onBack != null) {
                 HeaderIconButton(Lucide.ArrowLeft, stringResource(R.string.common_back), onClick = onBack)
             }
-            Spacer(Modifier.weight(1f))
+            if (progress != null) {
+                val (at, total) = progress
+                Row(
+                    Modifier.weight(1f).padding(start = if (onBack != null) 8.dp else 0.dp, end = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    repeat(total) { index ->
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .height(4.dp)
+                                .clip(CircleShape)
+                                .background(if (index < at) Nocturne.accent else Nocturne.divider),
+                        )
+                    }
+                }
+                Text(
+                    stringResource(R.string.signup_position, at, total),
+                    style = Type.body(13),
+                    color = Nocturne.textSecondary,
+                )
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
             trailing?.invoke()
         }
         Column(
@@ -225,8 +268,10 @@ private fun AuthScaffold(
             // The wordmark, not `NodelocLoader` — that one is the app's
             // spinner, and above a form it read as a screen that never
             // finished loading.
-            NodelocLogo(height = 30.dp)
-            Text(title, style = Type.heading(26, FontWeight.Bold), color = Nocturne.text)
+            if (title != null) {
+                NodelocLogo(height = 30.dp)
+                Text(title, style = Type.heading(26, FontWeight.Bold), color = Nocturne.text)
+            }
             content()
             // Enough that the last field can clear the pinned button when the
             // keyboard brings it into view.
@@ -260,6 +305,8 @@ private fun AuthField(
     focusRequester: FocusRequester? = null,
     imeAction: ImeAction = ImeAction.Next,
     onImeAction: (() -> Unit)? = null,
+    /** Fixed text ahead of what is typed, e.g. `u/`; it is not part of the value. */
+    prefix: String? = null,
     onValueChange: (String) -> Unit,
 ) {
     // Focusing a field only guarantees the caret is revealed, which leaves the
@@ -317,10 +364,15 @@ private fun AuthField(
                         },
                     ),
                 decorationBox = { inner ->
-                    if (value.isEmpty() && placeholder.isNotEmpty()) {
-                        Text(placeholder, style = Type.body(15), color = Nocturne.muted(0.3f))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (prefix != null) Text(prefix, style = Type.body(15), color = Nocturne.textSecondary)
+                        Box(Modifier.weight(1f)) {
+                            if (value.isEmpty() && placeholder.isNotEmpty()) {
+                                Text(placeholder, style = Type.body(15), color = Nocturne.muted(0.3f))
+                            }
+                            inner()
+                        }
                     }
-                    inner()
                 },
             )
         }
@@ -470,21 +522,136 @@ private fun LoginScreen(
 }
 
 /**
- * 注册 nodeloc (App-Android-Register), one page: the email gets a 6-digit
- * code first, and registering with it verifies the address and — where no
- * review is needed — signs the new account in. The username is checked as it
- * is typed; the invite code is optional; 申请理由 shows only once the server
- * asks for it. 人机验证 comes from the server's config, through [Captcha].
+ * 注册, guided (web Signup / Mobile-Signup): 邮箱 → 验证 → 资料 → 兴趣, one
+ * step on screen at a time, then a welcome page. Nothing is registered until
+ * the last step; what the server refuses there sends the user back to the
+ * step that owns the field. 申请理由 shows only once the server asks for it,
+ * and 人机验证 comes from the server's config, through [Captcha]. Without
+ * 兴趣标签 to offer the form ends at 资料.
  */
 @Composable
 private fun RegisterScreen(
     viewModel: AuthViewModel,
-    onBack: () -> Unit,
+    onLeave: () -> Unit,
     onLogin: () -> Unit,
     onSocial: (String) -> Unit,
     onResult: (SignupResult) -> Unit,
+    onFinish: (guide: Boolean) -> Unit,
 ) {
     val state by viewModel.register.collectAsState()
+    LaunchedEffect(Unit) { viewModel.loadRegisterInterests() }
+
+    val done = state.done
+    if (done != null) {
+        // The account exists: "back" into the steps would only invite a second attempt.
+        BackHandler { onFinish(false) }
+        RegisterWelcome(done, onToggleNode = viewModel::toggleSuggestedNode, onFinish = onFinish)
+        return
+    }
+
+    val back = { if (!viewModel.registerBack()) onLeave() }
+    BackHandler(enabled = state.step != RegisterStep.Email || state.isSubmitting, onBack = back)
+    val progress = state.steps.indexOf(state.step) + 1 to state.steps.size
+    val finishLabel = stringResource(if (state.needsReason) R.string.signup_finish_review else R.string.signup_finish)
+    val errorLine: @Composable () -> Unit = {
+        state.error?.let {
+            Text(it, style = Type.body(13), color = Nocturne.danger, modifier = Modifier.padding(bottom = Space.s3))
+        }
+    }
+
+    when (state.step) {
+        RegisterStep.Email -> AuthScaffold(
+            title = stringResource(R.string.signup_email_title),
+            onBack = back,
+            progress = progress,
+            action = {
+                errorLine()
+                FilledAccentButton(
+                    stringResource(R.string.register_send_code),
+                    loading = state.sendingCode,
+                ) { viewModel.sendRegisterCode() }
+            },
+        ) { RegisterEmailStep(state, viewModel, onLogin, onSocial) }
+
+        RegisterStep.Code -> AuthScaffold(
+            title = stringResource(R.string.signup_code_title),
+            onBack = back,
+            progress = progress,
+            action = {
+                errorLine()
+                FilledAccentButton(
+                    stringResource(R.string.signup_verify),
+                    loading = state.verifying,
+                    onClick = viewModel::verifyRegisterCode,
+                )
+            },
+        ) { RegisterCodeStep(state, viewModel) }
+
+        RegisterStep.Profile -> AuthScaffold(
+            title = stringResource(R.string.signup_profile_title),
+            onBack = back,
+            progress = progress,
+            action = {
+                errorLine()
+                FilledAccentButton(
+                    if (state.hasInterests) stringResource(R.string.signup_next) else finishLabel,
+                    loading = state.isSubmitting,
+                ) { viewModel.registerNext(onResult) }
+            },
+        ) { RegisterProfileStep(state, viewModel) }
+
+        RegisterStep.Interests -> AuthScaffold(
+            title = stringResource(R.string.signup_interests_title),
+            onBack = back,
+            progress = progress,
+            action = {
+                errorLine()
+                val missing = state.needsMorePicks
+                FilledAccentButton(
+                    if (missing > 0) {
+                        stringResource(R.string.signup_pick_more, missing)
+                    } else {
+                        stringResource(R.string.signup_finish_picked, finishLabel, state.picks.size)
+                    },
+                    enabled = missing == 0,
+                    loading = state.isSubmitting && !state.skipping,
+                ) { viewModel.submitRegister(skip = false, onResult = onResult) }
+                Text(
+                    stringResource(R.string.signup_skip),
+                    style = Type.body(14, FontWeight.SemiBold),
+                    color = Nocturne.textSecondary.copy(alpha = if (state.isSubmitting) 0.4f else 1f),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = Space.s2)
+                        .clip(RoundedCornerShape(Radius.md))
+                        .clickable(enabled = !state.isSubmitting) { viewModel.submitRegister(skip = true, onResult = onResult) }
+                        .padding(vertical = 10.dp),
+                )
+            },
+        ) { RegisterInterestsStep(state, viewModel) }
+    }
+}
+
+/** The sentence under a step's heading. */
+@Composable
+private fun StepLead(text: String) {
+    Text(text, style = Type.body(15), color = Nocturne.textSecondary)
+}
+
+/** A field's standing explanation, as opposed to [FieldNote]'s verdict on what was typed. */
+@Composable
+private fun FieldHint(text: String) {
+    Text(text, style = Type.body(12), color = Nocturne.textSecondary)
+}
+
+@Composable
+private fun RegisterEmailStep(
+    state: RegisterState,
+    viewModel: AuthViewModel,
+    onLogin: () -> Unit,
+    onSocial: (String) -> Unit,
+) {
     var providers by remember { mutableStateOf(emptyList<AuthProvider>()) }
     LaunchedEffect(Unit) {
         runCatching {
@@ -495,162 +662,437 @@ private fun RegisterScreen(
     }
     val errors = state.fieldErrors
 
-    AuthScaffold(
-        title = stringResource(R.string.register_title),
-        onBack = onBack,
-        action = {
-            state.error?.let {
-                Text(it, style = Type.body(13), color = Nocturne.danger, modifier = Modifier.padding(bottom = Space.s3))
-            }
-            FilledAccentButton(
-                stringResource(R.string.common_signup),
-                enabled = state.canSubmit,
-                loading = state.isSubmitting,
-            ) { viewModel.submitRegister(onResult) }
-        },
+    StepLead(stringResource(R.string.signup_email_lead))
+
+    AuthField(
+        label = stringResource(R.string.auth_email),
+        value = state.email,
+        placeholder = stringResource(R.string.auth_identifier_hint),
+        keyboardType = KeyboardType.Email,
+        contentType = ContentType.EmailAddress,
+        imeAction = ImeAction.Go,
+        onImeAction = { viewModel.sendRegisterCode() },
+        onValueChange = { value -> viewModel.updateRegister { it.copy(email = value) } },
+    )
+    errors["email"]?.let { FieldNote(false, it) }
+
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Radius.md))
+            .clickable(role = androidx.compose.ui.semantics.Role.Checkbox) { viewModel.updateRegister { it.copy(agreed = !it.agreed) } }
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.register_have_account), style = Type.body(15), color = Nocturne.textSecondary)
-            Text(
-                stringResource(R.string.register_go_login),
-                style = Type.body(15, FontWeight.Bold),
-                color = Nocturne.accent,
-                modifier = Modifier.clickable(onClick = onLogin).padding(horizontal = 4.dp, vertical = 6.dp),
-            )
-        }
-
-        AuthField(
-            label = stringResource(R.string.auth_email),
-            value = state.email,
-            placeholder = stringResource(R.string.auth_identifier_hint),
-            keyboardType = KeyboardType.Email,
-            contentType = ContentType.EmailAddress,
-            onValueChange = { value -> viewModel.updateRegister { it.copy(email = value) } },
+        androidx.compose.material3.Checkbox(
+            checked = state.agreed,
+            onCheckedChange = null,
+            colors = androidx.compose.material3.CheckboxDefaults.colors(
+                checkedColor = Nocturne.accent,
+                uncheckedColor = if (errors["agree"] != null) Nocturne.danger else Nocturne.textTertiary,
+                checkmarkColor = Nocturne.bg,
+            ),
         )
-        errors["email"]?.let { FieldNote(false, it) }
+        Text(stringResource(R.string.register_agree), style = Type.body(13), color = Nocturne.textSecondary)
+    }
+    errors["agree"]?.let { FieldNote(false, it) }
 
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.weight(1f)) {
-                AuthField(
-                    label = stringResource(R.string.register_code),
-                    value = state.code,
-                    placeholder = stringResource(R.string.register_code_hint),
-                    keyboardType = KeyboardType.Number,
-                    onValueChange = { value -> viewModel.updateRegister { it.copy(code = value.filter(Char::isDigit).take(6)) } },
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.register_have_account), style = Type.body(14), color = Nocturne.textSecondary)
+        Text(
+            stringResource(R.string.register_go_login),
+            style = Type.body(14, FontWeight.Bold),
+            color = Nocturne.accent,
+            modifier = Modifier.clickable(onClick = onLogin).padding(horizontal = 4.dp, vertical = 6.dp),
+        )
+    }
+
+    if (providers.isNotEmpty()) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.weight(1f).height(1.dp).background(Nocturne.divider))
+            Text(stringResource(R.string.register_or_providers), style = Type.body(12), color = Nocturne.muted(0.4f))
+            Box(Modifier.weight(1f).height(1.dp).background(Nocturne.divider))
+        }
+        providers.forEach { provider -> ProviderButton(provider) { onSocial(provider.name) } }
+    }
+}
+
+@Composable
+private fun RegisterCodeStep(state: RegisterState, viewModel: AuthViewModel) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        // Composed this frame but not yet placed, and an unattached
+        // FocusRequester throws rather than no-ops.
+        withFrameNanos {}
+        runCatching { focus.requestFocus() }
+    }
+
+    StepLead(stringResource(R.string.signup_code_lead, state.codeSentTo.ifEmpty { state.email.trim() }))
+
+    AuthField(
+        label = stringResource(R.string.signup_code_label),
+        value = state.code,
+        placeholder = stringResource(R.string.register_code_hint),
+        keyboardType = KeyboardType.Number,
+        contentType = ContentType.SmsOtpCode,
+        focusRequester = focus,
+        imeAction = ImeAction.Go,
+        onImeAction = viewModel::verifyRegisterCode,
+        onValueChange = { value -> viewModel.updateRegister { it.copy(code = value.filter(Char::isDigit).take(6)) } },
+    )
+    state.fieldErrors["email_code"]?.let { FieldNote(false, it) }
+
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        val waiting = state.resendIn > 0 || state.sendingCode
+        Text(
+            if (state.resendIn > 0) {
+                stringResource(R.string.signup_resend_in, state.resendIn)
+            } else {
+                stringResource(R.string.signup_resend)
+            },
+            style = Type.body(14, FontWeight.SemiBold),
+            color = if (waiting) Nocturne.textSecondary else Nocturne.accent,
+            modifier = Modifier
+                .clickable(enabled = !waiting) { viewModel.sendRegisterCode(resend = true) }
+                .padding(vertical = 8.dp),
+        )
+        Spacer(Modifier.weight(1f))
+        Text(
+            stringResource(R.string.signup_change_email),
+            style = Type.body(14, FontWeight.SemiBold),
+            color = Nocturne.accent,
+            modifier = Modifier.clickable(onClick = viewModel::changeRegisterEmail).padding(vertical = 8.dp),
+        )
+    }
+
+    Text(
+        stringResource(R.string.signup_code_tip),
+        style = Type.body(13),
+        color = Nocturne.textSecondary,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Radius.md))
+            .background(Nocturne.surface)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RegisterProfileStep(state: RegisterState, viewModel: AuthViewModel) {
+    val errors = state.fieldErrors
+    val username = state.username.trim()
+    val nickname = state.nickname.trim()
+
+    StepLead(stringResource(R.string.signup_profile_lead))
+
+    // 别人看到的你: the name as it will sit beside a post.
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Radius.md))
+            .background(Nocturne.surface)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Avatar(
+            (nickname.ifEmpty { username }.firstOrNull()?.uppercase() ?: stringResource(R.string.signup_preview_initial)),
+            size = 44.dp,
+            bg = Nocturne.accent,
+            fg = Nocturne.neutral100,
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(R.string.signup_preview_label), style = Type.body(12), color = Nocturne.textSecondary)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    when {
+                        nickname.isNotEmpty() -> nickname
+                        username.isNotEmpty() -> "u/$username"
+                        else -> stringResource(R.string.signup_preview_empty)
+                    },
+                    style = Type.body(15, FontWeight.Bold),
+                    color = Nocturne.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (nickname.isNotEmpty() && username.isNotEmpty()) {
+                    Text("u/$username", style = Type.body(13), color = Nocturne.textSecondary, maxLines = 1)
+                }
+            }
+        }
+    }
+
+    AuthField(
+        label = stringResource(R.string.auth_username),
+        value = state.username,
+        contentType = ContentType.NewUsername,
+        prefix = "u/",
+        onValueChange = { value -> viewModel.updateRegister { it.copy(username = value.take(20)) } },
+    )
+    val check = state.usernameCheck
+    when {
+        errors["username"] != null -> FieldNote(false, errors.getValue("username"))
+        check.checking -> Text(stringResource(R.string.common_checking), style = Type.body(12), color = Nocturne.textSecondary)
+        check.available == true -> FieldNote(true, stringResource(R.string.auth_username_available))
+        check.available == false -> FieldNote(false, check.message ?: stringResource(R.string.auth_username_taken))
+    }
+    FieldHint(stringResource(R.string.signup_username_rule))
+    if (check.available == false && check.suggestions.isNotEmpty()) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                stringResource(R.string.signup_username_try),
+                style = Type.body(13),
+                color = Nocturne.textSecondary,
+                modifier = Modifier.align(Alignment.CenterVertically),
+            )
+            check.suggestions.forEach { suggestion ->
+                Text(
+                    suggestion,
+                    style = Type.body(13, FontWeight.SemiBold),
+                    color = Nocturne.text,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .border(1.dp, Nocturne.divider, CircleShape)
+                        .clickable { viewModel.updateRegister { it.copy(username = suggestion) } }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                 )
             }
-            val sendLabel = when {
-                state.resendIn > 0 -> stringResource(R.string.register_resend_in, state.resendIn)
-                state.codeSent -> stringResource(R.string.register_resend)
-                else -> stringResource(R.string.register_send_code)
-            }
-            SecondaryButton(
-                sendLabel,
-                modifier = Modifier.height(44.dp),
-                enabled = state.emailValid && !state.sendingCode && state.resendIn == 0,
-                onClick = viewModel::sendRegisterCode,
-            )
         }
-        when {
-            errors["email_code"] != null -> FieldNote(false, errors.getValue("email_code"))
-            state.codeSent -> Text(
-                stringResource(R.string.register_code_sent, state.email.trim()),
-                style = Type.body(12),
+    }
+
+    AuthField(
+        label = stringResource(R.string.signup_nickname),
+        value = state.nickname,
+        onValueChange = { value -> viewModel.updateRegister { it.copy(nickname = value.take(50)) } },
+    )
+    errors["name"]?.let { FieldNote(false, it) } ?: FieldHint(stringResource(R.string.signup_nickname_hint))
+
+    AuthField(
+        label = stringResource(R.string.auth_password),
+        value = state.password,
+        placeholder = stringResource(R.string.register_password_short, RegisterState.PASSWORD_MINIMUM),
+        isPassword = true,
+        contentType = ContentType.NewPassword,
+        onValueChange = { value -> viewModel.updateRegister { it.copy(password = value) } },
+    )
+    when {
+        errors["password"] != null -> FieldNote(false, errors.getValue("password"))
+        state.password.isNotEmpty() -> FieldNote(
+            state.passwordLongEnough,
+            stringResource(
+                if (state.passwordLongEnough) R.string.auth_password_ok else R.string.register_password_short,
+                RegisterState.PASSWORD_MINIMUM,
+            ),
+        )
+    }
+
+    if (state.needsReason) {
+        AuthField(
+            label = stringResource(R.string.register_reason),
+            value = state.reason,
+            placeholder = stringResource(R.string.register_reason_hint),
+            onValueChange = { value -> viewModel.updateRegister { it.copy(reason = value) } },
+        )
+        errors["reason"]?.let { FieldNote(false, it) } ?: FieldHint(stringResource(R.string.signup_reason_hint))
+    }
+
+    AuthField(
+        label = stringResource(R.string.register_invite),
+        value = state.inviteCode,
+        imeAction = ImeAction.Done,
+        onValueChange = { value -> viewModel.updateRegister { it.copy(inviteCode = value) } },
+    )
+    errors["invite_code"]?.let { FieldNote(false, it) } ?: FieldHint(stringResource(R.string.register_invite_hint))
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RegisterInterestsStep(state: RegisterState, viewModel: AuthViewModel) {
+    val minimum = minOf(state.minPicks, state.interests.orEmpty().size)
+    StepLead(stringResource(R.string.signup_interests_lead, minimum))
+
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            if (state.picks.isEmpty()) {
+                stringResource(R.string.signup_picked_none)
+            } else {
+                stringResource(R.string.signup_picked_count, state.picks.size)
+            },
+            style = Type.body(14, FontWeight.SemiBold),
+            color = if (state.needsMorePicks == 0) Nocturne.accent else Nocturne.textSecondary,
+        )
+        Spacer(Modifier.weight(1f))
+        if (state.canShuffle) {
+            SecondaryButton(stringResource(R.string.signup_shuffle), compact = true, onClick = viewModel::shuffleRegisterInterests)
+        }
+    }
+
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        state.shownInterests.forEach { interest ->
+            InterestChip(interest.name, picked = interest.id in state.picks) { viewModel.toggleRegisterInterest(interest.id) }
+        }
+    }
+    if (state.canShuffle) FieldHint(stringResource(R.string.signup_shuffle_hint))
+}
+
+@Composable
+private fun InterestChip(name: String, picked: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .clip(CircleShape)
+            .background(if (picked) Nocturne.accent.copy(alpha = 0.12f) else Nocturne.bg)
+            .border(if (picked) 2.dp else 1.dp, if (picked) Nocturne.accent else Nocturne.divider, CircleShape)
+            .toggleable(value = picked, role = androidx.compose.ui.semantics.Role.Checkbox, onValueChange = { onClick() })
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (picked) Icon(Lucide.Check, null, tint = Nocturne.accent, modifier = Modifier.size(15.dp))
+        Text(
+            name,
+            style = Type.body(14, FontWeight.SemiBold),
+            color = if (picked) Nocturne.accent else Nocturne.text,
+            maxLines = 1,
+        )
+    }
+}
+
+/**
+ * The page after a signup that signed the account in: what was picked, a few
+ * nodes to join from it, and the way on. Each block is there only when there
+ * is something to put in it.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RegisterWelcome(
+    done: RegisterDone,
+    onToggleNode: (String) -> Unit,
+    onFinish: (guide: Boolean) -> Unit,
+) {
+    AuthScaffold(
+        title = null,
+        action = {
+            FilledAccentButton(stringResource(R.string.signup_enter_home)) { onFinish(false) }
+            Text(
+                stringResource(R.string.signup_open_guide),
+                style = Type.body(14, FontWeight.SemiBold),
+                color = Nocturne.accent,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = Space.s2)
+                    .clip(RoundedCornerShape(Radius.md))
+                    .clickable { onFinish(true) }
+                    .padding(vertical = 10.dp),
+            )
+        },
+    ) {
+        Column(
+            Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Space.s3),
+        ) {
+            Box(Modifier.size(72.dp).clip(CircleShape).background(Nocturne.accent), contentAlignment = Alignment.Center) {
+                Icon(Lucide.Check, null, tint = Nocturne.neutral100, modifier = Modifier.size(34.dp))
+            }
+            Text(
+                stringResource(R.string.signup_welcome, done.shownName),
+                style = Type.heading(26, FontWeight.Bold),
+                color = Nocturne.text,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                done.guideEnergy?.let { stringResource(R.string.signup_welcome_lead_energy, it) }
+                    ?: stringResource(R.string.signup_welcome_lead),
+                style = Type.body(15),
                 color = Nocturne.textSecondary,
+                textAlign = TextAlign.Center,
             )
         }
 
-        AuthField(
-            label = stringResource(R.string.auth_username),
-            value = state.username,
-            placeholder = stringResource(R.string.auth_username_hint),
-            contentType = ContentType.NewUsername,
-            onValueChange = { value -> viewModel.updateRegister { it.copy(username = value) } },
-        )
-        val check = state.usernameCheck
-        when {
-            errors["username"] != null -> FieldNote(false, errors.getValue("username"))
-            check.checking -> Text(stringResource(R.string.common_checking), style = Type.body(12), color = Nocturne.textSecondary)
-            check.available == true -> FieldNote(true, stringResource(R.string.auth_username_available))
-            check.available == false -> {
-                FieldNote(false, stringResource(R.string.auth_username_taken))
-                check.suggestion?.let { suggestion ->
-                    Text(
-                        stringResource(R.string.auth_username_suggestion, suggestion),
-                        style = Type.body(12),
-                        color = Nocturne.accent,
-                        modifier = Modifier.clickable { viewModel.updateRegister { it.copy(username = suggestion) } },
-                    )
+        if (done.picked.isNotEmpty()) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(Radius.md))
+                    .background(Nocturne.surface)
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(stringResource(R.string.signup_picked_label), style = Type.body(13), color = Nocturne.textSecondary)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    done.picked.forEach { name ->
+                        Text(
+                            name,
+                            style = Type.body(13, FontWeight.SemiBold),
+                            color = Nocturne.accent,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(Nocturne.accent.copy(alpha = 0.12f))
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                        )
+                    }
                 }
             }
         }
 
-        AuthField(
-            label = stringResource(R.string.auth_password),
-            value = state.password,
-            isPassword = true,
-            contentType = ContentType.NewPassword,
-            onValueChange = { value -> viewModel.updateRegister { it.copy(password = value) } },
-        )
+        if (done.nodes.isNotEmpty()) {
+            Text(stringResource(R.string.signup_nodes_title), style = Type.body(14, FontWeight.Bold), color = Nocturne.text)
+            done.nodes.forEach { item -> SuggestedNodeRow(item) { onToggleNode(item.node.slug) } }
+        }
+    }
+}
+
+@Composable
+private fun SuggestedNodeRow(item: SuggestedNode, onToggle: () -> Unit) {
+    val node = item.node
+    val shape = RoundedCornerShape(Radius.md)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .border(1.dp, Nocturne.divider, shape)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        val letter = (node.name.ifEmpty { node.slug }).take(1).uppercase()
+        val logo = DiscourseConfig.absoluteUrl(node.logoUrl)
+        val ground = nodeColor(node.color)
         when {
-            errors["password"] != null -> FieldNote(false, errors.getValue("password"))
-            state.password.isNotEmpty() -> FieldNote(
-                state.passwordLongEnough,
-                stringResource(
-                    if (state.passwordLongEnough) R.string.auth_password_ok else R.string.register_password_short,
-                    RegisterState.PASSWORD_MINIMUM,
-                ),
-            )
+            logo != null -> RemoteAvatar(logo, letter, size = 40.dp)
+            ground != null -> Avatar(letter, size = 40.dp, bg = ground, fg = Nocturne.neutral100)
+            else -> Avatar(letter, size = 40.dp)
         }
-
-        AuthField(
-            label = stringResource(R.string.register_invite),
-            value = state.inviteCode,
-            imeAction = if (state.needsReason) ImeAction.Next else ImeAction.Done,
-            onValueChange = { value -> viewModel.updateRegister { it.copy(inviteCode = value) } },
-        )
-        errors["invite_code"]?.let { FieldNote(false, it) }
-            ?: Text(stringResource(R.string.register_invite_hint), style = Type.body(12), color = Nocturne.textSecondary)
-
-        if (state.needsReason) {
-            AuthField(
-                label = stringResource(R.string.register_reason),
-                value = state.reason,
-                placeholder = stringResource(R.string.register_reason_hint),
-                imeAction = ImeAction.Done,
-                onValueChange = { value -> viewModel.updateRegister { it.copy(reason = value) } },
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                "n/${node.slug}",
+                style = Type.body(15, FontWeight.Bold),
+                color = Nocturne.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            errors["reason"]?.let { FieldNote(false, it) }
-        }
-
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(Radius.md))
-                .clickable(role = androidx.compose.ui.semantics.Role.Checkbox) { viewModel.updateRegister { it.copy(agreed = !it.agreed) } }
-                .padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            androidx.compose.material3.Checkbox(
-                checked = state.agreed,
-                onCheckedChange = null,
-                colors = androidx.compose.material3.CheckboxDefaults.colors(
-                    checkedColor = Nocturne.accent,
-                    uncheckedColor = Nocturne.textTertiary,
-                    checkmarkColor = Nocturne.bg,
-                ),
-            )
-            Text(stringResource(R.string.register_agree), style = Type.body(13), color = Nocturne.textSecondary)
-        }
-
-        if (providers.isNotEmpty()) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.weight(1f).height(1.dp).background(Nocturne.divider))
-                Text(stringResource(R.string.register_or_providers), style = Type.body(12), color = Nocturne.muted(0.4f))
-                Box(Modifier.weight(1f).height(1.dp).background(Nocturne.divider))
+            node.description?.takeIf { it.isNotBlank() }?.let {
+                Text(it, style = Type.body(13), color = Nocturne.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            providers.forEach { provider -> ProviderButton(provider) { onSocial(provider.name) } }
+        }
+        if (item.joined) {
+            SecondaryButton(stringResource(R.string.node_joined), compact = true, onClick = onToggle)
+        } else {
+            PrimaryButton(stringResource(R.string.node_join), compact = true, onClick = onToggle)
         }
     }
 }
