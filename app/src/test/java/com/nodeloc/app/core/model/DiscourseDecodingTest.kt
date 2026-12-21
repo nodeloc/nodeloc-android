@@ -249,6 +249,19 @@ class DiscourseDecodingTest {
         assertEquals(false, Legacy.lottery(member).viewerIsMember)
     }
 
+    /** 回复后才能参与 (`reply_required`, 2026-12-21); older servers leave both fields out. */
+    @Test
+    fun `reply-required lottery carries the flag and the reader's standing`() {
+        val open = json.decodeFromString<ApiLottery>("""{"id":4,"status":"open"}""")
+        assertFalse(Legacy.lottery(open).replyRequired)
+        assertNull(Legacy.lottery(open).viewerReplied)
+        val waiting = json.decodeFromString<ApiLottery>("""{"id":6,"reply_required":true,"viewer_replied":false}""")
+        assertTrue(Legacy.lottery(waiting).replyRequired)
+        assertEquals(false, Legacy.lottery(waiting).viewerReplied)
+        val replied = json.decodeFromString<ApiLottery>("""{"id":7,"reply_required":true,"viewer_replied":true}""")
+        assertEquals(true, Legacy.lottery(replied).viewerReplied)
+    }
+
     /** A page of `GET /lotteries/{id}/participants` after the draw: the winner's prize, a refund, the next page. */
     @Test
     fun `participants page carries winners, refunds and the next offset`() {

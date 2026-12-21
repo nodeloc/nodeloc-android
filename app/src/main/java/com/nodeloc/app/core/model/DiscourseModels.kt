@@ -817,6 +817,10 @@ data class PostLottery(
     val membersOnly: Boolean = false,
     /** The server's word on whether the reader is in the topic's node; null from older servers. */
     val viewerIsMember: Boolean? = null,
+    /** Only people who have replied in the topic may buy tickets. */
+    val replyRequired: Boolean = false,
+    /** The server's word on whether the reader has replied; null when it didn't say. */
+    val viewerReplied: Boolean? = null,
     val drawAt: String? = null,
     val drawnAt: String? = null,
     val status: String? = null,

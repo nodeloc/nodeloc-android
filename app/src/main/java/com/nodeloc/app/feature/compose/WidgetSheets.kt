@@ -109,6 +109,7 @@ fun LotterySheet(
     var trustLevel by remember { mutableStateOf(initial.minTrustLevel.toString()) }
     var drawDays by remember { mutableStateOf(initial.drawDays.toString()) }
     var membersOnly by remember { mutableStateOf(initial.membersOnly) }
+    var replyRequired by remember { mutableStateOf(initial.replyRequired) }
 
     val draft = LotteryDraft(
         title = title.trim(),
@@ -119,6 +120,7 @@ fun LotterySheet(
         minTrustLevel = trustLevel.toIntOrNull()?.coerceIn(0, 4) ?: 0,
         drawDays = drawDays.toIntOrNull() ?: 0,
         membersOnly = membersOnly && nodeName != null,
+        replyRequired = replyRequired,
         levels = levels.map { it.copy(name = it.name.ifBlank { defaultLevelName }) },
     )
     val problem = draft.error
@@ -243,6 +245,29 @@ fun LotterySheet(
                         ),
                     )
                 }
+            }
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Space.s3),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.lottery_reply_required), style = Type.body(15), color = Nocturne.text)
+                    Text(
+                        stringResource(R.string.lottery_reply_required_hint),
+                        style = Type.body(12),
+                        color = Nocturne.muted(0.45f),
+                    )
+                }
+                Switch(
+                    checked = replyRequired,
+                    onCheckedChange = { replyRequired = it },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Nocturne.bg,
+                        checkedTrackColor = Nocturne.accent,
+                        uncheckedTrackColor = Nocturne.neutral400,
+                    ),
+                )
             }
 
             problem?.let {

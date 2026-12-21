@@ -1460,6 +1460,7 @@ class DiscourseClient(
             i("max_participants")?.let { put("max_participants", it) }
             i("min_trust_level")?.let { put("min_trust_level", it) }
             (old["members_only"] as? JsonPrimitive)?.booleanOrNull?.let { put("members_only", it) }
+            (old["reply_required"] as? JsonPrimitive)?.booleanOrNull?.let { put("reply_required", it) }
             put("prizes", old["levels"] as? JsonArray ?: JsonArray(emptyList()))
         }
         val created = send<ApiLotteryEnvelope>("POST", "api/v1/posts/$postId/lottery", body)

@@ -2072,6 +2072,14 @@ class ReaderViewModel : ViewModel() {
                     } else {
                         ToastCenter.showWithAction(R.string.lot2_members_only_hint, R.string.lot2_join_node) { joinLotteryNode() }
                     }
+                } else if (bad?.code == 403 && bad.fault?.type == "reply_required") {
+                    // No reply of theirs stands in the topic (never wrote one,
+                    // or it was deleted since): read the lottery again so the
+                    // bar asks for a reply instead of selling.
+                    reloadLottery()
+                    onBought()
+                    val said = bad.serverMessage
+                    if (said != null) ToastCenter.show(said) else ToastCenter.show(R.string.lot2_reply_required_hint)
                 } else {
                     ToastCenter.showError(error)
                 }

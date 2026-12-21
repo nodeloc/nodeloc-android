@@ -658,6 +658,8 @@
     <string name="lottery_field_trust_level">Minimum trust level</string>
     <string name="lottery_members_only">Node members only</string>
     <string name="lottery_members_only_hint">Only people who have joined %1$s can buy tickets</string>
+    <string name="lottery_reply_required">Reply required to enter</string>
+    <string name="lottery_reply_required_hint">People must reply in this topic before they can buy tickets</string>
     <string name="lottery_field_levels">Prizes</string>
     <string name="lottery_add_level">Add a prize</string>
     <string name="lottery_remove_level">Remove</string>
@@ -1990,6 +1992,9 @@
     <string name="lot2_members_only">Node members only</string>
     <string name="lot2_members_only_hint">Node members only — join the node to take part</string>
     <string name="lot2_join_node">Join node</string>
+    <string name="lot2_reply_required">Reply required</string>
+    <string name="lot2_reply_required_hint">Reply in this topic first to enter this lottery</string>
+    <string name="lot2_reply_first">Reply first</string>
     <string name="lot2_joined_node">Joined the node — you can buy tickets now</string>
     <string name="lot2_participants">Entrants</string>
     <string name="lot2_all">All</string>
