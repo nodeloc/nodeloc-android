@@ -221,7 +221,7 @@ fun ProfileScreen(
                             },
                         )
                     }
-                    HeaderIconButton(ImageVector.vectorResource(R.drawable.ic_me_settings), stringResource(R.string.common_settings), onClick = { navigator.openSettings() })
+                    HeaderIconButton(Lucide.Settings, stringResource(R.string.common_settings), onClick = { navigator.openSettings() })
                 }
             },
         )

@@ -345,7 +345,10 @@ private fun CardMedia(post: Post, onOpen: () -> Unit, onOpenImage: (Int) -> Unit
             onClick = onOpen,
         )
     } else if (post.media.size == 1) {
-        Box(Modifier.fillMaxWidth().aspectRatio(ratio).clip(shape).border(1.dp, Nocturne.divider, shape).clickable { onOpenImage(0) }) {
+        // The loading grey is the frame's, under the backdrop. RemoteImage's own
+        // placeholder fills its whole box, and that box is the frame, so it
+        // painted over the blurred bands and left them flat grey.
+        Box(Modifier.fillMaxWidth().aspectRatio(ratio).clip(shape).background(Nocturne.neutral300).border(1.dp, Nocturne.divider, shape).clickable { onOpenImage(0) }) {
             // Small on purpose: it is about to be blurred, so a bigger one buys
             // nothing but bytes and a longer decode.
             BlurredMediaBackdrop(first?.bestUrl(480), Modifier.fillMaxSize())
@@ -353,6 +356,7 @@ private fun CardMedia(post: Post, onOpen: () -> Unit, onOpenImage: (Int) -> Unit
                 first?.bestUrl(1080),
                 modifier = Modifier.fillMaxSize(),
                 contentScale = if (known) ContentScale.Fit else ContentScale.Crop,
+                placeholder = false,
             )
         }
     } else {
@@ -360,7 +364,7 @@ private fun CardMedia(post: Post, onOpen: () -> Unit, onOpenImage: (Int) -> Unit
         val scope = rememberCoroutineScope()
         Box(Modifier.fillMaxWidth().aspectRatio(ratio).clip(shape).border(1.dp, Nocturne.divider, shape)) {
             HorizontalPager(state = pagerState, modifier = Modifier.fillMaxWidth()) { page ->
-                Box(Modifier.fillMaxWidth().aspectRatio(ratio).clickable { onOpenImage(page) }) {
+                Box(Modifier.fillMaxWidth().aspectRatio(ratio).background(Nocturne.neutral300).clickable { onOpenImage(page) }) {
                     // Per page, not per card: a gallery's pictures are rarely
                     // all the same shape, and the backdrop has to match the one
                     // being looked at.
@@ -369,6 +373,8 @@ private fun CardMedia(post: Post, onOpen: () -> Unit, onOpenImage: (Int) -> Unit
                         post.media[page].bestUrl(1080),
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Fit,
+                        // See the single picture above: the grey is the page's.
+                        placeholder = false,
                     )
                 }
             }
