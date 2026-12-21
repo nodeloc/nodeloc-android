@@ -2,6 +2,8 @@ package com.nodeloc.app.feature.settings
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -433,7 +435,12 @@ internal fun SetFormDialog(
         containerColor = Nocturne.bg,
         title = { Text(title, style = Type.heading(20), color = Nocturne.text) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Scrolls: a long explanation over two fields is taller than what
+            // is left of a small screen once the keyboard is up.
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 if (detail != null) Text(detail, style = Type.body(14), color = Nocturne.textSecondary)
                 fields.forEachIndexed { i, field ->
                     OutlinedTextField(
