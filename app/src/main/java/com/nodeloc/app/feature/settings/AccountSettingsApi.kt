@@ -61,9 +61,18 @@ class AccountSettingsApi(private val api: NodelocApi) {
 
     suspend fun requestExport(): ApiDataExport? = api.send<ApiExportEnvelope>("POST", "api/v1/me/export").export
 
-    /** `password` is the username for an account that has none. */
-    suspend fun deleteAccount(password: String) {
-        api.sendRaw("POST", "api/v1/me/deletion", buildJsonObject { put("password", password) })
+    /**
+     * Asks for the account to be deleted; it is not deleted here.
+     *
+     * The server files a request and signs the account out everywhere. Any
+     * sign-in within 30 days withdraws it; after 30 days without one, staff
+     * decide. `password` is the username for an account that has none.
+     * [reason] is for whoever reviews it and may be left out — it is only
+     * sent when there is one, because a server from before the cooling-off
+     * period refuses a field it does not know.
+     */
+    suspend fun deleteAccount(password: String, reason: String = "") {
+        api.sendRaw("POST", "api/v1/me/deletion", deletionRequestBody(password, reason))
     }
 
     suspend fun telegram(): ApiTelegramStatus = api.get("api/v1/me/telegram")
@@ -174,3 +183,9 @@ data class ApiTelegramStatus(
     val enabled: Boolean = false,
     val bot: String? = null,
 )
+
+/** What a deletion request sends: the identity check, and the reason only when one was written. */
+internal fun deletionRequestBody(password: String, reason: String): JsonObject = buildJsonObject {
+    put("password", password)
+    reason.trim().takeIf { it.isNotEmpty() }?.let { put("reason", it) }
+}

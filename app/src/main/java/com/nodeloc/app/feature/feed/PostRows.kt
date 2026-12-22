@@ -61,6 +61,7 @@ import com.nodeloc.app.core.design.rememberPressSource
 import com.nodeloc.app.core.html.breakingLongTokens
 import com.nodeloc.app.core.model.NodeReadingMode
 import com.nodeloc.app.core.model.Post
+import com.nodeloc.app.core.model.PostMedia
 import com.nodeloc.app.core.model.VoteDirection
 import com.nodeloc.app.core.network.DiscourseConfig
 import com.nodeloc.app.core.util.DiscourseFormat
@@ -89,6 +90,8 @@ fun PostRow(
     onVote: ((VoteDirection, String?) -> Unit)? = null,
     /** A picture was tapped, at this index into the row's own media. */
     onOpenImage: (Int) -> Unit = {},
+    /** The quoted topic of a repost was tapped; the id is the original's. */
+    onOpenTopic: (Int) -> Unit = {},
     /**
      * The overflow menu, or nothing where a screen has no place to host the
      * dialogs it opens — reporting and blocking both need one.
@@ -101,7 +104,7 @@ fun PostRow(
         NodeReadingMode.Expand ->
             ExpandedRow(post, byline, attributeToAuthor, modifier, onOpen, onOpenAuthor, onShare, onVote, onOpenImage, more)
         NodeReadingMode.Card ->
-            CardRow(post, byline, attributeToAuthor, modifier, onOpen, onOpenAuthor, onShare, onVote, onOpenImage, more)
+            CardRow(post, byline, attributeToAuthor, modifier, onOpen, onOpenAuthor, onShare, onVote, onOpenImage, onOpenTopic, more)
     }
 }
 
@@ -179,6 +182,7 @@ private fun CompactRow(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                post.repost?.let { RepostFromLine(it) }
                 MetaLine(post, byline.label)
             }
             Column(horizontalAlignment = Alignment.End) {
@@ -226,8 +230,18 @@ private fun ExpandedRow(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     RowTitle(post, maxLines = 3)
                     RowExcerpt(post)
+                    post.repost?.let { RepostFromLine(it) }
                 }
-                if (post.imageUrl != null) {
+                val quoted = post.repost?.media?.firstOrNull()
+                if (quoted != null) {
+                    // A repost's picture is the original's; tapping it is
+                    // tapping the row, which opens the repost.
+                    RemoteImage(
+                        quoted.bestUrl(240),
+                        modifier = Modifier.size(78.dp).clip(MEDIA_SHAPE),
+                        contentScale = ContentScale.Crop,
+                    )
+                } else if (post.imageUrl != null) {
                     RemoteImage(
                         post.media.firstOrNull()?.bestUrl(240) ?: post.imageUrl,
                         modifier = Modifier
@@ -256,6 +270,7 @@ private fun CardRow(
     onShare: () -> Unit,
     onVote: ((VoteDirection, String?) -> Unit)?,
     onOpenImage: (Int) -> Unit,
+    onOpenTopic: (Int) -> Unit,
     more: PostRowActions?,
 ) {
     Column(modifier.fillMaxWidth().clickable(onClick = onOpen)) {
@@ -274,9 +289,15 @@ private fun CardRow(
                 Spacer(Modifier.height(10.dp))
                 SpecialStrip(it, onOpen)
             }
-            if (post.media.isNotEmpty() || post.videoUrl != null) {
+            val quoted = post.repost
+            if (quoted != null) {
+                // The original, in place of the row's own media: a repost's
+                // picture is the one it quotes.
                 Spacer(Modifier.height(8.dp))
-                CardMedia(post, onOpen, onOpenImage)
+                RepostOriginCard(quoted, onOpen = { onOpenTopic(quoted.id) })
+            } else if (post.media.isNotEmpty() || post.videoUrl != null) {
+                Spacer(Modifier.height(8.dp))
+                CardMedia(post.media, post.videoUrl, onOpen, onOpenImage)
             }
             Spacer(Modifier.height(10.dp))
             ActionRow(post, onShare, onVote, more)
@@ -321,9 +342,9 @@ private fun RowExcerpt(post: Post) {
  * card keeps all of itself instead of losing its top and bottom.
  */
 @Composable
-private fun CardMedia(post: Post, onOpen: () -> Unit, onOpenImage: (Int) -> Unit) {
+internal fun CardMedia(media: List<PostMedia>, videoUrl: String?, onOpen: () -> Unit, onOpenImage: (Int) -> Unit) {
     val shape = MEDIA_SHAPE
-    val first = post.media.firstOrNull()
+    val first = media.firstOrNull()
     // The 2.0 topic list sends only `image_url`, no dimensions. Without them the
     // ratio fell back to a square and the picture was letterboxed inside it — a
     // wide banner became a grey box with a strip in the middle. Unknown size
@@ -331,7 +352,6 @@ private fun CardMedia(post: Post, onOpen: () -> Unit, onOpenImage: (Int) -> Unit
     val known = first?.width != null && first.height != null
     val ratio = if (known) 1f / FeedMedia.heightRatio(first?.width, first?.height) else 16f / 9f
 
-    val videoUrl = post.videoUrl
     if (videoUrl != null) {
         // Muted autoplay while the card is on screen; the player judges that
         // for itself. The poster doubles as the backdrop, which is the video's
@@ -344,7 +364,7 @@ private fun CardMedia(post: Post, onOpen: () -> Unit, onOpenImage: (Int) -> Unit
             // and the clip is most of this one.
             onClick = onOpen,
         )
-    } else if (post.media.size == 1) {
+    } else if (media.size == 1) {
         Box(Modifier.fillMaxWidth().aspectRatio(ratio).clip(shape).border(1.dp, Nocturne.divider, shape).clickable { onOpenImage(0) }) {
             // Small on purpose: it is about to be blurred, so a bigger one buys
             // nothing but bytes and a longer decode.
@@ -356,7 +376,7 @@ private fun CardMedia(post: Post, onOpen: () -> Unit, onOpenImage: (Int) -> Unit
             )
         }
     } else {
-        val pagerState = rememberPagerState { post.media.size }
+        val pagerState = rememberPagerState { media.size }
         val scope = rememberCoroutineScope()
         Box(Modifier.fillMaxWidth().aspectRatio(ratio).clip(shape).border(1.dp, Nocturne.divider, shape)) {
             HorizontalPager(state = pagerState, modifier = Modifier.fillMaxWidth()) { page ->
@@ -364,9 +384,9 @@ private fun CardMedia(post: Post, onOpen: () -> Unit, onOpenImage: (Int) -> Unit
                     // Per page, not per card: a gallery's pictures are rarely
                     // all the same shape, and the backdrop has to match the one
                     // being looked at.
-                    BlurredMediaBackdrop(post.media[page].bestUrl(480), Modifier.fillMaxSize())
+                    BlurredMediaBackdrop(media[page].bestUrl(480), Modifier.fillMaxSize())
                     RemoteImage(
-                        post.media[page].bestUrl(1080),
+                        media[page].bestUrl(1080),
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Fit,
                     )
@@ -383,7 +403,7 @@ private fun CardMedia(post: Post, onOpen: () -> Unit, onOpenImage: (Int) -> Unit
                     Modifier.align(Alignment.CenterStart),
                 ) { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } }
             }
-            if (pagerState.currentPage < post.media.lastIndex) {
+            if (pagerState.currentPage < media.lastIndex) {
                 PagerArrow(
                     Lucide.ChevronRight,
                     stringResource(R.string.viewer_next),
@@ -400,7 +420,7 @@ private fun CardMedia(post: Post, onOpen: () -> Unit, onOpenImage: (Int) -> Unit
                     .padding(horizontal = 8.dp, vertical = 3.dp),
             ) {
                 Text(
-                    "${pagerState.currentPage + 1} / ${post.media.size}",
+                    "${pagerState.currentPage + 1} / ${media.size}",
                     style = Type.body(11, FontWeight.Bold),
                     color = Color.White,
                 )
@@ -458,6 +478,7 @@ private fun RowHeader(
             modifier = Modifier.weight(1f, fill = false),
         )
         Text("· ${post.time}", style = Type.body(12), color = Nocturne.textSecondary, maxLines = 1)
+        if (post.repost != null) RepostBadge()
         if (post.isUnread) UnreadDot()
         if (post.pinned) {
             Icon(
