@@ -193,6 +193,7 @@
     <string name="reader_code_copy_hint">長押しでコピー</string>
     <string name="reader_reply_one_media">返信に添付できるのは 1 つまでです</string>
     <string name="reader_reply_guest">ログインして議論に参加</string>
+    <string name="reader_join_to_reply">返信するにはこのノードに参加してください</string>
     <string name="reader_send">送信</string>
     <string name="reader_claimed_points">%1$d エナジーを受け取りました</string>
     <string name="reader_spoiler">ネタバレ — タップで表示</string>

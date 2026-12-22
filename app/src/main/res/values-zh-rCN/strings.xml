@@ -197,6 +197,7 @@
     <string name="reader_code_copy_hint">长按复制</string>
     <string name="reader_reply_one_media">一条回复只能带一个附件</string>
     <string name="reader_reply_guest">登录后参与讨论</string>
+    <string name="reader_join_to_reply">加入本节点后才能回复</string>
     <string name="reader_send">发送</string>
     <string name="reader_claimed_points">领取了 %1$d 能量</string>
     <string name="reader_spoiler">剧透内容，点击显示</string>

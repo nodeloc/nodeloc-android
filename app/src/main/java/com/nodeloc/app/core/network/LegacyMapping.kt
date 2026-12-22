@@ -270,6 +270,7 @@ object Legacy {
             postStream = PostStream(posts = posts, stream = posts.map { it.id }),
             tagNames = topic.tags,
             canAccept = topic.canAccept,
+            canReply = page.permissions.reply,
             repost = topic.repost?.let(::repost),
         )
     }

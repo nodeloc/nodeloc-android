@@ -264,8 +264,13 @@ private fun CheckInHeaderButton(checkedIn: Boolean, busy: Boolean, onClick: () -
                 )
             }
         } else {
+            // The bar's own colour, dimmed once the day is claimed — not a
+            // token of this button's choosing. Over a cover the bar draws
+            // white; `headerText` put a near-black glyph on a dark cover, and
+            // an unclaimed check-in was the one icon nobody could see.
+            val barColor = LocalHeaderContentColor.current.takeIf { it != Color.Unspecified } ?: Nocturne.headerText
             androidx.compose.runtime.CompositionLocalProvider(
-                LocalHeaderContentColor provides if (checkedIn) Nocturne.textTertiary else Nocturne.headerText,
+                LocalHeaderContentColor provides if (checkedIn) barColor.copy(alpha = 0.5f) else barColor,
             ) {
                 HeaderIconButton(
                     ImageVector.vectorResource(R.drawable.ic_checkin_calendar_heart),

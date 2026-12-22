@@ -194,6 +194,7 @@
     <string name="reader_code_copy_hint">удерживайте, чтобы скопировать</string>
     <string name="reader_reply_one_media">К ответу можно приложить только один файл</string>
     <string name="reader_reply_guest">Войдите, чтобы участвовать в обсуждении</string>
+    <string name="reader_join_to_reply">Вступите в ноду, чтобы отвечать</string>
     <string name="reader_send">Отправить</string>
     <string name="reader_claimed_points">Получено %1$d энергии</string>
     <string name="reader_spoiler">Спойлер — нажмите, чтобы открыть</string>

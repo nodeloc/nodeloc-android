@@ -675,6 +675,8 @@ data class TopicResponse(
      * reader is its author or can moderate it. Null from a server that does
      * not send it yet.
      */
+    /** `permissions.reply` on the native topic page; null where the payload has no such thing. */
+    val canReply: Boolean? = null,
     val canAccept: Boolean? = null,
     /** Set on a repost: the topic it quotes, drawn under the opening post. */
     val repost: TopicRepost? = null,

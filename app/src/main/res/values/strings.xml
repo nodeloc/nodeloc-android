@@ -198,6 +198,7 @@
     <string name="reader_code_copy_hint">hold to copy</string>
     <string name="reader_reply_one_media">A reply carries one attachment</string>
     <string name="reader_reply_guest">Sign in to join the discussion</string>
+    <string name="reader_join_to_reply">Join this node to reply</string>
     <string name="reader_send">Send</string>
     <string name="reader_claimed_points">Claimed %1$d energy</string>
     <string name="reader_spoiler">Spoiler — tap to reveal</string>

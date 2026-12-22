@@ -593,7 +593,10 @@ class DiscourseClient(
         val wanted = postIds.toSet()
         val viewer = viewer(page.permissions.moderate)
         return TopicPostsResponse(
-            PostStream(posts = page.posts.filter { it.id in wanted }.map { Legacy.topicPost(it, viewer) }),
+            // An `action` (置顶 and the like) is a log line with no body. The
+            // topic and thread mappings drop it; this one did not, and it came
+            // back as an empty reply.
+            PostStream(posts = page.posts.filter { it.id in wanted && it.kind != "action" }.map { Legacy.topicPost(it, viewer) }),
         )
     }
 

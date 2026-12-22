@@ -397,6 +397,27 @@ class LegacyMappingTest {
     }
 
     @Test
+    fun `a topic page says whether this reader may reply`() {
+        fun page(permissions: String) = NodelocApi.json.decodeFromString(
+            ApiTopicPage.serializer(),
+            """{"topic": {"id": 5, "title": "t"}, "posts": []$permissions}""",
+        )
+        val viewer = Legacy.Viewer(null, false)
+        assertEquals(true, Legacy.topicResponse(page(""", "permissions": {"reply": true}"""), null, viewer).canReply)
+        // A node that only lets members reply, read by someone outside it.
+        assertEquals(false, Legacy.topicResponse(page(""", "permissions": {"reply": false}"""), null, viewer).canReply)
+    }
+
+    @Test
+    fun `a chat picture leaves no text behind and a caption stays`() {
+        val (bare, pictures) = Legacy.chatImages("""<p><a class="lightbox" href="https://s/a.png"><img src="https://s/a.png" width="40" height="30"></a></p>""")
+        assertEquals("", bare)
+        assertEquals(listOf("https://s/a.png"), pictures.map { it.url })
+        val (caption, _) = Legacy.chatImages("""<p>看这个</p><p><img src="https://s/b.png"></p>""")
+        assertEquals("<p>看这个</p>", caption)
+    }
+
+    @Test
     fun `a youtube card shows its poster cropped to 16 by 9 and plays nothing`() {
         val json = """
             {"id": 10, "title": "t", "card_media": {"video": {"provider": "youtube", "url": "https://youtu.be/x", "poster": "https://i.ytimg.com/x.jpg"}}}

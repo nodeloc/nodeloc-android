@@ -2,26 +2,35 @@ package com.nodeloc.app.feature.post
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Languages
 import com.composables.icons.lucide.Lucide
 import com.nodeloc.app.R
 import com.nodeloc.app.core.design.Nocturne
 import com.nodeloc.app.core.design.Type
 import com.nodeloc.app.core.html.PostContent
+import com.nodeloc.app.core.util.AppLocale
 
 /**
  * A post translated on request (`POST /api/v1/posts/{id}/translation`, the
@@ -40,6 +49,8 @@ data class PostTranslation(
     val content: PostContent,
     val title: String?,
     val showingOriginal: Boolean = false,
+    /** The language [content] is in; empty for the reader's own, which is what the topic arrives in. */
+    val locale: String = "",
 )
 
 /** Which writing system a text is mostly in — enough to tell a reader's language from a post's. */
@@ -106,7 +117,13 @@ internal fun offersTranslation(text: String, sourceLocale: String?, readerCode: 
 }
 
 /**
- * The line under a post: 翻译, 翻译中…, or 译自 简体中文 · 查看原文 and back.
+ * Translation under a post, as one small control: the 文A glyph and how many
+ * languages the post can be read in. Tapping it lists them — the original
+ * first — and picking one switches the post to it.
+ *
+ * It used to be a sentence (译自 Tiếng Việt · 查看原文) under every translated
+ * post, which in a thread where most replies are translated was a line of
+ * chrome per reply, and it only ever offered the reader's own language.
  * Shown when [translation] exists or [content] looks like another language.
  */
 @Composable
@@ -115,7 +132,8 @@ internal fun TranslateLine(
     translation: PostTranslation?,
     translating: Boolean,
     readerCode: String,
-    onTranslate: () -> Unit,
+    /** A server language code, or null for the post as written. */
+    onTranslate: (String?) -> Unit,
     modifier: Modifier = Modifier,
     /** What the server says the post was written in; null when it does not say. */
     sourceLocale: String? = null,
@@ -123,22 +141,53 @@ internal fun TranslateLine(
     val offered = translation != null ||
         remember(content, sourceLocale, readerCode) { offersTranslation(content.excerpt(400), sourceLocale, readerCode) }
     if (!offered) return
-    val label = when {
-        translating -> stringResource(R.string.post_translating)
-        translation == null -> stringResource(R.string.post_translate)
-        translation.showingOriginal -> stringResource(R.string.post_show_translation)
-        else -> stringResource(R.string.post_translated_from, translation.sourceName) +
-            " · " + stringResource(R.string.post_show_original)
+    var menuOpen by remember { mutableStateOf(false) }
+    val languages = AppLocale.serverLanguages
+    // Which language is on screen: null while it is the post as written.
+    val shownLocale = translation?.takeUnless { it.showingOriginal }?.locale?.ifEmpty { readerCode }
+    val tint = if (shownLocale != null) Nocturne.accent else Nocturne.textSecondary
+    Box(modifier) {
+        Row(
+            Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(enabled = !translating) { menuOpen = true }
+                .padding(vertical = 4.dp)
+                // Dimmed while a translation is on its way: the control is
+                // the only place left to say so.
+                .alpha(if (translating) 0.4f else 1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(Lucide.Languages, stringResource(R.string.post_translate), tint = tint, modifier = Modifier.size(16.dp))
+            Text("${languages.size}", style = Type.body(12, FontWeight.Medium), color = tint)
+        }
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            val sourceName = translation?.sourceName?.takeIf { it.isNotBlank() } ?: sourceLocale?.let { languages[it] }
+            LanguageItem(
+                label = stringResource(R.string.post_show_original) + sourceName?.let { " · $it" }.orEmpty(),
+                selected = shownLocale == null,
+                onClick = { menuOpen = false; onTranslate(null) },
+            )
+            languages.forEach { (code, name) ->
+                // The language it was written in is the first row already.
+                if (code.equals(sourceLocale, ignoreCase = true)) return@forEach
+                LanguageItem(
+                    label = name,
+                    selected = shownLocale == code,
+                    onClick = { menuOpen = false; onTranslate(code) },
+                )
+            }
+        }
     }
-    Row(
-        modifier
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(enabled = !translating, onClick = onTranslate)
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        Icon(Lucide.Languages, null, tint = Nocturne.accent, modifier = Modifier.size(15.dp))
-        Text(label, style = Type.body(13, FontWeight.Medium), color = Nocturne.accent)
-    }
+}
+
+@Composable
+private fun LanguageItem(label: String, selected: Boolean, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(label, style = Type.body(14), color = if (selected) Nocturne.accent else Nocturne.text) },
+        trailingIcon = if (selected) {
+            { Icon(Lucide.Check, null, tint = Nocturne.accent, modifier = Modifier.size(15.dp)) }
+        } else null,
+        onClick = onClick,
+    )
 }

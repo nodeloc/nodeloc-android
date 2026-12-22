@@ -195,6 +195,7 @@
     <string name="reader_code_copy_hint">tahan untuk menyalin</string>
     <string name="reader_reply_one_media">Satu balasan hanya membawa satu lampiran</string>
     <string name="reader_reply_guest">Masuk untuk ikut berdiskusi</string>
+    <string name="reader_join_to_reply">Gabung ke node ini untuk membalas</string>
     <string name="reader_send">Kirim</string>
     <string name="reader_claimed_points">Mengambil %1$d energi</string>
     <string name="reader_spoiler">Spoiler — ketuk untuk melihat</string>

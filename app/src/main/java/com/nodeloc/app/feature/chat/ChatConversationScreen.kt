@@ -1061,6 +1061,20 @@ private fun chatInlines(cooked: String): List<PostInline> =
         }
         .reduceOrNull { acc, next -> acc + PostInline.LineBreak + next }
         .orEmpty()
+        // What is left of a picture message once the picture has moved to the
+        // media tile can be markup with nothing in it — the link that wrapped
+        // the image, a paragraph of whitespace. That is not text, and drawing
+        // it gave the bubble an empty padded box beside the picture.
+        .takeIf { it.any(::isVisibleInline) }
+        .orEmpty()
+
+private fun isVisibleInline(inline: PostInline): Boolean = when (inline) {
+    is PostInline.Text -> inline.value.isNotBlank()
+    is PostInline.Styled -> inline.value.isNotBlank()
+    is PostInline.Link -> inline.children.any(::isVisibleInline)
+    PostInline.LineBreak -> false
+    else -> true
+}
 
 @Composable
 private fun MessageBubble(
@@ -1152,14 +1166,20 @@ private fun MessageBubble(
             // edges, and a margin around it makes the bubble a frame with a
             // photograph inside rather than the photograph. Everything that is
             // words asks for the margin, so only the media goes without.
-            if (message.inReplyTo != null) {
+            // Only a quote with something in it. A quoted picture arrives with
+            // no excerpt, and without a name either the box was drawn empty —
+            // a blank bubble sitting above the picture that answered it.
+            val quoted = message.inReplyTo?.takeIf { parent ->
+                !parent.user?.username.isNullOrBlank() || !parent.excerpt.isNullOrBlank() || !parent.message.isNullOrBlank()
+            }
+            if (quoted != null) {
                 Column(
                     Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
             // What this message answers, quoted the way the web quotes it: a
             // reply with nothing above it is a non-sequitur in a busy channel.
-            message.inReplyTo?.let { parent ->
+            quoted.let { parent ->
                 Column(
                     Modifier
                         .fillMaxWidth()
@@ -1174,7 +1194,9 @@ private fun MessageBubble(
                     )
                     Text(
                         parent.excerpt?.let(::plainTextFromHtml)?.takeIf { it.isNotBlank() }
-                            ?: parent.message.orEmpty(),
+                            ?: parent.message?.takeIf { it.isNotBlank() }
+                            // Nothing to quote in words: it was a picture.
+                            ?: ("[" + stringResource(R.string.compose_image) + "]"),
                         style = Type.body(11),
                         color = Nocturne.muted(0.5f),
                         maxLines = 2,
@@ -1227,7 +1249,7 @@ private fun MessageBubble(
                 Modifier.padding(
                     start = 12.dp,
                     end = 12.dp,
-                    top = if (message.uploads.isNullOrEmpty() && message.inReplyTo == null) 8.dp else 6.dp,
+                    top = if (message.uploads.isNullOrEmpty() && quoted == null) 8.dp else 6.dp,
                     bottom = 8.dp,
                 ),
                 verticalArrangement = Arrangement.spacedBy(4.dp),

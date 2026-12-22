@@ -194,6 +194,7 @@
     <string name="reader_code_copy_hint">長按複製</string>
     <string name="reader_reply_one_media">一則回覆只能帶一個附件</string>
     <string name="reader_reply_guest">登入後參與討論</string>
+    <string name="reader_join_to_reply">加入本節點後才能回覆</string>
     <string name="reader_send">傳送</string>
     <string name="reader_claimed_points">領取了 %1$d 能量</string>
     <string name="reader_spoiler">劇透內容，點一下顯示</string>

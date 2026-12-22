@@ -194,6 +194,7 @@
     <string name="reader_code_copy_hint">утримуйте, щоб скопіювати</string>
     <string name="reader_reply_one_media">До відповіді можна додати лише один файл</string>
     <string name="reader_reply_guest">Увійдіть, щоб долучитися до обговорення</string>
+    <string name="reader_join_to_reply">Приєднайтеся до ноди, щоб відповідати</string>
     <string name="reader_send">Надіслати</string>
     <string name="reader_claimed_points">Отримано %1$d енергії</string>
     <string name="reader_spoiler">Спойлер — торкніться, щоб відкрити</string>

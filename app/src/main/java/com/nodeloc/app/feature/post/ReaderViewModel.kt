@@ -149,6 +149,13 @@ data class ReaderState(
      * lets the reader try, and the server has the last word.
      */
     val nodeJoined: Boolean? = null,
+    /**
+     * The server's `permissions.reply` for this reader. False for a signed-in
+     * reader outside a node that only lets members reply — and also for a
+     * closed topic or a silenced account, which is why [mustJoinToReply] asks
+     * for more than this.
+     */
+    val canReply: Boolean = true,
     val redEnvelope: TopicRedEnvelope? = null,
     /**
      * Set on a repost: the topic it quotes. The opening post of a repost holds
@@ -200,6 +207,14 @@ data class ReaderState(
     /** What a post's body needs to draw its link cards and click counts. */
     fun linksFor(postId: Int?): PostLinks =
         PostLinks(cards = linkCards, clicks = postId?.let { linkClicks[it] }.orEmpty())
+
+    /**
+     * The reply the server will refuse until the reader joins the node. Only
+     * when the directory says outright that they have not: unknown lets them
+     * try, and the refusal is shown in the sheet.
+     */
+    val mustJoinToReply: Boolean
+        get() = !canReply && nodeJoined == false && !closed && !isPrivateMessage
 
     /** Nothing arrived and the load is over — the screen must say so. */
     val failedToLoad: Boolean
@@ -392,6 +407,7 @@ class ReaderViewModel : ViewModel() {
                     pmAvatarUrl = DiscourseConfig.avatarUrl(counterpart?.avatarTemplate, 80),
                     createdAt = DiscourseFormat.relative(first?.createdAt ?: topic.createdAt),
                     closed = topic.closed,
+                    canReply = topic.canReply ?: true,
                     pinned = topic.pinned,
                     featured = topic.featured,
                     content = first?.let { contentFor(it) } ?: PostContent.Empty,
@@ -1553,6 +1569,12 @@ class ReaderViewModel : ViewModel() {
         // Between the `finally` above and here nothing suspends, so the button
         // never draws a frame live while the sheet is still up.
         onPosted()
+        // The reader's own reply is not news to them. Nothing reported it as
+        // read unless it happened to scroll into view, so the read mark trailed
+        // it and the topic came back as having updates — the reader's own.
+        created.postNumber?.let { number ->
+            runCatchingCancellable { client.sendTopicTimings(topicId, READ_MS, mapOf(number to READ_MS)) }
+        }
         // Awaited, so the caller can find the new reply in the list: the old
         // fire-and-forget reload returned before it existed.
         if (!reload()) {
@@ -1590,20 +1612,24 @@ class ReaderViewModel : ViewModel() {
      * handed back.
      */
     /**
-     * 翻译 under a post: fetches the translation the first time, then flips
-     * between it and the original. The endpoint wants a signed-in reader.
+     * Shows a post in [locale] (a server language code), or as written when
+     * null. A language already on hand is switched to; any other is asked for. The
+     * endpoint wants a signed-in reader.
      */
-    fun translate(postId: Int) {
-        (_state.value.translations[postId] ?: serverTranslationOf(postId))?.let { known ->
-            _state.update { it.copy(translations = it.translations + (postId to known.copy(showingOriginal = !known.showingOriginal))) }
+    fun translate(postId: Int, locale: String?) {
+        val known = _state.value.translations[postId] ?: serverTranslationOf(postId)
+        val reading = com.nodeloc.app.core.util.AppLocale.readingLanguage()
+        if (known != null && (locale == null || known.locale.ifEmpty { reading } == locale)) {
+            _state.update { it.copy(translations = it.translations + (postId to known.copy(showingOriginal = locale == null))) }
             return
         }
+        if (locale == null) return
         if (postId in _state.value.translating) return
         if (!services.session.isSignedIn.value) {
             com.nodeloc.app.feature.nav.LoginGate.show()
             return
         }
-        fetchTranslation(postId, automatic = false)
+        fetchTranslation(postId, locale, automatic = false)
     }
 
     /** Posts the automatic pass already tried, this reading; a failure is not retried on every scroll. */
@@ -1634,13 +1660,13 @@ class ReaderViewModel : ViewModel() {
         val reader = com.nodeloc.app.core.util.AppLocale.readingLanguage()
         if (!offersTranslation(content.excerpt(400), sourceLocale, reader)) return
         autoTried += postId
-        fetchTranslation(postId, automatic = true)
+        fetchTranslation(postId, reader, automatic = true)
     }
 
-    private fun fetchTranslation(postId: Int, automatic: Boolean) {
+    private fun fetchTranslation(postId: Int, locale: String, automatic: Boolean) {
         _state.update { it.copy(translating = it.translating + postId) }
         viewModelScope.launch {
-            runCatchingCancellable { client.translatePost(postId, com.nodeloc.app.core.util.AppLocale.readingLanguage()) }
+            runCatchingCancellable { client.translatePost(postId, locale) }
                 .onSuccess { answer ->
                     // The html decides, not `same`: a translation made on the
                     // spot but not kept (`Translate` sets same = !stored) comes
@@ -1656,6 +1682,7 @@ class ReaderViewModel : ViewModel() {
                             sourceName = answer.sourceName.ifBlank { answer.sourceLocale },
                             content = content,
                             title = answer.title?.takeIf { it.isNotBlank() },
+                            locale = locale,
                         )
                         _state.update { it.copy(translations = it.translations + (postId to translation)) }
                     }
@@ -2094,6 +2121,27 @@ class ReaderViewModel : ViewModel() {
                 }
             } finally {
                 _lotteryBuying.value = false
+            }
+        }
+    }
+
+    /** Joins the topic's node so the reader can reply; see [ReaderState.mustJoinToReply]. */
+    fun joinNodeToReply() {
+        val categoryId = _state.value.categoryId ?: return
+        if (_joiningNode.value) return
+        _joiningNode.value = true
+        viewModelScope.launch {
+            try {
+                client.joinNode(categoryId)
+                // Ahead of the server's word: membership was the one thing in
+                // the way, and a reply it still refuses now says so in the sheet.
+                _state.value = _state.value.copy(nodeJoined = true, canReply = true)
+                ToastCenter.show(R.string.node_join_success)
+            } catch (error: Throwable) {
+                error.rethrowIfCancellation()
+                ToastCenter.showError(error)
+            } finally {
+                _joiningNode.value = false
             }
         }
     }

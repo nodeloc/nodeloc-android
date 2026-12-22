@@ -253,6 +253,19 @@ fun ReaderScreen(
         replyTargetAuthor = target?.second.orEmpty()
     }
     var replySheetOpen by rememberSaveable { mutableStateOf(false) }
+
+    // Every way into the reply sheet comes through here. A node can require
+    // membership to reply; the sheet used to open anyway, and the server's
+    // refusal was a toast drawn under the sheet — a comment button that did
+    // nothing. The reader is told before writing, with the join one tap away.
+    fun openReply(target: Pair<Int, String>?) {
+        if (isSignedIn && state.mustJoinToReply) {
+            ToastCenter.showWithAction(R.string.reader_join_to_reply, R.string.lot2_join_node) { viewModel.joinNodeToReply() }
+            return
+        }
+        setReplyTarget(target)
+        replySheetOpen = true
+    }
     // Hoisted out of the sheet: dismissing the sheet destroys its
     // composition, and a half-written reply must outlive that the same way
     // its attachments do.
@@ -495,7 +508,7 @@ fun ReaderScreen(
                             translation = state.translations[opId] ?: state.firstPostServerTranslation,
                             translating = opId in state.translating,
                             readerCode = readerCode,
-                            onTranslate = { viewModel.translate(opId) },
+                            onTranslate = { viewModel.translate(opId, it) },
                         )
                     }
                     // A repost: the topic it quotes, under whatever the
@@ -522,8 +535,7 @@ fun ReaderScreen(
                             else app.showLoginGate(LoginPromptContext.Vote)
                         },
                         onComment = {
-                            setReplyTarget(null)
-                            replySheetOpen = true
+                            openReply(null)
                         },
                         onRepost = {
                             if (isSignedIn) {
@@ -624,8 +636,7 @@ fun ReaderScreen(
                     onExpandLowScore = { viewModel.expandLowScore(comment.id) },
                     onReply = {
                         if (isSignedIn) {
-                            setReplyTarget(comment.postNumber to comment.author)
-                            replySheetOpen = true
+                            openReply(comment.postNumber to comment.author)
                         } else {
                             app.showLoginGate(LoginPromptContext.Reply)
                         }
@@ -675,7 +686,7 @@ fun ReaderScreen(
                     },
                     translating = comment.id in state.translating,
                     readerCode = readerCode,
-                    onTranslate = { viewModel.translate(comment.id) },
+                    onTranslate = { viewModel.translate(comment.id, it) },
                     onOpenVideo = {
                         videoUrl = DiscourseConfig.absoluteUrl(it.src)
                         videoPoster = DiscourseConfig.absoluteUrl(it.posterSrc)
@@ -854,8 +865,7 @@ fun ReaderScreen(
                 balance = currentUser?.gamificationScore?.toLong(),
                 buying = lotteryBuying,
                 onComment = {
-                    setReplyTarget(null)
-                    replySheetOpen = true
+                    openReply(null)
                 },
                 onBuy = viewModel::participateInLottery,
                 modifier = Modifier.align(Alignment.BottomCenter),
@@ -873,11 +883,12 @@ fun ReaderScreen(
         } else if (!state.failedToLoad) {
             ReplyBar(
                 isSignedIn = isSignedIn,
+                mustJoin = isSignedIn && state.mustJoinToReply,
                 replyTarget = replyTarget,
                 draft = replyDraft,
                 onClearTarget = { setReplyTarget(null) },
                 onLogin = { app.showLoginGate(LoginPromptContext.Reply) },
-                onOpen = { replySheetOpen = true },
+                onOpen = { openReply(replyTarget) },
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
@@ -910,8 +921,7 @@ fun ReaderScreen(
             onComment = {
                 if (!leaveFor(it)) {
                     closeViewers()
-                    setReplyTarget(null)
-                    replySheetOpen = true
+                    openReply(null)
                 }
             },
             onRepost = {
@@ -1426,6 +1436,8 @@ private fun ReaderHeader(
 @Composable
 private fun ReplyBar(
     isSignedIn: Boolean,
+    /** The node only lets members reply, and the reader is not one. */
+    mustJoin: Boolean,
     replyTarget: Pair<Int, String>?,
     draft: String,
     onClearTarget: () -> Unit,
@@ -1473,7 +1485,11 @@ private fun ReplyBar(
             val hasDraft = isSignedIn && draft.isNotBlank()
             Text(
                 if (hasDraft) draft else stringResource(
-                    if (isSignedIn) R.string.reader_reply_hint else R.string.reader_reply_guest,
+                    when {
+                        !isSignedIn -> R.string.reader_reply_guest
+                        mustJoin -> R.string.reader_join_to_reply
+                        else -> R.string.reader_reply_hint
+                    },
                 ),
                 style = Type.body(14),
                 color = if (hasDraft) Nocturne.text else Nocturne.muted(0.4f),
@@ -1604,6 +1620,13 @@ private fun ReplySheet(
             if (media.isNotEmpty()) {
                 ReplyMediaStrip(media, uploadProgress, onRemoveMedia, onEditMedia, onCancelUpload)
             }
+
+            // The app's toast is drawn in the window under this sheet, so a
+            // refused reply or a failed upload said nothing here: the send
+            // button just came back. Whatever the toast says is said in the
+            // sheet too, for as long as the toast is up.
+            val notice by ToastCenter.notice.collectAsState()
+            notice?.let { Text(it.text, style = Type.body(13), color = Nocturne.danger) }
 
             Row(
                 Modifier.fillMaxWidth(),

@@ -159,7 +159,7 @@ fun ReplyRow(
     /** The reader's server language; [TranslateLine] offers 翻译 against it. */
     readerCode: String = "",
     /** Null hides 翻译 altogether. */
-    onTranslate: (() -> Unit)? = null,
+    onTranslate: ((String?) -> Unit)? = null,
 ) {
     if (comment.isLoadMore) {
         LoadMoreRow(comment, isLoadingChildren) { onLoadMoreChildren(comment.loadMoreParent) }
@@ -236,17 +236,6 @@ fun ReplyRow(
                     if (lowScore) LowScoreFold(maxHeight = 64.dp, onExpand = onExpandLowScore) { body() }
                     else body()
 
-                    if (onTranslate != null && !comment.deleted) {
-                        TranslateLine(
-                            content = comment.content,
-                            sourceLocale = comment.sourceLocale,
-                            translation = translation,
-                            translating = translating,
-                            readerCode = readerCode,
-                            onTranslate = onTranslate,
-                        )
-                    }
-
                     comment.redEnvelopeClaim?.pointsReceived?.let { points ->
                         TagChip(stringResource(R.string.reader_claimed_points, points), style = TagStyle.Accent2)
                     }
@@ -273,6 +262,20 @@ fun ReplyRow(
                         onShowHistory = onShowHistory,
                         isAccepted = isAccepted,
                         onToggleAccepted = onToggleAccepted,
+                        // In the row, not on a line of its own above it: one
+                        // more small control costs a reply no height.
+                        translate = onTranslate?.takeIf { !comment.deleted }?.let { pick ->
+                            {
+                                TranslateLine(
+                                    content = comment.content,
+                                    sourceLocale = comment.sourceLocale,
+                                    translation = translation,
+                                    translating = translating,
+                                    readerCode = readerCode,
+                                    onTranslate = pick,
+                                )
+                            }
+                        },
                     )
                 }
             }
@@ -502,6 +505,7 @@ private fun ActionRow(
     onShowHistory: (() -> Unit)? = null,
     isAccepted: Boolean,
     onToggleAccepted: (() -> Unit)?,
+    translate: (@Composable () -> Unit)? = null,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -509,56 +513,28 @@ private fun ActionRow(
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        // The design's reply row: score and reply lead, everything rarer is
-        // behind the trailing ⋯ (report, edit, delete, tip, answer, share).
+        // Reply leads and the score closes the row, under the thumb; everything
+        // rarer is behind the ⋯ beside it (report, edit, delete, answer, share).
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        // discourse-vote replaces the heart rather than joining it: the upvote
-        // *is* the like, so both would be the same button twice.
-        if (comment.voteScore != null) {
-            VoteControl(
-                direction = comment.voteDirection,
-                score = comment.voteScore,
-                canVoteDown = comment.canVoteDown,
-                onVote = onVote,
-                onPickFace = onPickFace,
-                iconSize = 16.dp,
-                textSize = 13,
-                ground = false,
-            )
-        } else {
-            Row(
-                Modifier.clickable(onClick = onLike),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(
-                    // Lucide has no solid heart, so the tint carries the state alone.
-                    Lucide.Heart,
-                    stringResource(R.string.reader_like),
-                    tint = if (comment.isLiked) Nocturne.love else ink,
-                    modifier = Modifier.size(16.dp),
-                )
-                if (comment.votes > 0) {
-                    Text("${comment.votes}", style = Type.body(13, FontWeight.Bold), color = ink)
-                }
-            }
-        }
         Row(
             Modifier.clickable(onClick = onReply),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-            Icon(Lucide.Reply, null, tint = ink, modifier = Modifier.size(16.dp))
-            Text(stringResource(R.string.reader_reply), style = Type.body(13, FontWeight.Bold), color = ink)
+            // 20, up from 16: replying is the row's main act and was its
+            // smallest target.
+            Icon(Lucide.Reply, null, tint = ink, modifier = Modifier.size(20.dp))
+            Text(stringResource(R.string.reader_reply), style = Type.body(14, FontWeight.Bold), color = ink)
         }
-        // The tally of faces is what was actually said; it stays beside the
-        // score it nets into.
+        // The tally of faces is what was actually said, beside the reply it
+        // was said to.
         ReactionSummary(
             reactions = comment.reactions,
             total = comment.reactionCount,
             onClick = onReactionDetail,
         )
+        translate?.invoke()
         Spacer(Modifier.weight(1f))
         // Out of the menu for the people who can use it: the board puts
         // 采纳 in the row itself, since accepting is what a question's author
@@ -583,7 +559,7 @@ private fun ActionRow(
                 Lucide.EllipsisVertical,
                 stringResource(R.string.common_more),
                 tint = Nocturne.textTertiary,
-                modifier = Modifier.size(16.dp).clickable { menuOpen = true },
+                modifier = Modifier.size(20.dp).clickable { menuOpen = true },
             )
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 DropdownMenuItem(
@@ -693,6 +669,37 @@ private fun ActionRow(
                     onConfirm = { confirmDelete = false; onDelete() },
                     onDismiss = { confirmDelete = false },
                 )
+            }
+        }
+        // Last in the row, at the right edge. discourse-vote replaces the heart rather than joining it: the upvote
+        // *is* the like, so both would be the same button twice.
+        if (comment.voteScore != null) {
+            VoteControl(
+                direction = comment.voteDirection,
+                score = comment.voteScore,
+                canVoteDown = comment.canVoteDown,
+                onVote = onVote,
+                onPickFace = onPickFace,
+                iconSize = 18.dp,
+                textSize = 13,
+                ground = false,
+            )
+        } else {
+            Row(
+                Modifier.clickable(onClick = onLike),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    // Lucide has no solid heart, so the tint carries the state alone.
+                    Lucide.Heart,
+                    stringResource(R.string.reader_like),
+                    tint = if (comment.isLiked) Nocturne.love else ink,
+                    modifier = Modifier.size(18.dp),
+                )
+                if (comment.votes > 0) {
+                    Text("${comment.votes}", style = Type.body(13, FontWeight.Bold), color = ink)
+                }
             }
         }
     }

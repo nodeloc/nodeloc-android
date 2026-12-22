@@ -194,6 +194,7 @@
     <string name="reader_code_copy_hint">giữ để sao chép</string>
     <string name="reader_reply_one_media">Mỗi trả lời chỉ kèm được một tệp</string>
     <string name="reader_reply_guest">Đăng nhập để tham gia thảo luận</string>
+    <string name="reader_join_to_reply">Tham gia node này để trả lời</string>
     <string name="reader_send">Gửi</string>
     <string name="reader_claimed_points">Đã nhận %1$d năng lượng</string>
     <string name="reader_spoiler">Tiết lộ nội dung — chạm để xem</string>

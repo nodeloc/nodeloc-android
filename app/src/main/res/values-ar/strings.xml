@@ -195,6 +195,7 @@
     <string name="reader_code_copy_hint">استمر بالضغط للنسخ</string>
     <string name="reader_reply_one_media">الرد الواحد يحمل مرفقًا واحدًا</string>
     <string name="reader_reply_guest">سجّل الدخول للمشاركة في النقاش</string>
+    <string name="reader_join_to_reply">انضم إلى هذه العقدة للرد</string>
     <string name="reader_send">إرسال</string>
     <string name="reader_claimed_points">استلمت %1$d طاقة</string>
     <string name="reader_spoiler">حرق أحداث — اضغط للكشف</string>
