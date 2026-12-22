@@ -25,7 +25,10 @@ data class SidebarState(
     val joined: List<NodeSummary> = emptyList(),
     /** The most-joined nodes this account is not in; what a guest, or anyone new, is offered instead. */
     val nodes: List<NodeSummary> = emptyList(),
-    val recent: List<NodeSummary> = emptyList(),
+    /** 常去节点: where this account goes most, joined or not. Empty until it has visit history. */
+    val frequent: List<NodeSummary> = emptyList(),
+    /** Starred on the web. The app shows them; it has no star of its own yet. */
+    val favorites: List<NodeSummary> = emptyList(),
     val apps: List<SidebarDiscourseApp> = emptyList(),
     /** Signed in only: how many drafts wait in 草稿箱, for the count beside it. */
     val drafts: Int? = null,
@@ -122,10 +125,10 @@ class NodeCatalogViewModel : ViewModel() {
         sidebarLoaded = true
         viewModelScope.launch {
             val nodesCall = async { runCatchingCancellable { client.sidebarNodes() }.getOrNull() }
-            // "Recently visited" is per-account: a guest gets a 403 and the same
-            // empty list either way, so the call is pure noise on every drawer open.
-            val recentCall = async {
-                if (client.auth.isAuthenticated) runCatchingCancellable { client.recentlyVisitedNodes() }.getOrNull() else null
+            // Per-account: a guest gets a refusal and the same empty shelves
+            // either way, so the call is pure noise on every drawer open.
+            val shelvesCall = async {
+                if (client.auth.isAuthenticated) runCatchingCancellable { client.personalNodeShelves() }.getOrNull() else null
             }
             val siteCall = async { services.siteRepository.siteResponse() }
             val draftsCall = async {
@@ -136,13 +139,16 @@ class NodeCatalogViewModel : ViewModel() {
                 }
             }
             val nodes = nodesCall.await()
-            val recent = recentCall.await()
+            val shelves = shelvesCall.await()
+            fun shelf(nodes: List<com.nodeloc.app.core.network.ApiNode>?) =
+                nodes.orEmpty().map { NodeSummaryFactory.summary(com.nodeloc.app.core.network.Legacy.category(it)) }
             _sidebarState.value = SidebarState(
                 joined = nodes?.communities.orEmpty().map(NodeSummaryFactory::summary),
                 nodes = nodes?.recommended.orEmpty()
                     .filterNot { node -> nodes?.communities.orEmpty().any { it.id == node.id } }
                     .map(NodeSummaryFactory::summary),
-                recent = recent?.communities.orEmpty().map(NodeSummaryFactory::summary),
+                frequent = shelf(shelves?.first),
+                favorites = shelf(shelves?.second),
                 apps = sidebarApps(siteCall.await()),
                 drafts = draftsCall.await(),
                 feeds = _sidebarState.value.feeds,

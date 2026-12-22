@@ -1,5 +1,12 @@
 package com.nodeloc.app.feature.profile
 
+import com.nodeloc.app.core.design.ActionSheetChoice
+import com.nodeloc.app.core.design.ActionSheetItem
+import com.nodeloc.app.core.design.ActionSheet
+import com.nodeloc.app.feature.nav.isAtTop
+import com.nodeloc.app.feature.nav.glideToTop
+import com.nodeloc.app.feature.nav.TabItem
+import com.nodeloc.app.feature.nav.OnTabReselected
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,8 +32,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.Text
@@ -135,6 +140,9 @@ fun ProfileScreen(
     val state by viewModel.state.collectAsState()
     val listState = rememberLazyListState()
     val pullState = rememberPullToRefreshState()
+    OnTabReselected(TabItem.Profile) {
+        if (listState.isAtTop) viewModel.refresh() else listState.glideToTop()
+    }
 
     // Bound unconditionally: the view model falls back to the stored session
     // when the current user has not been fetched yet, and reports when it
@@ -304,6 +312,43 @@ fun PublicProfileScreen(username: String, app: AppViewModel, navigator: Navigato
     var blocking by remember { mutableStateOf(false) }
     val reportTitle = stringResource(R.string.profile_report_title, username)
 
+    if (menuOpen) {
+        ActionSheet(onDismiss = { menuOpen = false }) {
+            ActionSheetItem(Lucide.Bell, stringResource(R.string.profile_notification_level)) {
+                menuOpen = false
+                notifyMenuOpen = true
+            }
+            // Discourse has no flag for a person — only for a post — and its
+            // own advice for one is to write to the moderators. So that is
+            // what this opens, addressed and titled, rather than a reason
+            // list the server would have nowhere to put.
+            ActionSheetItem(Lucide.Flag, stringResource(R.string.profile_report), danger = true) {
+                menuOpen = false
+                navigator.openCompose(pmRecipient = MODERATORS_GROUP, prefillTitle = reportTitle)
+            }
+            ActionSheetItem(Lucide.Ban, stringResource(R.string.profile_block), danger = true) {
+                menuOpen = false
+                blocking = true
+            }
+        }
+    }
+    // The three levels replace the sheet they came from rather than stacking
+    // on it: two sheets up at once is one too many to dismiss.
+    if (notifyMenuOpen) {
+        ActionSheet(onDismiss = { notifyMenuOpen = false }) {
+            listOf(
+                Triple("normal", R.string.profile_notify_normal, R.string.profile_notify_normal_detail),
+                Triple("mute", R.string.profile_notify_muted, R.string.profile_notify_muted_detail),
+                Triple("ignore", R.string.profile_notify_ignored, R.string.profile_notify_ignored_detail),
+            ).forEach { (level, label, detail) ->
+                ActionSheetChoice(stringResource(label), stringResource(detail)) {
+                    notifyMenuOpen = false
+                    viewModel.setNotificationLevel(level)
+                }
+            }
+        }
+    }
+
     if (blocking) {
         BlockUserDialog(
             username,
@@ -352,77 +397,6 @@ fun PublicProfileScreen(username: String, app: AppViewModel, navigator: Navigato
                         stringResource(R.string.viewer_more),
                         onClick = { menuOpen = true },
                     )
-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.profile_notification_level)) },
-                            leadingIcon = { Icon(Lucide.Bell, null, Modifier.size(18.dp)) },
-                            onClick = {
-                                menuOpen = false
-                                notifyMenuOpen = true
-                            },
-                        )
-                        // Discourse has no flag for a person — only for a post
-                        // — and its own advice for one is to write to the
-                        // moderators. So that is what this opens, addressed and
-                        // titled, rather than a reason list the server would
-                        // have nowhere to put.
-                        DropdownMenuItem(
-                            text = {
-                                Text(stringResource(R.string.profile_report), color = Nocturne.danger)
-                            },
-                            leadingIcon = { Icon(Lucide.Flag, null, Modifier.size(18.dp)) },
-                            onClick = {
-                                menuOpen = false
-                                navigator.openCompose(
-                                    pmRecipient = MODERATORS_GROUP,
-                                    prefillTitle = reportTitle,
-                                )
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = {
-                                Text(stringResource(R.string.profile_block), color = Nocturne.danger)
-                            },
-                            leadingIcon = { Icon(Lucide.Ban, null, Modifier.size(18.dp)) },
-                            onClick = {
-                                menuOpen = false
-                                blocking = true
-                            },
-                        )
-                    }
-
-                    // The three levels replace the menu they came from rather
-                    // than nesting inside it: a submenu at the edge of the
-                    // screen opens off it.
-                    DropdownMenu(expanded = notifyMenuOpen, onDismissRequest = { notifyMenuOpen = false }) {
-                        listOf(
-                            Triple("normal", R.string.profile_notify_normal, R.string.profile_notify_normal_detail),
-                            Triple("mute", R.string.profile_notify_muted, R.string.profile_notify_muted_detail),
-                            Triple("ignore", R.string.profile_notify_ignored, R.string.profile_notify_ignored_detail),
-                        ).forEach { (level, label, detail) ->
-                            DropdownMenuItem(
-                                text = {
-                                    Column {
-                                        Text(
-                                            stringResource(label),
-                                            style = Type.body(14, FontWeight.Medium),
-                                            color = Nocturne.text,
-                                        )
-                                        Text(
-                                            stringResource(detail),
-                                            style = Type.body(11),
-                                            color = Nocturne.muted(0.45f),
-                                            modifier = Modifier.padding(top = 2.dp),
-                                        )
-                                    }
-                                },
-                                onClick = {
-                                    notifyMenuOpen = false
-                                    viewModel.setNotificationLevel(level)
-                                },
-                            )
-                        }
-                    }
                 }
             },
         )

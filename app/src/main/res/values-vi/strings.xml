@@ -94,7 +94,6 @@
     <string name="node_color">Màu</string>
     <string name="node_create_footer">Sau khi tạo, bạn có thể đăng chủ đề trong node này.</string>
     <string name="node_created">Đã tạo node</string>
-    <string name="node_recent">Vừa xem</string>
 
     <!-- Sắp xếp -->
     <string name="sort_latest">Mới nhất</string>
@@ -244,6 +243,16 @@
     <string name="compose_node_none">Không có node nào khớp.</string>
     <string name="compose_emoji">Biểu tượng</string>
     <string name="compose_emoji_search">Tìm biểu tượng</string>
+    <string name="emoji_recent">Dùng gần đây</string>
+    <string name="emoji_backspace">Xóa</string>
+    <string name="emoji_show_keyboard">Hiện bàn phím</string>
+    <string name="emoji_group_people">Mặt cười &amp; con người</string>
+    <string name="emoji_group_nature">Động vật &amp; thiên nhiên</string>
+    <string name="emoji_group_food">Đồ ăn &amp; thức uống</string>
+    <string name="emoji_group_activity">Hoạt động</string>
+    <string name="emoji_group_travel">Du lịch &amp; địa điểm</string>
+    <string name="emoji_group_objects">Đồ vật</string>
+    <string name="emoji_group_symbols">Biểu tượng</string>
     <string name="compose_emoji_failed">Không tải được biểu tượng.</string>
     <string name="compose_title_hint">Tiêu đề (từ 5 ký tự)</string>
     <string name="compose_body_hint">Nội dung — hỗ trợ Markdown</string>
@@ -2355,6 +2364,8 @@
     <string name="special_go_trade">Xem</string>
     <string name="special_see_result">Xem kết quả</string>
     <string name="sidebar_joined_nodes">Node đã tham gia</string>
+    <string name="sidebar_frequent_nodes">Hay ghé thăm</string>
+    <string name="sidebar_favorite_nodes">Node yêu thích</string>
     <string name="report_reason_spam">Thư rác</string>
     <string name="report_reason_inappropriate">Nội dung không phù hợp</string>
     <string name="report_reason_harassment">Quấy rối hoặc công kích</string>

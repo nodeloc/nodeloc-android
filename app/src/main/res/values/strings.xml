@@ -95,7 +95,6 @@
     <string name="node_color">Colour</string>
     <string name="node_create_footer">Once created you can post topics in this node.</string>
     <string name="node_created">Node created</string>
-    <string name="node_recent">Recently visited</string>
 
     <!-- Sorting -->
     <string name="sort_latest">Latest</string>
@@ -248,6 +247,16 @@
     <string name="compose_node_none">No node matches that.</string>
     <string name="compose_emoji">Emoji</string>
     <string name="compose_emoji_search">Search emoji</string>
+    <string name="emoji_recent">Recently used</string>
+    <string name="emoji_backspace">Delete</string>
+    <string name="emoji_show_keyboard">Show keyboard</string>
+    <string name="emoji_group_people">Smileys &amp; people</string>
+    <string name="emoji_group_nature">Animals &amp; nature</string>
+    <string name="emoji_group_food">Food &amp; drink</string>
+    <string name="emoji_group_activity">Activities</string>
+    <string name="emoji_group_travel">Travel &amp; places</string>
+    <string name="emoji_group_objects">Objects</string>
+    <string name="emoji_group_symbols">Symbols</string>
     <string name="compose_emoji_failed">Emoji could not be loaded.</string>
     <string name="compose_title_hint">Title (5 characters or more)</string>
     <string name="compose_body_hint">Body — Markdown supported</string>
@@ -2370,6 +2379,8 @@
     <string name="special_go_trade">View</string>
     <string name="special_see_result">Results</string>
     <string name="sidebar_joined_nodes">Joined nodes</string>
+    <string name="sidebar_frequent_nodes">Most visited</string>
+    <string name="sidebar_favorite_nodes">Favourite nodes</string>
     <string name="report_reason_spam">Spam</string>
     <string name="report_reason_inappropriate">Inappropriate</string>
     <string name="report_reason_harassment">Harassment</string>

@@ -95,7 +95,6 @@
     <string name="node_color">Warna</string>
     <string name="node_create_footer">Setelah dibuat, Anda bisa mengirim topik di node ini.</string>
     <string name="node_created">Node dibuat</string>
-    <string name="node_recent">Baru dikunjungi</string>
 
     <!-- Urutan -->
     <string name="sort_latest">Terbaru</string>
@@ -245,6 +244,16 @@
     <string name="compose_node_none">Tidak ada node yang cocok.</string>
     <string name="compose_emoji">Emoji</string>
     <string name="compose_emoji_search">Cari emoji</string>
+    <string name="emoji_recent">Baru digunakan</string>
+    <string name="emoji_backspace">Hapus</string>
+    <string name="emoji_show_keyboard">Tampilkan keyboard</string>
+    <string name="emoji_group_people">Smiley &amp; orang</string>
+    <string name="emoji_group_nature">Hewan &amp; alam</string>
+    <string name="emoji_group_food">Makanan &amp; minuman</string>
+    <string name="emoji_group_activity">Aktivitas</string>
+    <string name="emoji_group_travel">Perjalanan &amp; tempat</string>
+    <string name="emoji_group_objects">Benda</string>
+    <string name="emoji_group_symbols">Simbol</string>
     <string name="compose_emoji_failed">Emoji tidak bisa dimuat.</string>
     <string name="compose_title_hint">Judul (minimal 5 karakter)</string>
     <string name="compose_body_hint">Isi — mendukung Markdown</string>
@@ -2356,6 +2365,8 @@
     <string name="special_go_trade">Lihat</string>
     <string name="special_see_result">Hasil</string>
     <string name="sidebar_joined_nodes">Node yang diikuti</string>
+    <string name="sidebar_frequent_nodes">Sering dikunjungi</string>
+    <string name="sidebar_favorite_nodes">Node favorit</string>
     <string name="report_reason_spam">Spam</string>
     <string name="report_reason_inappropriate">Tidak pantas</string>
     <string name="report_reason_harassment">Pelecehan</string>

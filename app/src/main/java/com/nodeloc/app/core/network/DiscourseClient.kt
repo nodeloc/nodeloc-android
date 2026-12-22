@@ -248,6 +248,17 @@ class DiscourseClient(
         return slugs.mapNotNull(bySlug::get)
     }
 
+    /**
+     * The drawer's two personal shelves from the one answer that carries both:
+     * 常去的节点, most visited first, and the nodes the reader starred on the web.
+     */
+    suspend fun personalNodeShelves(): Pair<List<ApiNode>, List<ApiNode>> {
+        val mine = get<ApiMyNodes>("api/v1/me/nodes")
+        if (mine.frequent.isEmpty() && mine.favorites.isEmpty()) return emptyList<ApiNode>() to emptyList()
+        val bySlug = nodeDirectory().associateBy { it.slug }
+        return mine.frequent.mapNotNull { bySlug[it.slug] } to mine.favorites.mapNotNull { bySlug[it.slug] }
+    }
+
     private suspend fun nodeId(slug: String?): Int? {
         if (slug.isNullOrEmpty()) return null
         return (nodes.takeIf { it.isNotEmpty() } ?: runCatchingCancellable { nodeDirectory() }.getOrDefault(emptyList()))
@@ -430,8 +441,6 @@ class DiscourseClient(
         )
     }
 
-    /** The native API keeps no visit history; the shelf stays empty and is hidden. */
-    suspend fun recentlyVisitedNodes(): SidebarCommunitiesResponse = SidebarCommunitiesResponse()
 
 
     suspend fun checkNodeSlug(slug: String): NodeSlugAvailabilityResponse {

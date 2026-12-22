@@ -1,5 +1,8 @@
 package com.nodeloc.app.core.design
 
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Check
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -52,5 +55,36 @@ fun ActionSheetItem(icon: ImageVector, label: String, danger: Boolean = false, o
     ) {
         Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp))
         Text(label, style = Type.body(15), color = tint)
+    }
+}
+
+/**
+ * One of a set of settings: its name, what choosing it means, and a tick on
+ * the one in force. No leading picture — the options differ in degree, not in
+ * kind, and three bells in a column say nothing the words do not.
+ */
+@Composable
+fun ActionSheetChoice(label: String, detail: String? = null, selected: Boolean = false, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = Space.page, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.card),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                label,
+                style = Type.body(15, if (selected) FontWeight.SemiBold else FontWeight.Normal),
+                color = if (selected) Nocturne.accent else Nocturne.text,
+            )
+            if (detail != null) {
+                Text(detail, style = Type.body(12), color = Nocturne.textTertiary, modifier = Modifier.padding(top = 2.dp))
+            }
+        }
+        if (selected) {
+            Icon(Lucide.Check, null, tint = Nocturne.accent, modifier = Modifier.size(18.dp))
+        }
     }
 }

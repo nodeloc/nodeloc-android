@@ -94,7 +94,6 @@
     <string name="node_color">Колір</string>
     <string name="node_create_footer">Після створення в цій ноді можна публікувати теми.</string>
     <string name="node_created">Ноду створено</string>
-    <string name="node_recent">Нещодавні</string>
 
     <!-- Сортування -->
     <string name="sort_latest">Свіже</string>
@@ -244,6 +243,16 @@
     <string name="compose_node_none">Відповідних нод немає.</string>
     <string name="compose_emoji">Емодзі</string>
     <string name="compose_emoji_search">Пошук емодзі</string>
+    <string name="emoji_recent">Нещодавні</string>
+    <string name="emoji_backspace">Видалити</string>
+    <string name="emoji_show_keyboard">Показати клавіатуру</string>
+    <string name="emoji_group_people">Смайли та люди</string>
+    <string name="emoji_group_nature">Тварини та природа</string>
+    <string name="emoji_group_food">Їжа та напої</string>
+    <string name="emoji_group_activity">Заняття</string>
+    <string name="emoji_group_travel">Подорожі та місця</string>
+    <string name="emoji_group_objects">Предмети</string>
+    <string name="emoji_group_symbols">Символи</string>
     <string name="compose_emoji_failed">Не вдалося завантажити емодзі.</string>
     <string name="compose_title_hint">Заголовок (від 5 символів)</string>
     <string name="compose_body_hint">Текст — підтримується Markdown</string>
@@ -2394,6 +2403,8 @@
     <string name="special_go_trade">Відкрити</string>
     <string name="special_see_result">Підсумки</string>
     <string name="sidebar_joined_nodes">Мої вузли</string>
+    <string name="sidebar_frequent_nodes">Часто відвідувані</string>
+    <string name="sidebar_favorite_nodes">Обрані вузли</string>
     <string name="report_reason_spam">Спам</string>
     <string name="report_reason_inappropriate">Неприйнятний вміст</string>
     <string name="report_reason_harassment">Образи або цькування</string>

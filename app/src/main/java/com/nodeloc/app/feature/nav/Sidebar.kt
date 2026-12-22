@@ -121,6 +121,8 @@ fun SidebarDrawer(
 
     var showAllJoined by rememberSaveable { mutableStateOf(false) }
     var joinedOpen by rememberSaveable { mutableStateOf(true) }
+    var frequentOpen by rememberSaveable { mutableStateOf(true) }
+    var favoritesOpen by rememberSaveable { mutableStateOf(true) }
     var mineOpen by rememberSaveable { mutableStateOf(true) }
     var aboutOpen by rememberSaveable { mutableStateOf(true) }
 
@@ -156,13 +158,29 @@ fun SidebarDrawer(
                     )
                 }
 
-                if (state.recent.isNotEmpty()) {
-                    item(key = "recent-header") {
+                // Where the reader actually goes, above where they merely
+                // belong: someone in eighty nodes reads five of them.
+                if (state.frequent.isNotEmpty()) {
+                    item(key = "frequent-header") {
                         SidebarRule()
-                        SidebarHeading(stringResource(R.string.node_recent))
+                        SidebarHeading(stringResource(R.string.sidebar_frequent_nodes), open = frequentOpen) { frequentOpen = !frequentOpen }
                     }
-                    items(state.recent, key = { "recent-${it.id}" }) { node ->
-                        SidebarNodeRow(node) { onOpenNode(node) }
+                    if (frequentOpen) {
+                        items(state.frequent, key = { "frequent-${it.id}" }) { node ->
+                            SidebarNodeRow(node) { onOpenNode(node) }
+                        }
+                    }
+                }
+
+                if (state.favorites.isNotEmpty()) {
+                    item(key = "favorites-header") {
+                        SidebarRule()
+                        SidebarHeading(stringResource(R.string.sidebar_favorite_nodes), open = favoritesOpen) { favoritesOpen = !favoritesOpen }
+                    }
+                    if (favoritesOpen) {
+                        items(state.favorites, key = { "favorite-${it.id}" }) { node ->
+                            SidebarNodeRow(node) { onOpenNode(node) }
+                        }
                     }
                 }
 

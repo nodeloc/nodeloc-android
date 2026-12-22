@@ -1,5 +1,10 @@
 package com.nodeloc.app.feature.chat
 
+import com.nodeloc.app.feature.nav.isAtTop
+import com.nodeloc.app.feature.nav.glideToTop
+import com.nodeloc.app.feature.nav.TabItem
+import com.nodeloc.app.feature.nav.OnTabReselected
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -887,8 +892,13 @@ private fun ChannelList(
     var acting by remember { mutableStateOf<ChatChannelSummary?>(null) }
     var leaving by remember { mutableStateOf<ChatChannelSummary?>(null) }
     val haptics = LocalHapticFeedback.current
+    val listState = rememberLazyListState()
+    OnTabReselected(TabItem.Inbox) {
+        if (listState.isAtTop) viewModel.refresh() else listState.glideToTop()
+    }
 
     LazyColumn(
+        state = listState,
         contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
         overscrollEffect = rememberTapSafeOverscroll(),
     ) {

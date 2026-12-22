@@ -487,26 +487,35 @@ private fun RowHeader(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         BylineAvatar(byline, 24.dp, onOpenAuthor)
-        Text(
-            byline.label,
-            style = Type.body(12, FontWeight.Bold),
-            color = Nocturne.text,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
-        )
-        Text("· ${post.time}", style = Type.body(12), color = Nocturne.textSecondary, maxLines = 1)
-        if (post.repost != null) RepostBadge()
-        if (post.isUnread) UnreadDot()
-        if (post.pinned) {
-            Icon(
-                Lucide.Pin,
-                stringResource(R.string.feed_pinned),
-                tint = Nocturne.accent2,
-                modifier = Modifier.size(13.dp),
+        // The one weighted child, so it takes everything the buttons leave
+        // and they end at the edge. A weighted spacer beside the weighted
+        // name split the slack with it instead: the name, which does not
+        // fill, left its half empty and the buttons stopped mid-row.
+        Row(
+            Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                byline.label,
+                style = Type.body(12, FontWeight.Bold),
+                color = Nocturne.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
             )
+            Text("· ${post.time}", style = Type.body(12), color = Nocturne.textSecondary, maxLines = 1)
+            if (post.repost != null) RepostBadge()
+            if (post.isUnread) UnreadDot()
+            if (post.pinned) {
+                Icon(
+                    Lucide.Pin,
+                    stringResource(R.string.feed_pinned),
+                    tint = Nocturne.accent2,
+                    modifier = Modifier.size(13.dp),
+                )
+            }
         }
-        Spacer(Modifier.weight(1f))
         // Only where the row is credited to its node: inside a node every row
         // would carry the same button, and the page already has one.
         if (byline.username == null) JoinPill(post.categoryId)

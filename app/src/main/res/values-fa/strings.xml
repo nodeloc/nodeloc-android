@@ -94,7 +94,6 @@
     <string name="node_color">رنگ</string>
     <string name="node_create_footer">پس از ساخت می‌توانید در این گره موضوع بفرستید.</string>
     <string name="node_created">گره ساخته شد</string>
-    <string name="node_recent">بازدیدهای اخیر</string>
 
     <!-- مرتب‌سازی -->
     <string name="sort_latest">تازه‌ترین</string>
@@ -244,6 +243,16 @@
     <string name="compose_node_none">گرهی با این نام نیست.</string>
     <string name="compose_emoji">ایموجی</string>
     <string name="compose_emoji_search">جست‌وجوی ایموجی</string>
+    <string name="emoji_recent">اخیراً استفاده‌شده</string>
+    <string name="emoji_backspace">حذف</string>
+    <string name="emoji_show_keyboard">نمایش صفحه‌کلید</string>
+    <string name="emoji_group_people">شکلک‌ها و افراد</string>
+    <string name="emoji_group_nature">حیوانات و طبیعت</string>
+    <string name="emoji_group_food">خوراکی و نوشیدنی</string>
+    <string name="emoji_group_activity">فعالیت‌ها</string>
+    <string name="emoji_group_travel">سفر و مکان‌ها</string>
+    <string name="emoji_group_objects">اشیا</string>
+    <string name="emoji_group_symbols">نمادها</string>
     <string name="compose_emoji_failed">ایموجی‌ها بارگذاری نشد.</string>
     <string name="compose_title_hint">عنوان (دست‌کم ۵ نویسه)</string>
     <string name="compose_body_hint">متن — از Markdown پشتیبانی می‌شود</string>
@@ -2368,6 +2377,8 @@
     <string name="special_go_trade">مشاهده</string>
     <string name="special_see_result">نتیجه</string>
     <string name="sidebar_joined_nodes">گره‌های عضوشده</string>
+    <string name="sidebar_frequent_nodes">پربازدیدترین‌ها</string>
+    <string name="sidebar_favorite_nodes">گره‌های دلخواه</string>
     <string name="report_reason_spam">هرزنامه</string>
     <string name="report_reason_inappropriate">محتوای نامناسب</string>
     <string name="report_reason_harassment">آزار یا توهین</string>

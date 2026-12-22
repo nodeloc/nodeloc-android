@@ -95,7 +95,6 @@
     <string name="node_color">اللون</string>
     <string name="node_create_footer">بعد الإنشاء يمكنك نشر المواضيع في هذه العقدة.</string>
     <string name="node_created">أُنشئت العقدة</string>
-    <string name="node_recent">زيارات أخيرة</string>
 
     <!-- الترتيب -->
     <string name="sort_latest">الأحدث</string>
@@ -245,6 +244,16 @@
     <string name="compose_node_none">لا عقدة تطابق ذلك.</string>
     <string name="compose_emoji">إيموجي</string>
     <string name="compose_emoji_search">ابحث عن إيموجي</string>
+    <string name="emoji_recent">المستخدمة مؤخرًا</string>
+    <string name="emoji_backspace">حذف</string>
+    <string name="emoji_show_keyboard">إظهار لوحة المفاتيح</string>
+    <string name="emoji_group_people">الوجوه والأشخاص</string>
+    <string name="emoji_group_nature">الحيوانات والطبيعة</string>
+    <string name="emoji_group_food">الطعام والشراب</string>
+    <string name="emoji_group_activity">الأنشطة</string>
+    <string name="emoji_group_travel">السفر والأماكن</string>
+    <string name="emoji_group_objects">الأشياء</string>
+    <string name="emoji_group_symbols">الرموز</string>
     <string name="compose_emoji_failed">تعذّر تحميل الإيموجي.</string>
     <string name="compose_title_hint">العنوان (5 أحرف فأكثر)</string>
     <string name="compose_body_hint">النص — يدعم Markdown</string>
@@ -2421,6 +2430,8 @@
     <string name="special_go_trade">عرض</string>
     <string name="special_see_result">النتائج</string>
     <string name="sidebar_joined_nodes">العُقد التي انضممت إليها</string>
+    <string name="sidebar_frequent_nodes">الأكثر زيارة</string>
+    <string name="sidebar_favorite_nodes">العقد المفضلة</string>
     <string name="report_reason_spam">رسائل مزعجة</string>
     <string name="report_reason_inappropriate">محتوى غير لائق</string>
     <string name="report_reason_harassment">تحرش أو إساءة</string>

@@ -266,6 +266,12 @@ private fun BottomTabBar(navController: NavHostController, unreadConversations: 
                                     haptics.performHapticFeedback(
                                         androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove,
                                     )
+                                } else if (backStackEntry.matches(tab)) {
+                                    // Only with the tab's own root on show:
+                                    // from a pushed screen the tap goes back
+                                    // to it, which is answer enough.
+                                    TabReselect.fire(tab)
+                                    return@clickable
                                 }
                                 navController.navigate(tab.route()) {
                                     popUpTo(Route.Home) { saveState = true }

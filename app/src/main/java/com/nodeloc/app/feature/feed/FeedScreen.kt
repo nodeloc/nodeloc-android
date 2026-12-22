@@ -1,5 +1,10 @@
 package com.nodeloc.app.feature.feed
 
+import com.nodeloc.app.core.design.refreshNow
+import com.nodeloc.app.feature.nav.isAtTop
+import com.nodeloc.app.feature.nav.glideToTop
+import com.nodeloc.app.feature.nav.TabItem
+import com.nodeloc.app.feature.nav.OnTabReselected
 import com.nodeloc.app.core.design.HomeChrome
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
@@ -134,6 +139,15 @@ fun FeedScreen(
     val density = LocalDensity.current
     val atTop by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 } }
     LaunchedEffect(atTop) { if (atTop) HomeChrome.expand(chromeScope) }
+    OnTabReselected(TabItem.Home) {
+        if (listState.isAtTop) {
+            pullState.refreshNow { viewModel.refresh() }
+        } else {
+            // The bars come back with it: the tab that was tapped is one of them.
+            HomeChrome.expand(chromeScope)
+            listState.glideToTop()
+        }
+    }
     DisposableEffect(Unit) { onDispose { HomeChrome.reset() } }
 
     Box(Modifier.fillMaxSize().background(Nocturne.bg)) {
