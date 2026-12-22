@@ -270,6 +270,7 @@ object Legacy {
             postStream = PostStream(posts = posts, stream = posts.map { it.id }),
             tagNames = topic.tags,
             canAccept = topic.canAccept,
+            canReply = page.permissions.reply,
             repost = topic.repost?.let(::repost),
         )
     }
@@ -377,6 +378,10 @@ object Legacy {
             exhausted = envelope.ended || (total in 1..claimed),
             claimPercentage = if (total > 0) claimed * 100.0 / total else null,
             createdAt = envelope.createdAt,
+            claims = envelope.claims.mapNotNull { claim -> claim.postId?.let { it to (claim.points ?: 0) } }.toMap(),
+            claimsByUser = envelope.claims
+                .mapNotNull { claim -> claim.username?.takeIf { it.isNotBlank() }?.let { it.lowercase() to (claim.points ?: 0) } }
+                .toMap(),
         )
     }
 

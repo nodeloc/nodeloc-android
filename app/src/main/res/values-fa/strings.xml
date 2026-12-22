@@ -42,7 +42,7 @@
     <!-- ناوبری پایین -->
     <string name="tab_home">خانه</string>
     <string name="tab_nodes">گره‌ها</string>
-    <string name="tab_inbox">صندوق ورودی</string>
+    <string name="tab_inbox">گپ</string>
     <string name="tab_search">جست‌وجو</string>
     <string name="tab_profile">نمایه</string>
 
@@ -94,7 +94,6 @@
     <string name="node_color">رنگ</string>
     <string name="node_create_footer">پس از ساخت می‌توانید در این گره موضوع بفرستید.</string>
     <string name="node_created">گره ساخته شد</string>
-    <string name="node_recent">بازدیدهای اخیر</string>
 
     <!-- مرتب‌سازی -->
     <string name="sort_latest">تازه‌ترین</string>
@@ -194,6 +193,8 @@
     <string name="reader_code_copy_hint">برای رونوشت نگه دارید</string>
     <string name="reader_reply_one_media">هر پاسخ فقط یک پیوست می‌گیرد</string>
     <string name="reader_reply_guest">برای شرکت در گفت‌وگو وارد شوید</string>
+    <string name="reader_join_to_reply">برای پاسخ دادن به این گره بپیوندید</string>
+    <string name="reader_next_thread">دیدگاه بعدی</string>
     <string name="reader_send">فرستادن</string>
     <string name="reader_claimed_points">%1$d انرژی گرفتید</string>
     <string name="reader_spoiler">لو رفتن داستان — برای دیدن بزنید</string>
@@ -242,6 +243,16 @@
     <string name="compose_node_none">گرهی با این نام نیست.</string>
     <string name="compose_emoji">ایموجی</string>
     <string name="compose_emoji_search">جست‌وجوی ایموجی</string>
+    <string name="emoji_recent">اخیراً استفاده‌شده</string>
+    <string name="emoji_backspace">حذف</string>
+    <string name="emoji_show_keyboard">نمایش صفحه‌کلید</string>
+    <string name="emoji_group_people">شکلک‌ها و افراد</string>
+    <string name="emoji_group_nature">حیوانات و طبیعت</string>
+    <string name="emoji_group_food">خوراکی و نوشیدنی</string>
+    <string name="emoji_group_activity">فعالیت‌ها</string>
+    <string name="emoji_group_travel">سفر و مکان‌ها</string>
+    <string name="emoji_group_objects">اشیا</string>
+    <string name="emoji_group_symbols">نمادها</string>
     <string name="compose_emoji_failed">ایموجی‌ها بارگذاری نشد.</string>
     <string name="compose_title_hint">عنوان (دست‌کم ۵ نویسه)</string>
     <string name="compose_body_hint">متن — از Markdown پشتیبانی می‌شود</string>
@@ -308,6 +319,9 @@
     <string name="chat_typing_one">%1$s در حال نوشتن است…</string>
     <string name="chat_copy">رونوشت متن</string>
     <string name="chat_copied">رونوشت شد</string>
+    <string name="chat_scroll_to_latest">رفتن به تازه‌ترین</string>
+    <string name="chat_original_not_loaded">آن پیام پیش از بخش بارگذاری‌شده است</string>
+    <string name="chat_attach_camera">دوربین</string>
     <string name="chat_edit">ویرایش</string>
     <string name="chat_editing">در حال ویرایش</string>
     <string name="chat_replying_to">پاسخ به %1$s</string>
@@ -1863,7 +1877,6 @@
     <string name="settings2_reset">بازگشت به پیش‌فرض</string>
     <string name="settings2_reset_body">همهٔ انواع اعلان، توقف کانال‌ها و گزینه‌های ارسال به پیش‌فرض برمی‌گردند. اتصال تلگرام می‌ماند.</string>
     <string name="settings2_reset_done">به پیش‌فرض برگشت</string>
-    <string name="feed3_share_more">اشتراک‌گذاری و بیشتر</string>
     <string name="feed3_auto_load">برای بارگیری بیشتر به پایین بروید</string>
     <string name="feed3_loading_more">در حال بارگیری…</string>
     <string name="feed3_load_more">بارگیری بیشتر</string>
@@ -2363,6 +2376,8 @@
     <string name="special_go_trade">مشاهده</string>
     <string name="special_see_result">نتیجه</string>
     <string name="sidebar_joined_nodes">گره‌های عضوشده</string>
+    <string name="sidebar_frequent_nodes">پربازدیدترین‌ها</string>
+    <string name="sidebar_favorite_nodes">گره‌های دلخواه</string>
     <string name="report_reason_spam">هرزنامه</string>
     <string name="report_reason_inappropriate">محتوای نامناسب</string>
     <string name="report_reason_harassment">آزار یا توهین</string>

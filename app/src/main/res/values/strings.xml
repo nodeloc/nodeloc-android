@@ -43,7 +43,7 @@
     <!-- Bottom navigation -->
     <string name="tab_home">Home</string>
     <string name="tab_nodes">Nodes</string>
-    <string name="tab_inbox">Inbox</string>
+    <string name="tab_inbox">Chat</string>
     <string name="tab_search">Search</string>
     <string name="tab_profile">Profile</string>
 
@@ -95,7 +95,6 @@
     <string name="node_color">Colour</string>
     <string name="node_create_footer">Once created you can post topics in this node.</string>
     <string name="node_created">Node created</string>
-    <string name="node_recent">Recently visited</string>
 
     <!-- Sorting -->
     <string name="sort_latest">Latest</string>
@@ -198,6 +197,8 @@
     <string name="reader_code_copy_hint">hold to copy</string>
     <string name="reader_reply_one_media">A reply carries one attachment</string>
     <string name="reader_reply_guest">Sign in to join the discussion</string>
+    <string name="reader_join_to_reply">Join this node to reply</string>
+    <string name="reader_next_thread">Next thread</string>
     <string name="reader_send">Send</string>
     <string name="reader_claimed_points">Claimed %1$d energy</string>
     <string name="reader_spoiler">Spoiler — tap to reveal</string>
@@ -246,6 +247,16 @@
     <string name="compose_node_none">No node matches that.</string>
     <string name="compose_emoji">Emoji</string>
     <string name="compose_emoji_search">Search emoji</string>
+    <string name="emoji_recent">Recently used</string>
+    <string name="emoji_backspace">Delete</string>
+    <string name="emoji_show_keyboard">Show keyboard</string>
+    <string name="emoji_group_people">Smileys &amp; people</string>
+    <string name="emoji_group_nature">Animals &amp; nature</string>
+    <string name="emoji_group_food">Food &amp; drink</string>
+    <string name="emoji_group_activity">Activities</string>
+    <string name="emoji_group_travel">Travel &amp; places</string>
+    <string name="emoji_group_objects">Objects</string>
+    <string name="emoji_group_symbols">Symbols</string>
     <string name="compose_emoji_failed">Emoji could not be loaded.</string>
     <string name="compose_title_hint">Title (5 characters or more)</string>
     <string name="compose_body_hint">Body — Markdown supported</string>
@@ -312,6 +323,9 @@
     <string name="chat_typing_one">%1$s is typing…</string>
     <string name="chat_copy">Copy text</string>
     <string name="chat_copied">Copied</string>
+    <string name="chat_scroll_to_latest">Jump to latest</string>
+    <string name="chat_original_not_loaded">That message is further back than what is loaded</string>
+    <string name="chat_attach_camera">Camera</string>
     <string name="chat_edit">Edit</string>
     <string name="chat_editing">Editing</string>
     <string name="chat_replying_to">Replying to %1$s</string>
@@ -1865,7 +1879,6 @@
     <string name="settings2_reset">Restore defaults</string>
     <string name="settings2_reset_body">Every notification type, channel pause and delivery option goes back to its default. Your Telegram link stays.</string>
     <string name="settings2_reset_done">Defaults restored</string>
-    <string name="feed3_share_more">Share and more</string>
     <string name="feed3_auto_load">Keep scrolling to load more</string>
     <string name="feed3_loading_more">Loading more…</string>
     <string name="feed3_load_more">Load more</string>
@@ -2365,6 +2378,8 @@
     <string name="special_go_trade">View</string>
     <string name="special_see_result">Results</string>
     <string name="sidebar_joined_nodes">Joined nodes</string>
+    <string name="sidebar_frequent_nodes">Most visited</string>
+    <string name="sidebar_favorite_nodes">Favourite nodes</string>
     <string name="report_reason_spam">Spam</string>
     <string name="report_reason_inappropriate">Inappropriate</string>
     <string name="report_reason_harassment">Harassment</string>

@@ -42,7 +42,7 @@
     <!-- Thanh điều hướng -->
     <string name="tab_home">Trang chủ</string>
     <string name="tab_nodes">Node</string>
-    <string name="tab_inbox">Hộp thư</string>
+    <string name="tab_inbox">Trò chuyện</string>
     <string name="tab_search">Tìm kiếm</string>
     <string name="tab_profile">Cá nhân</string>
 
@@ -94,7 +94,6 @@
     <string name="node_color">Màu</string>
     <string name="node_create_footer">Sau khi tạo, bạn có thể đăng chủ đề trong node này.</string>
     <string name="node_created">Đã tạo node</string>
-    <string name="node_recent">Vừa xem</string>
 
     <!-- Sắp xếp -->
     <string name="sort_latest">Mới nhất</string>
@@ -194,6 +193,8 @@
     <string name="reader_code_copy_hint">giữ để sao chép</string>
     <string name="reader_reply_one_media">Mỗi trả lời chỉ kèm được một tệp</string>
     <string name="reader_reply_guest">Đăng nhập để tham gia thảo luận</string>
+    <string name="reader_join_to_reply">Tham gia node này để trả lời</string>
+    <string name="reader_next_thread">Bình luận tiếp theo</string>
     <string name="reader_send">Gửi</string>
     <string name="reader_claimed_points">Đã nhận %1$d năng lượng</string>
     <string name="reader_spoiler">Tiết lộ nội dung — chạm để xem</string>
@@ -242,6 +243,16 @@
     <string name="compose_node_none">Không có node nào khớp.</string>
     <string name="compose_emoji">Biểu tượng</string>
     <string name="compose_emoji_search">Tìm biểu tượng</string>
+    <string name="emoji_recent">Dùng gần đây</string>
+    <string name="emoji_backspace">Xóa</string>
+    <string name="emoji_show_keyboard">Hiện bàn phím</string>
+    <string name="emoji_group_people">Mặt cười &amp; con người</string>
+    <string name="emoji_group_nature">Động vật &amp; thiên nhiên</string>
+    <string name="emoji_group_food">Đồ ăn &amp; thức uống</string>
+    <string name="emoji_group_activity">Hoạt động</string>
+    <string name="emoji_group_travel">Du lịch &amp; địa điểm</string>
+    <string name="emoji_group_objects">Đồ vật</string>
+    <string name="emoji_group_symbols">Biểu tượng</string>
     <string name="compose_emoji_failed">Không tải được biểu tượng.</string>
     <string name="compose_title_hint">Tiêu đề (từ 5 ký tự)</string>
     <string name="compose_body_hint">Nội dung — hỗ trợ Markdown</string>
@@ -308,6 +319,9 @@
     <string name="chat_typing_one">%1$s đang nhập…</string>
     <string name="chat_copy">Sao chép chữ</string>
     <string name="chat_copied">Đã sao chép</string>
+    <string name="chat_scroll_to_latest">Tới tin mới nhất</string>
+    <string name="chat_original_not_loaded">Tin nhắn đó nằm trước phần đã tải</string>
+    <string name="chat_attach_camera">Máy ảnh</string>
     <string name="chat_edit">Sửa</string>
     <string name="chat_editing">Đang sửa</string>
     <string name="chat_replying_to">Trả lời %1$s</string>
@@ -1851,7 +1865,6 @@
     <string name="settings2_reset">Khôi phục mặc định</string>
     <string name="settings2_reset_body">Mọi loại thông báo, trạng thái tạm dừng kênh và cách gửi trở về mặc định. Liên kết Telegram vẫn giữ.</string>
     <string name="settings2_reset_done">Đã khôi phục mặc định</string>
-    <string name="feed3_share_more">Chia sẻ và thêm</string>
     <string name="feed3_auto_load">Cuộn tiếp để tải thêm</string>
     <string name="feed3_loading_more">Đang tải…</string>
     <string name="feed3_load_more">Tải thêm</string>
@@ -2350,6 +2363,8 @@
     <string name="special_go_trade">Xem</string>
     <string name="special_see_result">Xem kết quả</string>
     <string name="sidebar_joined_nodes">Node đã tham gia</string>
+    <string name="sidebar_frequent_nodes">Hay ghé thăm</string>
+    <string name="sidebar_favorite_nodes">Node yêu thích</string>
     <string name="report_reason_spam">Thư rác</string>
     <string name="report_reason_inappropriate">Nội dung không phù hợp</string>
     <string name="report_reason_harassment">Quấy rối hoặc công kích</string>

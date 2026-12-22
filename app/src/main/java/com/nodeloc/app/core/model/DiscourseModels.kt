@@ -675,6 +675,8 @@ data class TopicResponse(
      * reader is its author or can moderate it. Null from a server that does
      * not send it yet.
      */
+    /** `permissions.reply` on the native topic page; null where the payload has no such thing. */
+    val canReply: Boolean? = null,
     val canAccept: Boolean? = null,
     /** Set on a repost: the topic it quotes, drawn under the opening post. */
     val repost: TopicRepost? = null,
@@ -913,10 +915,20 @@ data class TopicRedEnvelope(
     val exhausted: Boolean? = null,
     val claimPercentage: Double? = null,
     val createdAt: String? = null,
+    /**
+     * What each claiming post drew, by post id. Kept on the envelope and not
+     * only on the posts: the replies a reader sees come from the threaded
+     * listing, which is a different request from the one that carries these,
+     * and from later pages of it, which carry none.
+     */
+    val claims: Map<Int, Int> = emptyMap(),
+    /** The same, by who drew it, lower-cased: one claim a person, however often they reply. */
+    val claimsByUser: Map<String, Int> = emptyMap(),
 )
 
 @Serializable
 data class RedEnvelopeResponse(
+
     val success: FlexibleBool? = null,
     val error: String? = null,
     val id: Int? = null,

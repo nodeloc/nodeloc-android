@@ -1,5 +1,24 @@
 package com.nodeloc.app.feature.chat
 
+import com.nodeloc.app.feature.nav.isAtTop
+import com.nodeloc.app.feature.nav.glideToTop
+import com.nodeloc.app.feature.nav.TabItem
+import com.nodeloc.app.feature.nav.OnTabReselected
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import com.composables.icons.lucide.BellOff
+import com.composables.icons.lucide.EyeOff
+import com.composables.icons.lucide.LogOut
+import com.nodeloc.app.core.design.ConfirmDialog
+import com.nodeloc.app.core.model.ChatChannelSummary
+import com.nodeloc.app.core.model.ChatNodeRoom
 import androidx.compose.foundation.border
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.background
@@ -46,11 +65,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.composables.icons.lucide.AtSign
@@ -104,7 +121,10 @@ import com.nodeloc.app.feature.nav.Route
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** 消息: notifications, and the chat conversations beside them. */
+/**
+ * 聊天: the chat conversations. Notifications moved to their own page under
+ * 我的 ([NotificationsScreen]), so this tab is conversations only.
+ */
 @Composable
 fun InboxScreen(
     app: AppViewModel,
@@ -114,22 +134,9 @@ fun InboxScreen(
 ) {
     val viewModel: InboxViewModel = viewModel()
     val state by viewModel.state.collectAsState()
-    val filterState by viewModel.filter.collectAsState()
-    val followed by viewModel.followed.collectAsState()
-    val loadingMoreAll by viewModel.loadingMoreAll.collectAsState()
     val isSignedIn by app.isSignedIn.collectAsState()
-    val moderation = ServiceLocator.get.moderation
-    val privileges by moderation.privileges.collectAsState()
-    val nodePending by moderation.nodePending.collectAsState()
-    val pendingTotal by moderation.menuBadge.collectAsState()
     var segment by remember { mutableStateOf(InboxSegment.visible.first()) }
-    val context = LocalContext.current
 
-    // Loading only. Marking everything read here dropped the badge from four
-    // to one the instant the tab was tapped — before the list had rendered,
-    // whichever segment the user landed on, and with no way afterwards to tell
-    // which rows had been the new ones. Reading is what marks a notification
-    // read now; the header keeps the explicit "mark all read".
     // Refetched every time the inbox comes back, not just the first time. The
     // repository caches its last good pass, so `load()` on a second visit was
     // a no-op: coming out of a conversation left the row above it saying
@@ -139,18 +146,10 @@ fun InboxScreen(
         if (isSignedIn) viewModel.refresh()
     }
 
-    // 版务 is a moderator's chip; losing the role while it is selected must not
-    // leave the list filtered by a chip that is no longer drawn.
-    LaunchedEffect(privileges.isModerator) {
-        viewModel.setModerator(privileges.isModerator)
-        if (!privileges.isModerator && filterState.filter == InboxFilter.Moderation) viewModel.selectFilter(InboxFilter.All)
-        if (privileges.isModerator) runCatchingCancellable { moderation.refreshNodeCounts() }
-    }
-
     Box(Modifier.fillMaxSize().background(Nocturne.bg)) {
         Column(Modifier.fillMaxSize().padding(top = floatingHeaderInset)) {
-            when {
-                !isSignedIn -> EmptyStateView(
+            if (!isSignedIn) {
+                EmptyStateView(
                     icon = Lucide.MessageCircle,
                     title = stringResource(R.string.inbox_guest),
                     detail = stringResource(R.string.inbox_guest_detail),
@@ -159,81 +158,18 @@ fun InboxScreen(
                     retryLabel = stringResource(R.string.common_login),
                     onRetry = { navigator.openAuth() },
                 )
-
-                segment == InboxSegment.Notifications -> {
-                    val all = filterState.filter == InboxFilter.All
-                    val rows = if (all) state.notifications else filterState.rows.orEmpty()
-                    val meta = if (all) state.notificationMeta else filterState.meta
-                    val loading = if (all) state.isLoading && state.notifications.isEmpty() else filterState.loading
-                    val modCard = privileges.isModerator && pendingTotal > 0
-                    // A lone node with work in it is named; anything wider is
-                    // the queue the viewer can reach.
-                    val busyNodes = nodePending.filterValues { it > 0 }.keys
-                    val modNode = busyNodes.singleOrNull()?.takeIf { !privileges.reviewsSite }
-                    NotificationList(
-                        rows = rows,
-                        meta = meta,
-                        loading = loading,
-                        error = if (all) state.error else filterState.error,
-                        hasMore = if (all) state.notificationsNextBefore != null else filterState.nextBefore != null,
-                        loadingMore = if (all) loadingMoreAll else filterState.loadingMore,
-                        followed = followed,
-                        contentPadding = contentPadding,
-                        header = {
-                            item(key = "chips") {
-                                FilterChips(
-                                    selected = filterState.filter,
-                                    moderator = privileges.isModerator,
-                                    unread = state.unreadNotifications,
-                                    shared = state.notifications,
-                                    sharedMeta = state.notificationMeta,
-                                    onSelect = viewModel::selectFilter,
-                                )
-                            }
-                            state.offlineSavedAt?.let { savedAt ->
-                                item(key = "offline") {
-                                    com.nodeloc.app.core.design.OfflineBanner(
-                                        savedAt,
-                                        Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-                                    )
-                                }
-                            }
-                            if (modCard) {
-                                item(key = "mod") {
-                                    ModerationCard(
-                                        node = modNode,
-                                        count = if (modNode != null) nodePending[modNode] ?: pendingTotal else pendingTotal,
-                                        onClick = { navigator.openReviewQueue(modNode) },
-                                    )
-                                }
-                            }
-                        },
-                        onOpen = { notification, info ->
-                            // Opening it is what makes it read — the whole list
-                            // no longer clears itself just because the tab was tapped.
-                            viewModel.markNotificationRead(notification.id)
-                            openNotification(notification, info, navigator, context)
-                        },
-                        onToggleRead = viewModel::toggleRead,
-                        onFollowBack = viewModel::toggleFollowBack,
-                        onLoadMore = viewModel::loadMore,
-                        navigator = navigator,
+            } else {
+                HairLine()
+                state.offlineSavedAt?.let { savedAt ->
+                    com.nodeloc.app.core.design.OfflineBanner(
+                        savedAt,
+                        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
                     )
                 }
-
-                else -> Column {
-                    HairLine()
-                    state.offlineSavedAt?.let { savedAt ->
-                        com.nodeloc.app.core.design.OfflineBanner(
-                            savedAt,
-                            Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
-                        )
-                    }
-                    if (segment == InboxSegment.Messages) {
-                        MessageList(state, viewModel, navigator, contentPadding)
-                    } else {
-                        ChannelList(state, navigator, contentPadding)
-                    }
+                if (segment == InboxSegment.Messages) {
+                    MessageList(state, viewModel, navigator, contentPadding)
+                } else {
+                    ChannelList(state, viewModel, navigator, contentPadding)
                 }
             }
         }
@@ -246,17 +182,22 @@ fun InboxScreen(
         FloatingHeaderBar(
             leading = { com.nodeloc.app.feature.nav.DrawerMenuButton(onClick = onOpenDrawer) },
             center = {
-                if (isSignedIn) {
+                // A switcher with one cell is a label pretending to be a control.
+                if (isSignedIn && InboxSegment.visible.size > 1) {
                     SegmentRow(
                         segment = segment,
                         onSelect = { segment = it },
+                    )
+                } else {
+                    Text(
+                        stringResource(R.string.tab_inbox),
+                        style = Type.body(16, FontWeight.SemiBold),
+                        color = Nocturne.headerText,
                     )
                 }
             },
             trailing = {
                 if (isSignedIn) {
-                    // The only control the bar has room for beside centred
-                    // segments on a 360dp phone; push settings live in 设置.
                     HeaderIconButton(
                         Lucide.CheckCheck,
                         stringResource(R.string.inbox3_mark_all),
@@ -267,6 +208,109 @@ fun InboxScreen(
                     GuestLoginButton(onClick = { navigator.openAuth() })
                 }
             },
+        )
+    }
+}
+
+/** 通知, opened from 我的: the notification list with its filter chips. */
+@Composable
+fun NotificationsScreen(app: AppViewModel, navigator: Navigator) {
+    val viewModel: InboxViewModel = viewModel()
+    val state by viewModel.state.collectAsState()
+    val filterState by viewModel.filter.collectAsState()
+    val followed by viewModel.followed.collectAsState()
+    val loadingMoreAll by viewModel.loadingMoreAll.collectAsState()
+    val isSignedIn by app.isSignedIn.collectAsState()
+    val moderation = ServiceLocator.get.moderation
+    val privileges by moderation.privileges.collectAsState()
+    val nodePending by moderation.nodePending.collectAsState()
+    val pendingTotal by moderation.menuBadge.collectAsState()
+    val context = LocalContext.current
+
+    // Loading only. Marking everything read on arrival dropped the badge to
+    // zero before the list had rendered, with no way afterwards to tell which
+    // rows had been the new ones. Reading is what marks a notification read;
+    // the header keeps the explicit "mark all read".
+    LaunchedEffect(isSignedIn) {
+        if (isSignedIn) viewModel.refresh()
+    }
+
+    // 版务 is a moderator's chip; losing the role while it is selected must not
+    // leave the list filtered by a chip that is no longer drawn.
+    LaunchedEffect(privileges.isModerator) {
+        viewModel.setModerator(privileges.isModerator)
+        if (!privileges.isModerator && filterState.filter == InboxFilter.Moderation) viewModel.selectFilter(InboxFilter.All)
+        if (privileges.isModerator) runCatchingCancellable { moderation.refreshNodeCounts() }
+    }
+
+    com.nodeloc.app.feature.moderation.ModScaffold(
+        title = stringResource(R.string.inbox_notifications),
+        onBack = navigator::back,
+        actions = {
+            HeaderIconButton(
+                Lucide.CheckCheck,
+                stringResource(R.string.inbox3_mark_all),
+                enabled = state.unreadNotifications > 0,
+                onClick = { viewModel.markSegmentRead(InboxSegment.Notifications) },
+            )
+        },
+    ) {
+        val all = filterState.filter == InboxFilter.All
+        val rows = if (all) state.notifications else filterState.rows.orEmpty()
+        val meta = if (all) state.notificationMeta else filterState.meta
+        val loading = if (all) state.isLoading && state.notifications.isEmpty() else filterState.loading
+        val modCard = privileges.isModerator && pendingTotal > 0
+        // A lone node with work in it is named; anything wider is
+        // the queue the viewer can reach.
+        val busyNodes = nodePending.filterValues { it > 0 }.keys
+        val modNode = busyNodes.singleOrNull()?.takeIf { !privileges.reviewsSite }
+        NotificationList(
+            rows = rows,
+            meta = meta,
+            loading = loading,
+            error = if (all) state.error else filterState.error,
+            hasMore = if (all) state.notificationsNextBefore != null else filterState.nextBefore != null,
+            loadingMore = if (all) loadingMoreAll else filterState.loadingMore,
+            followed = followed,
+            // ModScaffold already keeps the list clear of the navigation bar.
+            contentPadding = PaddingValues(),
+            header = {
+                item(key = "chips") {
+                    FilterChips(
+                        selected = filterState.filter,
+                        moderator = privileges.isModerator,
+                        unread = state.unreadNotifications,
+                        shared = state.notifications,
+                        sharedMeta = state.notificationMeta,
+                        onSelect = viewModel::selectFilter,
+                    )
+                }
+                state.offlineSavedAt?.let { savedAt ->
+                    item(key = "offline") {
+                        com.nodeloc.app.core.design.OfflineBanner(
+                            savedAt,
+                            Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                        )
+                    }
+                }
+                if (modCard) {
+                    item(key = "mod") {
+                        ModerationCard(
+                            node = modNode,
+                            count = if (modNode != null) nodePending[modNode] ?: pendingTotal else pendingTotal,
+                            onClick = { navigator.openReviewQueue(modNode) },
+                        )
+                    }
+                }
+            },
+            onOpen = { notification, info ->
+                viewModel.markNotificationRead(notification.id)
+                openNotification(notification, info, navigator, context)
+            },
+            onToggleRead = viewModel::toggleRead,
+            onFollowBack = viewModel::toggleFollowBack,
+            onLoadMore = viewModel::loadMore,
+            navigator = navigator,
         )
     }
 }
@@ -820,6 +864,7 @@ private fun MessageList(
 @Composable
 private fun ChannelList(
     state: com.nodeloc.app.core.store.MessageCenterState,
+    viewModel: InboxViewModel,
     navigator: Navigator,
     contentPadding: PaddingValues,
 ) {
@@ -843,7 +888,17 @@ private fun ChannelList(
         EmptyStateView(icon = Lucide.MessageCircle, title = stringResource(R.string.inbox_empty_chats))
         return
     }
+    // Held here: the sheet that offers them closes on the tap.
+    var acting by remember { mutableStateOf<ChatChannelSummary?>(null) }
+    var leaving by remember { mutableStateOf<ChatChannelSummary?>(null) }
+    val haptics = LocalHapticFeedback.current
+    val listState = rememberLazyListState()
+    OnTabReselected(TabItem.Inbox) {
+        if (listState.isAtTop) viewModel.refresh() else listState.glideToTop()
+    }
+
     LazyColumn(
+        state = listState,
         contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
         overscrollEffect = rememberTapSafeOverscroll(),
     ) {
@@ -851,55 +906,202 @@ private fun ChannelList(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 72.dp)
-                    .clickable { navigator.openChat(channel.id) }
-                    .padding(horizontal = Space.page, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(Space.s3),
+                    .combinedClickable(
+                        onClick = { navigator.openChat(channel.id) },
+                        // What can be done about a conversation without going
+                        // into it: read, quieter, gone.
+                        onLongClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            acting = channel
+                        },
+                    )
+                    .padding(horizontal = Space.page, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // A node room wears the node's square, not a person's circle:
                 // in one list with direct messages it has to read as a place.
                 val ground = if (channel.nodeSlug != null && channel.avatarUrl == null) nodeColor(channel.nodeColorHex) else null
                 when {
-                    ground != null -> Avatar(channel.letter, size = 38.dp, cornerRadius = 10.dp, bg = ground, fg = Nocturne.neutral100)
-                    channel.nodeSlug != null -> RemoteAvatar(channel.avatarUrl, channel.letter, size = 38.dp, cornerRadius = 10.dp)
-                    else -> RemoteAvatar(channel.avatarUrl, channel.letter, size = 38.dp)
+                    ground != null ->
+                        Avatar(channel.letter, size = ChatListAvatar, cornerRadius = 16.dp, bg = ground, fg = Nocturne.neutral100)
+                    channel.nodeSlug != null ->
+                        RemoteAvatar(channel.avatarUrl, channel.letter, size = ChatListAvatar, cornerRadius = 16.dp)
+                    else -> RemoteAvatar(channel.avatarUrl, channel.letter, size = ChatListAvatar)
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(channel.title, style = Type.body(14, FontWeight.SemiBold), color = Nocturne.text, maxLines = 1)
-                    Text(
-                        channel.lastMessage,
-                        style = Type.body(12),
-                        color = Nocturne.muted(0.5f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(channel.time, style = Type.body(11), color = Nocturne.muted(0.4f))
-                    if (channel.unreadCount > 0) {
-                        Spacer(Modifier.size(4.dp))
-                        Box(
-                            Modifier.clip(CircleShape).background(Nocturne.accent).padding(horizontal = 5.dp, vertical = 1.dp),
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
+                            Text(
+                                channel.title,
+                                style = Type.body(15, FontWeight.SemiBold),
+                                color = Nocturne.text,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            // A quiet room says so beside its name, so a grey mark
+                            // further along reads as chosen rather than broken.
+                            if (channel.mentionsOnly) {
+                                Icon(Lucide.BellOff, null, tint = Nocturne.muted(0.4f), modifier = Modifier.size(13.dp))
+                            }
+                        }
+                        Text(channel.time, style = Type.body(11), color = Nocturne.muted(0.45f), maxLines = 1)
+                    }
+                    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // Two lines, with who said it in front: in a room of
+                        // several the words alone do not say whose they are.
+                        Text(
+                            buildAnnotatedString {
+                                if (channel.lastSender.isNotEmpty()) {
+                                    withStyle(SpanStyle(color = Nocturne.text)) { append(channel.lastSender + ": ") }
+                                }
+                                append(channel.lastMessage)
+                            },
+                            style = Type.body(13),
+                            color = Nocturne.muted(0.55f),
+                            maxLines = 2,
+                            minLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (channel.unreadCount > 0) {
                             val count = if (channel.unreadCount > 99) "99+" else "${channel.unreadCount}"
                             Text(
                                 // A quiet room counts only the messages that @ the reader.
                                 if (channel.mentionsOnly) "@$count" else count,
-                                style = Type.body(10, FontWeight.SemiBold),
+                                style = Type.body(11, FontWeight.SemiBold),
                                 color = Nocturne.bg,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(Nocturne.accent)
+                                    .padding(horizontal = 7.dp, vertical = 2.dp),
                             )
+                        } else if (channel.quietNew) {
+                            // Something new in a room set to quiet: worth a mark,
+                            // not a number, and not the accent a real unread gets.
+                            Box(Modifier.padding(top = 5.dp).size(8.dp).clip(CircleShape).background(Nocturne.muted(0.35f)))
                         }
-                    } else if (channel.quietNew) {
-                        // Something new in a room set to quiet: worth a mark,
-                        // not a number, and not the accent a real unread gets.
-                        Spacer(Modifier.size(4.dp))
-                        Box(Modifier.size(7.dp).clip(CircleShape).background(Nocturne.muted(0.35f)))
                     }
                 }
             }
-            HairLine()
+            // From under the words, not under the face: the faces then read
+            // as one column down the list.
+            HairLine(Modifier.padding(start = Space.page + ChatListAvatar + 12.dp))
         }
+    }
+
+    acting?.let { channel ->
+        ChannelActionSheet(
+            channel = channel,
+            onMarkRead = {
+                acting = null
+                viewModel.markChatRead(channel)
+            },
+            onLevel = { level ->
+                acting = null
+                channel.nodeSlug?.let { viewModel.setNodeChatLevel(it, level) }
+            },
+            onLeave = {
+                acting = null
+                leaving = channel
+            },
+            onDismiss = { acting = null },
+        )
+    }
+
+    leaving?.let { channel ->
+        ConfirmDialog(
+            title = stringResource(R.string.chat_leave_title),
+            body = stringResource(R.string.chat_leave_detail),
+            confirmLabel = stringResource(R.string.chat_leave),
+            onConfirm = {
+                leaving = null
+                viewModel.leaveChat(channel.id)
+            },
+            onDismiss = { leaving = null },
+        )
+    }
+}
+
+private val ChatListAvatar = 56.dp
+
+/**
+ * A conversation's own menu, from a long press on its row.
+ *
+ * A node room is not left from here: leaving it is leaving the node, which is
+ * a decision about the node and is made on its page.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ChannelActionSheet(
+    channel: ChatChannelSummary,
+    onMarkRead: () -> Unit,
+    onLevel: (String) -> Unit,
+    onLeave: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(),
+        containerColor = Nocturne.bg,
+    ) {
+        Column(Modifier.fillMaxWidth().padding(bottom = Space.s6)) {
+            Text(
+                channel.title,
+                style = Type.body(12, FontWeight.SemiBold),
+                color = Nocturne.muted(0.5f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = Space.page, vertical = Space.s2),
+            )
+            if ((channel.unreadCount > 0 || channel.quietNew) && channel.lastMessageId != null) {
+                ChannelActionRow(Lucide.CheckCheck, stringResource(R.string.inbox3_mark_read), onClick = onMarkRead)
+            }
+            if (channel.nodeSlug != null) {
+                // The two a reader moves between; the one already set is not offered.
+                if (channel.nodeLevel != ChatNodeRoom.LEVEL_NOTIFY) {
+                    ChannelActionRow(Lucide.Bell, stringResource(R.string.chat_node_level_notify)) {
+                        onLevel(ChatNodeRoom.LEVEL_NOTIFY)
+                    }
+                }
+                if (channel.nodeLevel != ChatNodeRoom.LEVEL_QUIET) {
+                    ChannelActionRow(Lucide.BellOff, stringResource(R.string.chat_node_level_quiet)) {
+                        onLevel(ChatNodeRoom.LEVEL_QUIET)
+                    }
+                }
+                ChannelActionRow(Lucide.EyeOff, stringResource(R.string.chat_node_level_off), danger = true) {
+                    onLevel(ChatNodeRoom.LEVEL_OFF)
+                }
+            } else {
+                ChannelActionRow(Lucide.LogOut, stringResource(R.string.chat_leave), danger = true, onClick = onLeave)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChannelActionRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    danger: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val tint = if (danger) Nocturne.danger else Nocturne.text
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = Space.page, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.card),
+    ) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp))
+        Text(label, style = Type.body(15), color = tint)
     }
 }
 

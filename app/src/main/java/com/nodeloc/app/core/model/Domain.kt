@@ -386,6 +386,13 @@ data class ChatChannelSummary(
     val quietNew: Boolean = false,
     /** [unreadCount] counts mentions, so the pill reads "@2" rather than "2". */
     val mentionsOnly: Boolean = false,
+    /**
+     * Who said the last thing, in a room of several. Blank between two people,
+     * where the row's own name already answers it.
+     */
+    val lastSender: String = "",
+    /** A node room's level, which the row's own menu changes; null elsewhere. */
+    val nodeLevel: String? = null,
 )
 
 data class InboxNotification(

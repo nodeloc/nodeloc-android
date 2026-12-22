@@ -42,7 +42,7 @@
     <!-- Нижняя навигация -->
     <string name="tab_home">Главная</string>
     <string name="tab_nodes">Ноды</string>
-    <string name="tab_inbox">Входящие</string>
+    <string name="tab_inbox">Чат</string>
     <string name="tab_search">Поиск</string>
     <string name="tab_profile">Профиль</string>
 
@@ -94,7 +94,6 @@
     <string name="node_color">Цвет</string>
     <string name="node_create_footer">После создания в этой ноде можно публиковать темы.</string>
     <string name="node_created">Нода создана</string>
-    <string name="node_recent">Недавние</string>
 
     <!-- Сортировка -->
     <string name="sort_latest">Свежее</string>
@@ -194,6 +193,8 @@
     <string name="reader_code_copy_hint">удерживайте, чтобы скопировать</string>
     <string name="reader_reply_one_media">К ответу можно приложить только один файл</string>
     <string name="reader_reply_guest">Войдите, чтобы участвовать в обсуждении</string>
+    <string name="reader_join_to_reply">Вступите в ноду, чтобы отвечать</string>
+    <string name="reader_next_thread">Следующая ветка</string>
     <string name="reader_send">Отправить</string>
     <string name="reader_claimed_points">Получено %1$d энергии</string>
     <string name="reader_spoiler">Спойлер — нажмите, чтобы открыть</string>
@@ -242,6 +243,16 @@
     <string name="compose_node_none">Подходящих нод нет.</string>
     <string name="compose_emoji">Эмодзи</string>
     <string name="compose_emoji_search">Поиск эмодзи</string>
+    <string name="emoji_recent">Недавние</string>
+    <string name="emoji_backspace">Удалить</string>
+    <string name="emoji_show_keyboard">Показать клавиатуру</string>
+    <string name="emoji_group_people">Смайлы и люди</string>
+    <string name="emoji_group_nature">Животные и природа</string>
+    <string name="emoji_group_food">Еда и напитки</string>
+    <string name="emoji_group_activity">Занятия</string>
+    <string name="emoji_group_travel">Путешествия и места</string>
+    <string name="emoji_group_objects">Предметы</string>
+    <string name="emoji_group_symbols">Символы</string>
     <string name="compose_emoji_failed">Не удалось загрузить эмодзи.</string>
     <string name="compose_title_hint">Заголовок (от 5 символов)</string>
     <string name="compose_body_hint">Текст — поддерживается Markdown</string>
@@ -308,6 +319,9 @@
     <string name="chat_typing_one">%1$s печатает…</string>
     <string name="chat_copy">Скопировать текст</string>
     <string name="chat_copied">Скопировано</string>
+    <string name="chat_scroll_to_latest">К последним</string>
+    <string name="chat_original_not_loaded">Это сообщение находится раньше загруженной истории</string>
+    <string name="chat_attach_camera">Камера</string>
     <string name="chat_edit">Изменить</string>
     <string name="chat_editing">Изменение</string>
     <string name="chat_replying_to">Ответ %1$s</string>
@@ -1887,7 +1901,6 @@
     <string name="settings2_reset">Сбросить настройки</string>
     <string name="settings2_reset_body">Все типы уведомлений, паузы каналов и параметры доставки вернутся к исходным. Привязка Telegram сохранится.</string>
     <string name="settings2_reset_done">Настройки сброшены</string>
-    <string name="feed3_share_more">Поделиться и другое</string>
     <string name="feed3_auto_load">Прокрутите ниже, чтобы загрузить ещё</string>
     <string name="feed3_loading_more">Загрузка…</string>
     <string name="feed3_load_more">Загрузить ещё</string>
@@ -2389,6 +2402,8 @@
     <string name="special_go_trade">Открыть</string>
     <string name="special_see_result">Итоги</string>
     <string name="sidebar_joined_nodes">Мои узлы</string>
+    <string name="sidebar_frequent_nodes">Часто посещаемые</string>
+    <string name="sidebar_favorite_nodes">Избранные узлы</string>
     <string name="report_reason_spam">Спам</string>
     <string name="report_reason_inappropriate">Неуместный контент</string>
     <string name="report_reason_harassment">Оскорбления или травля</string>

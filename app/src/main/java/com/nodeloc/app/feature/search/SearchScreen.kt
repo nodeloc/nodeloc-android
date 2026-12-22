@@ -1,5 +1,8 @@
 package com.nodeloc.app.feature.search
 
+import com.nodeloc.app.feature.nav.glideToTop
+import com.nodeloc.app.feature.nav.TabItem
+import com.nodeloc.app.feature.nav.OnTabReselected
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -321,6 +324,7 @@ private fun ResultsPane(
 ) {
     val context = LocalContext.current
     val listState = rememberLazyListState()
+    OnTabReselected(TabItem.Search) { listState.glideToTop() }
     // The rows that open a topic, on either tab; a reply's row counts for the
     // topic it is in. The other tabs list nodes, people, tags and apps.
     val events = ServiceLocator.get.feedEvents

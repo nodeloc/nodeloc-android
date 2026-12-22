@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.nodeloc.app.R
 import com.nodeloc.app.ServiceLocator
 import com.nodeloc.app.core.design.ToastCenter
+import com.nodeloc.app.core.model.ChatChannelSummary
+import com.nodeloc.app.core.model.ChatNodeRoom
 import com.nodeloc.app.core.model.InboxNotification
 import com.nodeloc.app.core.store.MessageCenterState
 import com.nodeloc.app.core.store.NoteCategory
@@ -32,11 +34,12 @@ enum class InboxSegment(@StringRes val labelRes: Int) {
 
     companion object {
         /**
-         * Topic-style private messages are gone; conversations are under Chats.
-         * Chats lead: the first entry is also the tab the inbox opens on.
+         * What 聊天 shows. Notifications have their own page under 我的, so
+         * the tab is conversations only; topic-style private messages are gone
+         * from the server, which normally leaves Chats alone and no switcher.
          */
         val visible: List<InboxSegment>
-            get() = listOf(Chats, Notifications, Messages).filter { it != Messages || ServerFeatures.PRIVATE_MESSAGE_TOPICS }
+            get() = listOf(Chats, Messages).filter { it != Messages || ServerFeatures.PRIVATE_MESSAGE_TOPICS }
     }
 }
 
@@ -269,6 +272,38 @@ class InboxViewModel : ViewModel() {
     }
 
     fun markConversationRead(id: Int) = repository.markConversationRead(id)
+
+    /** From the row's own menu, without opening the conversation to do it. */
+    fun markChatRead(channel: ChatChannelSummary) {
+        val last = channel.lastMessageId ?: return
+        viewModelScope.launch { repository.markChatChannelRead(channel.id, last) }
+    }
+
+    /** `off` takes the room out of the list, so the list is read again either way. */
+    fun setNodeChatLevel(slug: String, level: String) {
+        viewModelScope.launch {
+            runCatchingCancellable { ServiceLocator.get.client.setNodeChatLevel(slug, level) }
+                .onSuccess {
+                    ToastCenter.show(
+                        when (level) {
+                            ChatNodeRoom.LEVEL_NOTIFY -> R.string.chat_node_level_notify_set
+                            ChatNodeRoom.LEVEL_OFF -> R.string.chat_node_level_off_set
+                            else -> R.string.chat_node_level_quiet_set
+                        },
+                    )
+                    repository.refreshChannels()
+                }
+                .onFailure { ToastCenter.showError(it) }
+        }
+    }
+
+    fun leaveChat(channelId: Int) {
+        viewModelScope.launch {
+            runCatchingCancellable { ServiceLocator.get.client.leaveChatChannel(channelId) }
+                .onSuccess { repository.refreshChannels() }
+                .onFailure { ToastCenter.showError(it) }
+        }
+    }
 
     fun selectGroup(group: String?) {
         viewModelScope.launch { repository.selectGroup(group) }

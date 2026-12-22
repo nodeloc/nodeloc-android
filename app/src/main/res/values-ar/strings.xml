@@ -43,7 +43,7 @@
     <!-- شريط التنقل السفلي -->
     <string name="tab_home">الرئيسية</string>
     <string name="tab_nodes">العُقد</string>
-    <string name="tab_inbox">الوارد</string>
+    <string name="tab_inbox">الدردشة</string>
     <string name="tab_search">بحث</string>
     <string name="tab_profile">حسابي</string>
 
@@ -95,7 +95,6 @@
     <string name="node_color">اللون</string>
     <string name="node_create_footer">بعد الإنشاء يمكنك نشر المواضيع في هذه العقدة.</string>
     <string name="node_created">أُنشئت العقدة</string>
-    <string name="node_recent">زيارات أخيرة</string>
 
     <!-- الترتيب -->
     <string name="sort_latest">الأحدث</string>
@@ -195,6 +194,8 @@
     <string name="reader_code_copy_hint">استمر بالضغط للنسخ</string>
     <string name="reader_reply_one_media">الرد الواحد يحمل مرفقًا واحدًا</string>
     <string name="reader_reply_guest">سجّل الدخول للمشاركة في النقاش</string>
+    <string name="reader_join_to_reply">انضم إلى هذه العقدة للرد</string>
+    <string name="reader_next_thread">التعليق التالي</string>
     <string name="reader_send">إرسال</string>
     <string name="reader_claimed_points">استلمت %1$d طاقة</string>
     <string name="reader_spoiler">حرق أحداث — اضغط للكشف</string>
@@ -243,6 +244,16 @@
     <string name="compose_node_none">لا عقدة تطابق ذلك.</string>
     <string name="compose_emoji">إيموجي</string>
     <string name="compose_emoji_search">ابحث عن إيموجي</string>
+    <string name="emoji_recent">المستخدمة مؤخرًا</string>
+    <string name="emoji_backspace">حذف</string>
+    <string name="emoji_show_keyboard">إظهار لوحة المفاتيح</string>
+    <string name="emoji_group_people">الوجوه والأشخاص</string>
+    <string name="emoji_group_nature">الحيوانات والطبيعة</string>
+    <string name="emoji_group_food">الطعام والشراب</string>
+    <string name="emoji_group_activity">الأنشطة</string>
+    <string name="emoji_group_travel">السفر والأماكن</string>
+    <string name="emoji_group_objects">الأشياء</string>
+    <string name="emoji_group_symbols">الرموز</string>
     <string name="compose_emoji_failed">تعذّر تحميل الإيموجي.</string>
     <string name="compose_title_hint">العنوان (5 أحرف فأكثر)</string>
     <string name="compose_body_hint">النص — يدعم Markdown</string>
@@ -309,6 +320,9 @@
     <string name="chat_typing_one">%1$s يكتب…</string>
     <string name="chat_copy">نسخ النص</string>
     <string name="chat_copied">نُسخ</string>
+    <string name="chat_scroll_to_latest">الانتقال إلى الأحدث</string>
+    <string name="chat_original_not_loaded">تلك الرسالة أقدم مما تم تحميله</string>
+    <string name="chat_attach_camera">الكاميرا</string>
     <string name="chat_edit">تعديل</string>
     <string name="chat_editing">جارٍ التعديل</string>
     <string name="chat_replying_to">رد على %1$s</string>
@@ -1912,7 +1926,6 @@
     <string name="settings2_reset">استعادة الافتراضيات</string>
     <string name="settings2_reset_body">يعود كل نوع إشعار وإيقاف القنوات وخيارات الإرسال إلى الافتراضي. يبقى ربط تيليجرام.</string>
     <string name="settings2_reset_done">تمت استعادة الافتراضيات</string>
-    <string name="feed3_share_more">المشاركة والمزيد</string>
     <string name="feed3_auto_load">تابع التمرير لتحميل المزيد</string>
     <string name="feed3_loading_more">جارٍ التحميل…</string>
     <string name="feed3_load_more">تحميل المزيد</string>
@@ -2416,6 +2429,8 @@
     <string name="special_go_trade">عرض</string>
     <string name="special_see_result">النتائج</string>
     <string name="sidebar_joined_nodes">العُقد التي انضممت إليها</string>
+    <string name="sidebar_frequent_nodes">الأكثر زيارة</string>
+    <string name="sidebar_favorite_nodes">العقد المفضلة</string>
     <string name="report_reason_spam">رسائل مزعجة</string>
     <string name="report_reason_inappropriate">محتوى غير لائق</string>
     <string name="report_reason_harassment">تحرش أو إساءة</string>

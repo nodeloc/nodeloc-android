@@ -1,5 +1,10 @@
 package com.nodeloc.app.feature.feed
 
+import com.nodeloc.app.core.design.refreshNow
+import com.nodeloc.app.feature.nav.isAtTop
+import com.nodeloc.app.feature.nav.glideToTop
+import com.nodeloc.app.feature.nav.TabItem
+import com.nodeloc.app.feature.nav.OnTabReselected
 import com.nodeloc.app.core.design.HomeChrome
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
@@ -134,6 +139,15 @@ fun FeedScreen(
     val density = LocalDensity.current
     val atTop by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 } }
     LaunchedEffect(atTop) { if (atTop) HomeChrome.expand(chromeScope) }
+    OnTabReselected(TabItem.Home) {
+        if (listState.isAtTop) {
+            pullState.refreshNow { viewModel.refresh() }
+        } else {
+            // The bars come back with it: the tab that was tapped is one of them.
+            HomeChrome.expand(chromeScope)
+            listState.glideToTop()
+        }
+    }
     DisposableEffect(Unit) { onDispose { HomeChrome.reset() } }
 
     Box(Modifier.fillMaxSize().background(Nocturne.bg)) {
@@ -303,11 +317,17 @@ private fun FeedHeader(
         // The logo at rest; once the sort row has folded behind the bar, the
         // sorts themselves, scrolling sideways between the two controls.
         center = {
-            Crossfade(sortsInBar, label = "homeBarCenter") { inBar ->
-                if (inBar) {
-                    sortChips(Modifier.fillMaxWidth().padding(horizontal = sideReserve))
-                } else {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { NodelocLogo(height = 26.dp) }
+            // Both states fill the whole slot, centred. Crossfade stacks them
+            // top-left in a box as tall as the taller one, so while the pills
+            // were fading out the logo sat high, then dropped to centre when
+            // they left: the jump after the logo reappeared.
+            Crossfade(sortsInBar, Modifier.fillMaxSize(), label = "homeBarCenter") { inBar ->
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    if (inBar) {
+                        sortChips(Modifier.fillMaxWidth().padding(horizontal = sideReserve))
+                    } else {
+                        NodelocLogo(height = 26.dp)
+                    }
                 }
             }
         },

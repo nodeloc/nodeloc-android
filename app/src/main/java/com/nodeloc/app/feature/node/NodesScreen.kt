@@ -150,6 +150,9 @@ fun NodesScreen(
         // out re-anchors the list at the top. Once per visit, so a reader
         // who pulled it down to search is not scrolled away from it.
         val listState = rememberLazyListState()
+        com.nodeloc.app.feature.nav.OnTabReselected(com.nodeloc.app.feature.nav.TabItem.Nodes) {
+            listState.animateScrollToItem(0)
+        }
         var tucked by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(state.nodes.isNotEmpty()) {
             if (!tucked && state.nodes.isNotEmpty() && state.query.isBlank()) {

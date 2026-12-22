@@ -1,5 +1,9 @@
 package com.nodeloc.app.feature.node
 
+import com.composables.icons.lucide.Share2
+import com.nodeloc.app.core.design.ActionSheetChoice
+import com.nodeloc.app.core.design.ActionSheetItem
+import com.nodeloc.app.core.design.ActionSheet
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.animation.AnimatedVisibility
@@ -24,8 +28,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -820,20 +822,14 @@ private fun SortBar(
                         modifier = Modifier.size(18.dp),
                     )
                 }
-                DropdownMenu(expanded = modeMenu, onDismissRequest = { modeMenu = false }) {
-                    NodeReadingMode.entries.forEach { option ->
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    stringResource(option.labelRes),
-                                    color = if (option == mode) Nocturne.accent else Nocturne.text,
-                                )
-                            },
-                            onClick = {
+                if (modeMenu) {
+                    ActionSheet(onDismiss = { modeMenu = false }) {
+                        NodeReadingMode.entries.forEach { option ->
+                            ActionSheetChoice(stringResource(option.labelRes), selected = option == mode) {
                                 onSelectMode(option)
                                 modeMenu = false
-                            },
-                        )
+                            }
+                        }
                     }
                 }
             }
@@ -1035,26 +1031,14 @@ private fun NodeLevelMenu(
     onDismiss: () -> Unit,
     onSelect: (NodeNotificationLevel) -> Unit,
 ) {
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+    if (!expanded) return
+    ActionSheet(onDismiss = onDismiss) {
         NodeNotificationLevel.menuOrder.forEach { option ->
-            DropdownMenuItem(
-                text = {
-                    Column {
-                        Text(
-                            stringResource(option.labelRes),
-                            style = Type.body(14, FontWeight.Medium),
-                            color = if (option == level) Nocturne.accent else Nocturne.text,
-                        )
-                        Text(
-                            stringResource(option.detailRes),
-                            style = Type.body(11),
-                            color = Nocturne.textTertiary,
-                            modifier = Modifier.padding(top = 2.dp),
-                        )
-                    }
-                },
-                onClick = { onSelect(option) },
-            )
+            ActionSheetChoice(
+                stringResource(option.labelRes),
+                stringResource(option.detailRes),
+                selected = option == level,
+            ) { onSelect(option) }
         }
     }
 }
@@ -1109,16 +1093,15 @@ private fun NodeHeaderBar(
                 CapsuleIconButton(Lucide.Search, stringResource(R.string.node_search_in), onClick = onSearch)
                 Box {
                     CapsuleIconButton(Lucide.EllipsisVertical, stringResource(R.string.common_more), onClick = { moreMenu = true })
-                    DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.common_share)) },
-                            onClick = { moreMenu = false; onShare() },
-                        )
-                        if (isSignedIn) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.node_notification_level, stringResource(level.labelRes))) },
-                                onClick = { moreMenu = false; levelMenu = true },
-                            )
+                    if (moreMenu) {
+                        ActionSheet(onDismiss = { moreMenu = false }) {
+                            ActionSheetItem(Lucide.Share2, stringResource(R.string.common_share)) { moreMenu = false; onShare() }
+                            if (isSignedIn) {
+                                ActionSheetItem(
+                                    Lucide.Bell,
+                                    stringResource(R.string.node_notification_level, stringResource(level.labelRes)),
+                                ) { moreMenu = false; levelMenu = true }
+                            }
                         }
                     }
                     NodeLevelMenu(

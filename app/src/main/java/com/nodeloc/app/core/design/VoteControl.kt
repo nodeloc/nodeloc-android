@@ -1,5 +1,15 @@
 package com.nodeloc.app.core.design
 
+import androidx.compose.ui.graphics.vector.VectorPath
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
@@ -163,7 +173,7 @@ fun VoteControl(
     // each separately would say they were three buttons.
     val arrows: @Composable RowScope.() -> Unit = {
         VoteArrow(
-            icon = Lucide.ArrowBigUp,
+            icon = if (direction == VoteDirection.Up) ArrowUpFilled else Lucide.ArrowBigUp,
             label = stringResource(
                 if (direction == VoteDirection.Up) R.string.vote_undo_upvote else R.string.vote_upvote,
             ),
@@ -172,20 +182,33 @@ fun VoteControl(
             onClick = { onVote(VoteDirection.Up) },
             onLongClick = onPickFace?.let { { picking = VoteDirection.Up } },
         )
-        Text(
-            "$score",
-            style = Type.body(textSize, FontWeight.Medium),
-            color = when (direction) {
-                VoteDirection.Up -> Nocturne.love
-                VoteDirection.Down -> Nocturne.accent2
-                VoteDirection.None -> plain
+        // The number rolls the way it moved: up from below when it rises, down
+        // from above when it falls. A digit that simply changes is easy to
+        // miss, and whether a vote landed is the one thing a voter looks for.
+        AnimatedContent(
+            targetState = score,
+            transitionSpec = {
+                val rising = targetState > initialState
+                (slideInVertically { if (rising) it else -it } + fadeIn()) togetherWith
+                    (slideOutVertically { if (rising) -it else it } + fadeOut())
             },
-        )
+            label = "score",
+        ) { shown ->
+            Text(
+                "$shown",
+                style = Type.body(textSize, FontWeight.Medium),
+                color = when (direction) {
+                    VoteDirection.Up -> Nocturne.love
+                    VoteDirection.Down -> Nocturne.accent2
+                    VoteDirection.None -> plain
+                },
+            )
+        }
         // Dimmed and inert rather than hidden: a control that is up on one post
         // and gone on the next reads as a bug, and the rule — which groups may
         // downvote — is the same for every post on the page.
         VoteArrow(
-            icon = Lucide.ArrowBigDown,
+            icon = if (direction == VoteDirection.Down) ArrowDownFilled else Lucide.ArrowBigDown,
             label = stringResource(
                 if (direction == VoteDirection.Down) R.string.vote_undo_downvote else R.string.vote_downvote,
             ),
@@ -236,10 +259,18 @@ private fun VoteArrow(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,
 ) {
+    val haptics = LocalHapticFeedback.current
     Box(
         Modifier
             .clip(CircleShape)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .combinedClickable(
+                onClick = {
+                    // A vote is felt as it is cast, before the server answers.
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onClick()
+                },
+                onLongClick = onLongClick,
+            )
             .padding(3.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -313,3 +344,42 @@ private fun VoteFacePicker(
         }
     }
 }
+
+/**
+ * A cast vote's arrow, solid. Colour alone told a vote from no vote, and the
+ * two reds here are close enough to the grey at a glance, and identical to
+ * anyone who does not see red; shape is what says it took.
+ *
+ * Made from the outline rather than drawn again: the same path, filled, so
+ * the solid arrow sits exactly where the hollow one was and nothing shifts
+ * under the finger.
+ */
+private fun ImageVector.filled(): ImageVector {
+    val builder = ImageVector.Builder(
+        name = "$name.filled",
+        defaultWidth = defaultWidth,
+        defaultHeight = defaultHeight,
+        viewportWidth = viewportWidth,
+        viewportHeight = viewportHeight,
+    )
+    root.forEach { node ->
+        if (node is VectorPath) {
+            builder.addPath(
+                pathData = node.pathData,
+                pathFillType = node.pathFillType,
+                // Any opaque colour: the Icon's tint replaces it.
+                fill = SolidColor(Color.Black),
+                stroke = node.stroke,
+                strokeAlpha = node.strokeAlpha,
+                strokeLineWidth = node.strokeLineWidth,
+                strokeLineCap = node.strokeLineCap,
+                strokeLineJoin = node.strokeLineJoin,
+                strokeLineMiter = node.strokeLineMiter,
+            )
+        }
+    }
+    return builder.build()
+}
+
+private val ArrowUpFilled: ImageVector by lazy { Lucide.ArrowBigUp.filled() }
+private val ArrowDownFilled: ImageVector by lazy { Lucide.ArrowBigDown.filled() }

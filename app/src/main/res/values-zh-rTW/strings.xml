@@ -42,7 +42,7 @@
     <!-- 底部導覽 -->
     <string name="tab_home">首頁</string>
     <string name="tab_nodes">節點</string>
-    <string name="tab_inbox">訊息</string>
+    <string name="tab_inbox">聊天</string>
     <string name="tab_search">搜尋</string>
     <string name="tab_profile">我的</string>
 
@@ -94,7 +94,6 @@
     <string name="node_color">顏色</string>
     <string name="node_create_footer">建立後即可在該節點下發布主題。</string>
     <string name="node_created">節點已建立</string>
-    <string name="node_recent">最近造訪</string>
 
     <!-- 排序 -->
     <string name="sort_latest">最新</string>
@@ -194,6 +193,8 @@
     <string name="reader_code_copy_hint">長按複製</string>
     <string name="reader_reply_one_media">一則回覆只能帶一個附件</string>
     <string name="reader_reply_guest">登入後參與討論</string>
+    <string name="reader_join_to_reply">加入本節點後才能回覆</string>
+    <string name="reader_next_thread">下一則留言</string>
     <string name="reader_send">傳送</string>
     <string name="reader_claimed_points">領取了 %1$d 能量</string>
     <string name="reader_spoiler">劇透內容，點一下顯示</string>
@@ -242,6 +243,16 @@
     <string name="compose_node_none">沒有符合的節點。</string>
     <string name="compose_emoji">表情</string>
     <string name="compose_emoji_search">搜尋表情</string>
+    <string name="emoji_recent">最近使用</string>
+    <string name="emoji_backspace">刪除</string>
+    <string name="emoji_show_keyboard">切換到鍵盤</string>
+    <string name="emoji_group_people">表情與人物</string>
+    <string name="emoji_group_nature">動物與自然</string>
+    <string name="emoji_group_food">食物與飲料</string>
+    <string name="emoji_group_activity">活動</string>
+    <string name="emoji_group_travel">旅行與地點</string>
+    <string name="emoji_group_objects">物品</string>
+    <string name="emoji_group_symbols">符號</string>
     <string name="compose_emoji_failed">表情載入失敗。</string>
     <string name="compose_title_hint">標題（至少 5 個字）</string>
     <string name="compose_body_hint">內文，支援 Markdown</string>
@@ -308,6 +319,9 @@
     <string name="chat_typing_one">%1$s 正在輸入…</string>
     <string name="chat_copy">複製文字</string>
     <string name="chat_copied">已複製</string>
+    <string name="chat_scroll_to_latest">回到最新</string>
+    <string name="chat_original_not_loaded">那則訊息在更早的紀錄裡，尚未載入</string>
+    <string name="chat_attach_camera">拍照</string>
     <string name="chat_edit">編輯</string>
     <string name="chat_editing">正在編輯</string>
     <string name="chat_replying_to">回覆 %1$s</string>
@@ -1851,7 +1865,6 @@
     <string name="settings2_reset">恢復預設設定</string>
     <string name="settings2_reset_body">每類通知的管道、管道的暫停、傳送方式和精選摘要都會恢復預設。Telegram 的綁定不變。</string>
     <string name="settings2_reset_done">已恢復預設設定</string>
-    <string name="feed3_share_more">分享與更多</string>
     <string name="feed3_auto_load">繼續往下捲動會自動載入</string>
     <string name="feed3_loading_more">正在載入…</string>
     <string name="feed3_load_more">載入更多</string>
@@ -2350,6 +2363,8 @@
     <string name="special_go_trade">查看</string>
     <string name="special_see_result">看結果</string>
     <string name="sidebar_joined_nodes">我加入的節點</string>
+    <string name="sidebar_frequent_nodes">常去的節點</string>
+    <string name="sidebar_favorite_nodes">收藏的節點</string>
     <string name="report_reason_spam">垃圾廣告</string>
     <string name="report_reason_inappropriate">不當內容</string>
     <string name="report_reason_harassment">騷擾或攻擊</string>

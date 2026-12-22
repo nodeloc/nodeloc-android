@@ -1,5 +1,15 @@
 package com.nodeloc.app.feature.feed
 
+import com.nodeloc.app.core.util.runCatchingCancellable
+import com.nodeloc.app.core.design.ToastCenter
+import com.composables.icons.lucide.Ellipsis
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,7 +32,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -56,8 +65,6 @@ import com.nodeloc.app.core.design.RemoteImage
 import com.nodeloc.app.core.design.Space
 import com.nodeloc.app.core.design.Type
 import com.nodeloc.app.core.design.VoteControl
-import com.nodeloc.app.core.design.pressScale
-import com.nodeloc.app.core.design.rememberPressSource
 import com.nodeloc.app.core.html.breakingLongTokens
 import com.nodeloc.app.core.model.NodeReadingMode
 import com.nodeloc.app.core.model.Post
@@ -225,7 +232,7 @@ private fun ExpandedRow(
             Modifier.padding(horizontal = Space.page, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            RowHeader(post, byline, onOpenAuthor)
+            RowHeader(post, byline, onOpenAuthor, more)
             Row(horizontalArrangement = Arrangement.spacedBy(Space.s4)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     RowTitle(post, maxLines = 3)
@@ -277,7 +284,7 @@ private fun CardRow(
         // The v3 board's rhythm: 6 under the byline, 4 under the title, 8
         // before the picture and 10 before the actions.
         Column(Modifier.padding(horizontal = Space.page, vertical = 12.dp)) {
-            RowHeader(post, byline, onOpenAuthor)
+            RowHeader(post, byline, onOpenAuthor, more)
             Spacer(Modifier.height(6.dp))
             RowTitle(post, maxLines = 4)
             if (post.excerpt.isNotEmpty()) {
@@ -365,7 +372,10 @@ internal fun CardMedia(media: List<PostMedia>, videoUrl: String?, onOpen: () -> 
             onClick = onOpen,
         )
     } else if (media.size == 1) {
-        Box(Modifier.fillMaxWidth().aspectRatio(ratio).clip(shape).border(1.dp, Nocturne.divider, shape).clickable { onOpenImage(0) }) {
+        // The loading grey is the frame's, under the backdrop. RemoteImage's own
+        // placeholder fills its whole box, and that box is the frame, so it
+        // painted over the blurred bands and left them flat grey.
+        Box(Modifier.fillMaxWidth().aspectRatio(ratio).clip(shape).background(Nocturne.neutral300).border(1.dp, Nocturne.divider, shape).clickable { onOpenImage(0) }) {
             // Small on purpose: it is about to be blurred, so a bigger one buys
             // nothing but bytes and a longer decode.
             BlurredMediaBackdrop(first?.bestUrl(480), Modifier.fillMaxSize())
@@ -373,6 +383,7 @@ internal fun CardMedia(media: List<PostMedia>, videoUrl: String?, onOpen: () -> 
                 first?.bestUrl(1080),
                 modifier = Modifier.fillMaxSize(),
                 contentScale = if (known) ContentScale.Fit else ContentScale.Crop,
+                placeholder = false,
             )
         }
     } else {
@@ -380,7 +391,7 @@ internal fun CardMedia(media: List<PostMedia>, videoUrl: String?, onOpen: () -> 
         val scope = rememberCoroutineScope()
         Box(Modifier.fillMaxWidth().aspectRatio(ratio).clip(shape).border(1.dp, Nocturne.divider, shape)) {
             HorizontalPager(state = pagerState, modifier = Modifier.fillMaxWidth()) { page ->
-                Box(Modifier.fillMaxWidth().aspectRatio(ratio).clickable { onOpenImage(page) }) {
+                Box(Modifier.fillMaxWidth().aspectRatio(ratio).background(Nocturne.neutral300).clickable { onOpenImage(page) }) {
                     // Per page, not per card: a gallery's pictures are rarely
                     // all the same shape, and the backdrop has to match the one
                     // being looked at.
@@ -389,6 +400,8 @@ internal fun CardMedia(media: List<PostMedia>, videoUrl: String?, onOpen: () -> 
                         media[page].bestUrl(1080),
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Fit,
+                        // See the single picture above: the grey is the page's.
+                        placeholder = false,
                     )
                 }
             }
@@ -454,14 +467,19 @@ private fun PagerArrow(
  * every row there lives in the same place, so the author is what tells them
  * apart. Tags are not shown in lists.
  *
- * The menu moved from here to the end of the action row in v3, where it shares
- * one button with 分享.
+ * The menu is back at the end of this line, on its own dots. Folded into the
+ * share button it was a share button: nothing about that glyph said that
+ * saving, following or reporting were behind it.
+ *
+ * A node the reader has not joined offers the join here, beside its name —
+ * the moment a post from it is interesting is the moment to ask.
  */
 @Composable
 private fun RowHeader(
     post: Post,
     byline: Byline,
     onOpenAuthor: (String) -> Unit,
+    more: PostRowActions?,
 ) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 28.dp),
@@ -469,25 +487,99 @@ private fun RowHeader(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         BylineAvatar(byline, 24.dp, onOpenAuthor)
-        Text(
-            byline.label,
-            style = Type.body(12, FontWeight.Bold),
-            color = Nocturne.text,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
-        )
-        Text("· ${post.time}", style = Type.body(12), color = Nocturne.textSecondary, maxLines = 1)
-        if (post.repost != null) RepostBadge()
-        if (post.isUnread) UnreadDot()
-        if (post.pinned) {
-            Icon(
-                Lucide.Pin,
-                stringResource(R.string.feed_pinned),
-                tint = Nocturne.accent2,
-                modifier = Modifier.size(13.dp),
+        // The one weighted child, so it takes everything the buttons leave
+        // and they end at the edge. A weighted spacer beside the weighted
+        // name split the slack with it instead: the name, which does not
+        // fill, left its half empty and the buttons stopped mid-row.
+        Row(
+            Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                byline.label,
+                style = Type.body(12, FontWeight.Bold),
+                color = Nocturne.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
             )
+            Text("· ${post.time}", style = Type.body(12), color = Nocturne.textSecondary, maxLines = 1)
+            if (post.repost != null) RepostBadge()
+            if (post.isUnread) UnreadDot()
+            if (post.pinned) {
+                Icon(
+                    Lucide.Pin,
+                    stringResource(R.string.feed_pinned),
+                    tint = Nocturne.accent2,
+                    modifier = Modifier.size(13.dp),
+                )
+            }
         }
+        // Only where the row is credited to its node: inside a node every row
+        // would carry the same button, and the page already has one.
+        if (byline.username == null) JoinPill(post.categoryId)
+        if (more != null) {
+            PostRowMenu(more) { open ->
+                Icon(
+                    Lucide.Ellipsis,
+                    stringResource(R.string.common_more),
+                    tint = Nocturne.textSecondary,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable(onClick = open)
+                        .padding(4.dp)
+                        .size(20.dp),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Nodes joined from a row during this run of the app, by category id.
+ *
+ * The directory is what says whether a node is joined, and it is refetched
+ * after a join — but until that lands every other row from the same node
+ * would still offer it. Shared, so one tap answers for all of them.
+ */
+private val joinedHere = androidx.compose.runtime.mutableStateMapOf<Int, Boolean>()
+
+@Composable
+private fun JoinPill(categoryId: Int?) {
+    val services = ServiceLocator.get
+    val signedIn by services.session.isSignedIn.collectAsState()
+    val node = services.siteRepository.category(categoryId)
+    // Unknown is not "not joined": a directory that has not loaded would put
+    // the button on every row, including the reader's own nodes.
+    if (categoryId == null || !signedIn || node?.isJoined != false) return
+    val joined = joinedHere[categoryId] == true
+    val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
+    // Stays a moment as 已加入 and then goes: a button that vanishes under the
+    // finger looks like it was never pressed.
+    AnimatedVisibility(visible = !joined, exit = fadeOut(tween(durationMillis = 250, delayMillis = 900))) {
+        Text(
+            stringResource(if (joined) R.string.node_joined else R.string.node_join),
+            style = Type.body(12, FontWeight.SemiBold),
+            color = Nocturne.neutral100,
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(Nocturne.accent)
+                .clickable(enabled = !joined) {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    joinedHere[categoryId] = true
+                    scope.launch {
+                        runCatchingCancellable { services.client.joinNode(categoryId) }
+                            .onSuccess { runCatchingCancellable { services.siteRepository.refresh() } }
+                            .onFailure {
+                                joinedHere.remove(categoryId)
+                                ToastCenter.showError(it)
+                            }
+                    }
+                }
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+        )
     }
 }
 
@@ -525,7 +617,7 @@ private fun ActionRow(
             // Votable, and this list knows how to cast one. The capsule is
             // drawn here and the control's own ground turned off, so the
             // pills in the row share one height and one grey.
-            score != null && onVote != null -> RowCapsule(horizontalPadding = 8.dp) {
+            score != null && onVote != null -> RowCapsule(horizontalPadding = 6.dp) {
                 VoteControl(
                     direction = post.voteDirection,
                     score = score,
@@ -533,7 +625,7 @@ private fun ActionRow(
                     onVote = { onVote(it, null) },
                     onPickFace = { direction, face -> onVote(direction, face) },
                     iconSize = 18.dp,
-                    textSize = 14,
+                    textSize = 13,
                     ground = false,
                 )
             }
@@ -546,42 +638,22 @@ private fun ActionRow(
         }
         MetricCapsule(Lucide.MessageCircle, DiscourseFormat.count(post.comments))
         Spacer(Modifier.weight(1f))
-        // v3 folds 分享 and the overflow menu into one round button at the far
-        // end; the menu already leads with 分享. A list with nowhere to host the
-        // menu's dialogs gets the same button doing just the share.
-        if (more != null) {
-            PostRowMenu(more) { open -> RoundActionButton(onClick = open) }
-        } else {
-            RoundActionButton(onClick = onShare)
+        // Sharing is the one thing here that leaves the app, so it sits apart
+        // at the far end; everything else about the post is behind the dots
+        // in the header.
+        RowCapsule(onClick = onShare, horizontalPadding = 14.dp) {
+            Icon(Lucide.Share2, stringResource(R.string.common_share), tint = Nocturne.text, modifier = Modifier.size(17.dp))
         }
     }
 }
 
-@Composable
-private fun RoundActionButton(onClick: () -> Unit) {
-    val press = rememberPressSource()
-    Box(
-        Modifier
-            .pressScale(press)
-            .size(ACTION_HEIGHT)
-            .clip(CircleShape)
-            .background(Nocturne.neutral400)
-            .clickable(interactionSource = press, indication = ripple(), onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            Lucide.Share2,
-            stringResource(R.string.feed3_share_more),
-            tint = Nocturne.text,
-            modifier = Modifier.size(18.dp),
-        )
-    }
-}
+/**
+ * Lower than the 44 they were: filled and that tall, three of them were the
+ * heaviest thing on a card whose subject is the title above them.
+ */
+private val ACTION_HEIGHT = 36.dp
 
-/** The v3 boards' action pills are 44 high: a full touch target each. */
-private val ACTION_HEIGHT = 44.dp
-
-/** The design's action pill: 44 high, neutral ground, ink text. */
+/** An action pill: an outline on the page's own ground, ink inside. */
 @Composable
 private fun RowCapsule(
     onClick: (() -> Unit)? = null,
@@ -592,7 +664,7 @@ private fun RowCapsule(
         Modifier
             .height(ACTION_HEIGHT)
             .clip(CircleShape)
-            .background(Nocturne.neutral400)
+            .border(1.dp, Nocturne.neutral500.copy(alpha = 0.6f), CircleShape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = horizontalPadding),
         verticalAlignment = Alignment.CenterVertically,

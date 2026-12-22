@@ -1,12 +1,88 @@
 package com.nodeloc.app.feature.chat
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.nodeloc.app.feature.compose.EmojiOverlay
+import com.nodeloc.app.feature.compose.EmojiCodeTransformation
+import com.nodeloc.app.feature.compose.rememberEmojiUrls
+import com.nodeloc.app.feature.compose.emojiAwareEdit
+import com.nodeloc.app.feature.compose.insertText
+import com.nodeloc.app.feature.compose.emojiPanelHeight
+import com.composables.icons.lucide.Keyboard
+import com.nodeloc.app.feature.compose.deleteBackward
+import com.nodeloc.app.feature.compose.EmojiPanel
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.AbsoluteAlignment
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.core.content.FileProvider
+import com.composables.icons.lucide.Ban
+import com.composables.icons.lucide.Bell
+import com.composables.icons.lucide.Camera
+import com.composables.icons.lucide.ChevronDown
+import com.composables.icons.lucide.Copy
+import com.composables.icons.lucide.Film
+import com.composables.icons.lucide.Flag
+import com.composables.icons.lucide.Image
+import com.composables.icons.lucide.LogOut
+import com.composables.icons.lucide.Paperclip
+import com.composables.icons.lucide.Pencil
+import com.composables.icons.lucide.Reply
+import com.composables.icons.lucide.Trash2
+import com.composables.icons.lucide.User
+import com.composables.icons.lucide.Users
+import com.composables.icons.lucide.Video
+import com.nodeloc.app.core.design.Avatar
+import com.nodeloc.app.feature.node.nodeColor
+import java.time.Duration
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
 import com.nodeloc.app.core.network.ServerFeatures
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.rememberCoroutineScope
 import com.composables.icons.lucide.Plus
 import com.nodeloc.app.core.design.UploadProgressRing
@@ -105,7 +181,6 @@ import com.nodeloc.app.core.network.isOfflineError
 import com.nodeloc.app.ServiceLocator
 import com.nodeloc.app.core.design.ConfirmDialog
 import com.nodeloc.app.core.design.EmptyStateView
-import com.nodeloc.app.core.design.HairLine
 import com.nodeloc.app.core.design.HeaderIconButton
 import com.nodeloc.app.core.design.Nocturne
 import com.nodeloc.app.core.design.NodelocLoader
@@ -159,6 +234,13 @@ fun ChatConversationScreen(
     var viewerVideo by remember { mutableStateOf<String?>(null) }
     var draft by remember { mutableStateOf(TextFieldValue()) }
     var emojiPickerOpen by remember { mutableStateOf(false) }
+    // The emoji in the keyboard's place, as opposed to the sheet above, which
+    // is now only where its search lives.
+    var emojiPanel by remember { mutableStateOf(false) }
+    // The site's emoji drawn in the field as pictures; see EmojiField.
+    val emojiUrls = rememberEmojiUrls()
+    val emojiShown = remember(emojiUrls) { EmojiCodeTransformation(emojiUrls) }
+    var draftLayout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
     val scope = rememberCoroutineScope()
     var attachMenuOpen by remember { mutableStateOf(false) }
     // Held by the screen: the sheet that opens them closes on the tap.
@@ -178,8 +260,8 @@ fun ChatConversationScreen(
     /** Set for a node's group chat, which swaps the menu and may close the composer. */
     val room = state.channel?.node
 
-    /** The message whose long-press menu is open, if any. */
-    var acting by remember { mutableStateOf<ChatMessage?>(null) }
+    /** The message whose menu is open, and where its bubble is, if any. */
+    var acting by remember { mutableStateOf<Pair<ChatMessage, Rect>?>(null) }
     var reactingTo by remember { mutableStateOf<ChatMessage?>(null) }
     var deleting by remember { mutableStateOf<ChatMessage?>(null) }
     val clipboard = LocalClipboardManager.current
@@ -192,15 +274,31 @@ fun ChatConversationScreen(
         buildList {
             if (state.isLoadingOlder) add(ChatRow.Loading)
             val unreadFrom = state.unreadFrom
-            state.visibleMessages.forEach { message ->
-                if (unreadFrom != null && message.id > unreadFrom &&
-                    none { it is ChatRow.Divider }
-                ) {
-                    add(ChatRow.Divider(message.id))
-                }
-                add(ChatRow.Message(message))
+            val visible = state.visibleMessages
+            visible.forEachIndexed { index, message ->
+                val previous = visible.getOrNull(index - 1)
+                val next = visible.getOrNull(index + 1)
+                val day = chatDay(message.createdAt)
+                val newDay = day != null && day != chatDay(previous?.createdAt)
+                if (newDay) add(ChatRow.Day(day))
+                val marked = unreadFrom != null && message.id > unreadFrom && none { it is ChatRow.Divider }
+                if (marked) add(ChatRow.Divider(message.id))
+                // The unread mark splits a run as well: the next message is
+                // under a line, so it cannot lean on the name above the line.
+                val nextMarked = unreadFrom != null && next != null &&
+                    message.id <= unreadFrom && next.id > unreadFrom
+                add(
+                    ChatRow.Message(
+                        message,
+                        first = newDay || marked || !chatSameRun(previous, message),
+                        last = nextMarked || !chatSameRun(message, next),
+                    ),
+                )
             }
-            state.pending.forEach { add(ChatRow.Pending(it)) }
+            val lastIsMine = visible.lastOrNull()?.user?.username == me
+            state.pending.forEachIndexed { index, pending ->
+                add(ChatRow.Pending(pending, first = index == 0 && !lastIsMine))
+            }
         }
     }
 
@@ -208,8 +306,7 @@ fun ChatConversationScreen(
     // at a sane size rather than sent whole and sideways, PNG stays PNG so a
     // screenshot keeps its transparency, and a GIF passes through untouched
     // because decoding it to a bitmap would send one frame of it.
-    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
-        uri ?: return@rememberLauncherForActivityResult
+    val onPickedImage: (Uri) -> Unit = picked@{ uri ->
         val sourceMime = context.contentResolver.getType(uri) ?: "image/jpeg"
         // An animated GIF goes up as it is. The editor works on a single
         // bitmap, so opening one there would quietly hand back the first frame
@@ -223,7 +320,7 @@ fun ChatConversationScreen(
                 if (bytes == null) ToastCenter.show(R.string.error_action_failed)
                 else viewModel.sendMedia(bytes, "chat.gif", sourceMime)
             }
-            return@rememberLauncherForActivityResult
+            return@picked
         }
         // Everything else goes through the same editor a post uses: crop and
         // annotate before it is sent, not after it is somebody else's to read.
@@ -240,6 +337,16 @@ fun ChatConversationScreen(
                 editingBitmap = bitmap
             }
         }
+    }
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+        uri?.let(onPickedImage)
+    }
+    // Saved: the camera app can push this one out of memory, and the shot
+    // comes back to a screen that no longer knows where it asked for it.
+    var cameraShot by rememberSaveable { mutableStateOf<Uri?>(null) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
+        val shot = cameraShot
+        if (taken && shot != null) onPickedImage(shot)
     }
 
     val videoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
@@ -370,235 +477,109 @@ fun ChatConversationScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().background(Nocturne.bg)) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(horizontal = Space.page, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Space.s3),
-        ) {
-            HeaderIconButton(Lucide.ArrowLeft, stringResource(R.string.common_back), onClick = navigator::back)
-            // In a thread the header names the thread and keeps the channel
-            // under it: a reply tree that looked exactly like the channel gave
-            // no clue which of the two the composer was about to post to.
-            val openThread = state.threads.firstOrNull { it.id == state.openThreadId }
-            Column(Modifier.weight(1f)) {
-                Text(
-                    when {
-                        state.openThreadId == null -> state.title.ifEmpty { stringResource(R.string.chat_title) }
-                        else -> openThread?.title
-                            ?: openThread?.originalMessage?.excerpt?.let(::plainTextFromHtml)
-                            ?: stringResource(R.string.chat_thread)
-                    },
-                    style = Type.body(15, FontWeight.SemiBold),
-                    color = Nocturne.headerText,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (state.openThreadId != null && state.title.isNotEmpty()) {
-                    Text(
-                        state.title,
-                        style = Type.body(11),
-                        color = Nocturne.muted(0.5f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                } else if (room != null) {
-                    Text(
-                        pluralStringResource(R.plurals.chat_node_subtitle, room.memberCount, room.memberCount),
-                        style = Type.body(11),
-                        color = Nocturne.muted(0.5f),
-                        maxLines = 1,
-                    )
-                }
-            }
-            if (state.openThreadId != null) {
-                HeaderIconButton(Lucide.X, stringResource(R.string.chat_leave_thread)) { viewModel.openThread(null) }
-            }
-            Box {
-                HeaderIconButton(Lucide.EllipsisVertical, stringResource(R.string.common_more)) {
-                    channelMenuOpen = true
-                }
-                DropdownMenu(
-                    expanded = channelMenuOpen,
-                    onDismissRequest = { channelMenuOpen = false },
-                    containerColor = Nocturne.surface,
-                ) {
-                    // A node room is not left or muted like a channel: it has
-                    // three levels of its own, and the only way out is the node's.
-                    if (room != null) {
-                        if (room.member) {
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        stringResource(R.string.chat_notification_level),
-                                        style = Type.body(14),
-                                        color = Nocturne.text,
-                                    )
-                                },
-                                onClick = {
-                                    channelMenuOpen = false
-                                    levelPickerOpen = true
-                                },
-                            )
-                        }
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.chat_node_open), style = Type.body(14), color = Nocturne.text) },
-                            onClick = {
-                                channelMenuOpen = false
-                                viewModel.resolveNode { id, slug -> navigator.openNode(id, slug) }
-                            },
-                        )
-                        // The owner cannot leave a node they own.
-                        if (room.member && !room.owner) {
-                            DropdownMenuItem(
-                                text = {
-                                    Text(stringResource(R.string.chat_node_leave), style = Type.body(14), color = Nocturne.danger)
-                                },
-                                onClick = {
-                                    channelMenuOpen = false
-                                    leavingNode = true
-                                },
-                            )
-                        }
-                    }
-                    // A category channel has no "profile" to show: its people
-                    // are whoever is in the node, which is the node's own page.
-                    if (room == null && state.channel?.isDirectMessage == true) {
-                        val others = state.members.filterNot { it.username == me }
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    stringResource(
-                                        if (others.size > 1) R.string.chat_members else R.string.chat_profile,
-                                    ),
-                                    style = Type.body(14),
-                                    color = Nocturne.text,
-                                )
-                            },
-                            onClick = {
-                                channelMenuOpen = false
-                                // One other person is a profile; a group is a
-                                // list of them.
-                                val only = others.singleOrNull()
-                                if (only != null) navigator.openProfile(only.username) else membersOpen = true
-                            },
-                        )
-                    }
-                    if (room == null) DropdownMenuItem(
-                        text = {
-                            Text(
-                                stringResource(R.string.chat_notification_level),
-                                style = Type.body(14),
-                                color = Nocturne.text,
-                            )
-                        },
-                        onClick = {
-                            channelMenuOpen = false
-                            levelPickerOpen = true
-                        },
-                    )
-                    if (room == null) DropdownMenuItem(
-                        text = {
-                            Text(
-                                stringResource(R.string.chat_leave),
-                                style = Type.body(14),
-                                color = Nocturne.danger,
-                            )
-                        },
-                        onClick = {
-                            channelMenuOpen = false
-                            leaving = true
-                        },
-                    )
-                }
-            }
-        }
-        // Who is at the other end, right now. Presence is the only thing
-        // Discourse offers here — there is no "typing" event, only being in the
-        // reply channel — so this appears while somebody has the composer open.
-        if (state.typing.isNotEmpty()) {
-            Text(
-                if (state.typing.size == 1) {
-                    stringResource(R.string.chat_typing_one, state.typing.first())
-                } else {
-                    pluralStringResource(R.plurals.chat_typing_many, state.typing.size, state.typing.size)
-                },
-                style = Type.body(11),
-                color = Nocturne.accent,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Space.page)
-                    .padding(bottom = 4.dp),
-            )
-        }
-        HairLine()
+    val density = LocalDensity.current
+    val panelHeight = emojiPanelHeight(emojiPanel) { emojiPanel = false }
+    var headerHeight by remember { mutableIntStateOf(0) }
+    var composerHeight by remember { mutableIntStateOf(0) }
+    // Where this screen sits in the window: a bubble reports its bounds in the
+    // window's terms, and the menu that opens beside it is laid out in ours.
+    var rootOrigin by remember { mutableStateOf(Offset.Zero) }
+    val inbox by ServiceLocator.get.messageCenter.state.collectAsState()
+    val summary = inbox.channels.firstOrNull { it.id == channelId }
+    // Two people need no names: every bubble on the left is the other one.
+    val oneToOne = summary?.isDirectMessage == true && summary.memberUsernames.count { it != me } <= 1
+    var highlightId by remember { mutableStateOf<Int?>(null) }
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
 
-        if (ServerFeatures.CHAT_THREADS && state.threads.isNotEmpty() && state.openThreadId == null) {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = Space.page, vertical = Space.s2),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                overscrollEffect = rememberTapSafeOverscroll(),
-            ) {
-                items(state.threads, key = { it.id }) { thread ->
-                    Column(
-                        Modifier
-                            .width(160.dp)
-                            .clip(RoundedCornerShape(Radius.md))
-                            .background(Nocturne.surface)
-                            .clickable { viewModel.openThread(thread.id) }
-                            .padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
-                    ) {
-                        Text(
-                            thread.title ?: thread.originalMessage?.excerpt?.let(::plainTextFromHtml) ?: stringResource(R.string.chat_thread),
-                            style = Type.body(12, FontWeight.Medium),
-                            color = Nocturne.text,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        ) {
-                            Text(
-                                pluralStringResource(
-                                    R.plurals.common_replies_count,
-                                    thread.replyCount ?: 0,
-                                    thread.replyCount ?: 0,
-                                ),
-                                style = Type.body(11),
-                                color = Nocturne.muted(0.45f),
-                            )
-                            // A thread keeps its own unread, which the channel's
-                            // badge does not carry — without this the only way
-                            // to find a new reply was to open every thread.
-                            val unread = thread.currentUserMembership?.unreadCount ?: 0
-                            if (unread > 0) {
-                                Box(
-                                    Modifier
-                                        .clip(CircleShape)
-                                        .background(Nocturne.accent)
-                                        .padding(horizontal = 5.dp, vertical = 1.dp),
-                                ) {
-                                    Text(
-                                        if (unread > 99) "99+" else "$unread",
-                                        style = Type.body(10, FontWeight.SemiBold),
-                                        color = Nocturne.bg,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+    // Choosing to reply is choosing to type: the keyboard comes up with the
+    // quote instead of waiting for a second tap on the field.
+    LaunchedEffect(state.replyTo?.id, state.editing?.id) {
+        if (state.replyTo != null || state.editing != null) {
+            runCatching { focus.requestFocus() }
+            keyboard?.show()
+        }
+    }
+
+    // The composer grows — a second line, a quote above it — and the list's
+    // bottom padding grows with it. Someone at the end stays at the end.
+    LaunchedEffect(composerHeight) {
+        if (stickToEnd && rows.isNotEmpty()) listState.scrollToEnd(rows.lastIndex)
+    }
+
+    // What arrived while the reader was up in the history.
+    var seenUpTo by remember(channelId) { mutableIntStateOf(0) }
+    LaunchedEffect(stickToEnd, lastMessageId) {
+        if (stickToEnd) seenUpTo = lastMessageId ?: 0
+    }
+    val newBelow = if (stickToEnd) 0 else state.visibleMessages.count { it.id > seenUpTo && it.user?.username != me }
+
+    val jumpTo: (Int) -> Unit = { id ->
+        val index = rows.indexOfFirst { it is ChatRow.Message && it.message.id == id }
+        if (index < 0) {
+            ToastCenter.show(R.string.chat_original_not_loaded)
+        } else {
+            scope.launch {
+                stickToEnd = false
+                listState.animateScrollToItem(index)
+                highlightId = id
+                delay(1_400)
+                if (highlightId == id) highlightId = null
             }
         }
+    }
 
-        Box(Modifier.weight(1f)) {
+    // The day each row belongs to, for the label that rides at the top while
+    // the history scrolls.
+    val rowDays = remember(rows) {
+        var day: LocalDate? = null
+        rows.map { row ->
+            when (row) {
+                is ChatRow.Day -> day = row.day
+                is ChatRow.Message -> chatDay(row.message.createdAt)?.let { day = it }
+                else -> Unit
+            }
+            day
+        }
+    }
+    var dayShown by remember { mutableStateOf(false) }
+    LaunchedEffect(listState.isScrollInProgress) {
+        if (listState.isScrollInProgress) {
+            dayShown = true
+        } else {
+            delay(900)
+            dayShown = false
+        }
+    }
+
+    val openInfo: () -> Unit = {
+        val others = state.members.filterNot { it.username == me }
+        when {
+            room != null -> viewModel.resolveNode { id, slug -> navigator.openNode(id, slug) }
+            others.size == 1 -> navigator.openProfile(others.single().username)
+            others.size > 1 -> membersOpen = true
+            else -> channelMenuOpen = true
+        }
+    }
+
+    BackHandler(enabled = acting != null) { acting = null }
+    BackHandler(enabled = emojiPanel && acting == null) { emojiPanel = false }
+
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .background(Nocturne.bg)
+            .onGloballyPositioned { rootOrigin = it.positionInWindow() },
+    ) {
+        val rootHeight = constraints.maxHeight
+        val headerDp = with(density) { headerHeight.toDp() }
+        val composerDp = with(density) { composerHeight.toDp() }
+        CompositionLocalProvider(LocalChatBubbleWidth provides maxWidth * CHAT_BUBBLE_FRACTION) {
             if (state.isLoading && state.visibleMessages.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.fillMaxSize().padding(top = headerDp, bottom = composerDp),
+                    contentAlignment = Alignment.Center,
+                ) {
                     NodelocLoader(height = 48.dp)
                 }
             } else if (state.error != null && state.visibleMessages.isEmpty()) {
@@ -606,12 +587,14 @@ fun ChatConversationScreen(
                 // empty list under a working composer: nothing said the
                 // conversation had failed to load rather than being new.
                 val offline = state.error?.isOfflineError() == true
-                EmptyStateView(
-                    icon = if (offline) Lucide.WifiOff else Lucide.CircleAlert,
-                    title = stringResource(if (offline) R.string.error_offline else R.string.chat_load_failed),
-                    retryLabel = stringResource(R.string.common_retry),
-                    onRetry = viewModel::retry,
-                )
+                Box(Modifier.fillMaxSize().padding(top = headerDp, bottom = composerDp)) {
+                    EmptyStateView(
+                        icon = if (offline) Lucide.WifiOff else Lucide.CircleAlert,
+                        title = stringResource(if (offline) R.string.error_offline else R.string.chat_load_failed),
+                        retryLabel = stringResource(R.string.common_retry),
+                        onRetry = viewModel::retry,
+                    )
+                }
             } else {
                 LazyColumn(
                     state = listState,
@@ -622,15 +605,32 @@ fun ChatConversationScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .nestedScroll(rememberDismissKeyboardOnPullDown()),
-                    contentPadding = PaddingValues(horizontal = Space.page, vertical = Space.s3),
-                    verticalArrangement = Arrangement.spacedBy(Space.s3),
+                    // The header and the composer float over the list, so the
+                    // room they take is padding inside it: the first and last
+                    // messages clear them, and everything between passes under.
+                    // Rows carry their own gap above — tight inside a run from
+                    // one person, wider between runs — so the list adds none.
+                    contentPadding = PaddingValues(
+                        start = Space.s3,
+                        end = Space.s3,
+                        top = headerDp,
+                        bottom = composerDp + 4.dp,
+                    ),
                     overscrollEffect = rememberTapSafeOverscroll(),
                 ) {
                     items(rows, key = ChatRow::key) { row ->
                         when (row) {
                             is ChatRow.Loading ->
-                                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
                                     NodelocLoader(height = 20.dp)
+                                }
+
+                            is ChatRow.Day ->
+                                Box(
+                                    Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    DayPill(chatDayLabel(row.day))
                                 }
 
                             is ChatRow.Divider -> UnreadDivider()
@@ -638,257 +638,596 @@ fun ChatConversationScreen(
                             is ChatRow.Message -> MessageBubble(
                                 message = row.message,
                                 isMine = row.message.user?.username == me,
+                                first = row.first,
+                                last = row.last,
+                                showSender = !oneToOne,
+                                highlighted = highlightId == row.message.id,
+                                canReply = room?.deny == null,
                                 onOpenImage = { url -> viewerImages = listOf(url) },
                                 onOpenVideo = { url -> viewerVideo = url },
                                 onOpenLink = { navigator.openUrl(context, it) },
                                 onOpenMention = { navigator.openProfile(it) },
                                 onOpenProfile = { navigator.openProfile(it) },
                                 onMention = { draft = insertMention(draft, it) },
-                                onLongPress = { acting = row.message },
+                                onAct = { bounds -> acting = row.message to bounds },
+                                onSwipeReply = { viewModel.startReply(row.message) },
+                                onOpenQuoted = jumpTo,
                                 onReact = { emoji -> viewModel.react(row.message, emoji) },
                             )
 
-                            is ChatRow.Pending -> PendingBubble(row.message)
+                            is ChatRow.Pending -> PendingBubble(row.message, row.first)
                         }
                     }
                 }
             }
         }
 
-        HairLine()
-        // What the next message will do, when it is not simply a new one.
-        val composing = state.editing ?: state.replyTo
-        if (composing != null) {
+        Column(
+            Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .onSizeChanged { headerHeight = it.height }
+                // Solid behind the status bar and the controls, clearing below
+                // them: the conversation slides away under the header rather
+                // than stopping at a line. Solid, not nearly: at nine parts in ten
+                // the words underneath could still be read through the title.
+                .background(
+                    Brush.verticalGradient(
+                        0f to Nocturne.bg,
+                        0.8f to Nocturne.bg,
+                        1f to Nocturne.bg.copy(alpha = 0f),
+                    ),
+                )
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(top = 6.dp, bottom = 14.dp),
+        ) {
             Row(
-                Modifier
-                    .fillMaxWidth()
-                    .background(Nocturne.surface)
-                    .padding(horizontal = Space.page, vertical = 6.dp),
+                Modifier.fillMaxWidth().padding(horizontal = Space.s3),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Space.s2),
+                horizontalArrangement = Arrangement.spacedBy(Space.s3),
             ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        if (state.editing != null) {
-                            stringResource(R.string.chat_editing)
+                ChatDisc(Lucide.ArrowLeft, stringResource(R.string.common_back), onClick = navigator::back)
+                // In a thread the header names the thread and keeps the channel
+                // under it: a reply tree that looked exactly like the channel gave
+                // no clue which of the two the composer was about to post to.
+                val openThread = state.threads.firstOrNull { it.id == state.openThreadId }
+                val showAvatar = state.openThreadId == null && summary != null
+                Row(
+                    Modifier
+                        .weight(1f)
+                        .height(ChatControlSize)
+                        .clip(CircleShape)
+                        .background(Nocturne.surface)
+                        .border(1.dp, Nocturne.divider, CircleShape)
+                        // The pill is the conversation, so it opens what the
+                        // conversation is: the node, the person, or its people.
+                        .clickable(onClick = openInfo)
+                        .padding(start = if (showAvatar) 6.dp else 14.dp, end = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Space.s3),
+                ) {
+                    if (summary != null && showAvatar) {
+                        // A node room wears the node's square, as it does in the list.
+                        val ground = if (summary.nodeSlug != null && summary.avatarUrl == null) {
+                            nodeColor(summary.nodeColorHex)
                         } else {
-                            stringResource(
-                                R.string.chat_replying_to,
-                                composing.user?.name?.takeIf { it.isNotBlank() }
-                                    ?: composing.user?.username.orEmpty(),
+                            null
+                        }
+                        when {
+                            ground != null ->
+                                Avatar(summary.letter, size = 32.dp, cornerRadius = 9.dp, bg = ground, fg = Nocturne.neutral100)
+                            summary.nodeSlug != null ->
+                                RemoteAvatar(summary.avatarUrl, summary.letter, size = 32.dp, cornerRadius = 9.dp)
+                            else -> RemoteAvatar(summary.avatarUrl, summary.letter, size = 32.dp)
+                        }
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            when {
+                                state.openThreadId == null -> state.title.ifEmpty { stringResource(R.string.chat_title) }
+                                else -> openThread?.title
+                                    ?: openThread?.originalMessage?.excerpt?.let(::plainTextFromHtml)
+                                    ?: stringResource(R.string.chat_thread)
+                            },
+                            style = Type.body(14, FontWeight.SemiBold),
+                            color = Nocturne.text,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        // Who is at the other end, right now, takes the line
+                        // under the name while it lasts. Presence is all the
+                        // server offers — there is no "typing" event, only
+                        // having the composer open.
+                        val typing = when {
+                            state.typing.isEmpty() -> null
+                            state.typing.size == 1 -> stringResource(R.string.chat_typing_one, state.typing.first())
+                            else -> pluralStringResource(R.plurals.chat_typing_many, state.typing.size, state.typing.size)
+                        }
+                        val under = typing ?: when {
+                            state.openThreadId != null -> state.title.takeIf { it.isNotEmpty() }
+                            room != null -> pluralStringResource(R.plurals.chat_node_subtitle, room.memberCount, room.memberCount)
+                            else -> null
+                        }
+                        if (under != null) {
+                            Text(
+                                under,
+                                style = Type.body(11),
+                                color = if (typing != null) Nocturne.accent else Nocturne.muted(0.5f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
-                        },
-                        style = Type.body(11, FontWeight.SemiBold),
-                        color = Nocturne.accent,
-                    )
+                        }
+                    }
+                }
+                if (state.openThreadId != null) {
+                    ChatDisc(Lucide.X, stringResource(R.string.chat_leave_thread)) { viewModel.openThread(null) }
+                }
+                ChatDisc(Lucide.EllipsisVertical, stringResource(R.string.common_more)) { channelMenuOpen = true }
+            }
+            if (ServerFeatures.CHAT_THREADS && state.threads.isNotEmpty() && state.openThreadId == null) {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = Space.page, vertical = Space.s2),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    overscrollEffect = rememberTapSafeOverscroll(),
+                ) {
+                    items(state.threads, key = { it.id }) { thread ->
+                        Column(
+                            Modifier
+                                .width(160.dp)
+                                .clip(RoundedCornerShape(Radius.md))
+                                .background(Nocturne.surface)
+                                .clickable { viewModel.openThread(thread.id) }
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            Text(
+                                thread.title ?: thread.originalMessage?.excerpt?.let(::plainTextFromHtml) ?: stringResource(R.string.chat_thread),
+                                style = Type.body(12, FontWeight.Medium),
+                                color = Nocturne.text,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                Text(
+                                    pluralStringResource(
+                                        R.plurals.common_replies_count,
+                                        thread.replyCount ?: 0,
+                                        thread.replyCount ?: 0,
+                                    ),
+                                    style = Type.body(11),
+                                    color = Nocturne.muted(0.45f),
+                                )
+                                // A thread keeps its own unread, which the channel's
+                                // badge does not carry — without this the only way
+                                // to find a new reply was to open every thread.
+                                val unread = thread.currentUserMembership?.unreadCount ?: 0
+                                if (unread > 0) {
+                                    Box(
+                                        Modifier
+                                            .clip(CircleShape)
+                                            .background(Nocturne.accent)
+                                            .padding(horizontal = 5.dp, vertical = 1.dp),
+                                    ) {
+                                        Text(
+                                            if (unread > 99) "99+" else "$unread",
+                                            style = Type.body(10, FontWeight.SemiBold),
+                                            color = Nocturne.bg,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // The day the top of the screen belongs to, while the history moves.
+        // Derived: the index changes on every frame of a scroll and the day it
+        // falls in almost never does.
+        val topDay by remember(rowDays) { derivedStateOf { rowDays.getOrNull(listState.firstVisibleItemIndex) } }
+        androidx.compose.animation.AnimatedVisibility(
+            visible = dayShown && topDay != null && listState.canScrollBackward,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = headerDp),
+        ) {
+            topDay?.let { DayPill(chatDayLabel(it)) }
+        }
+
+        androidx.compose.animation.AnimatedVisibility(
+            visible = !stickToEnd && rows.isNotEmpty(),
+            enter = fadeIn() + scaleIn(),
+            exit = fadeOut() + scaleOut(),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = Space.s4, bottom = composerDp + 8.dp),
+        ) {
+            Box {
+                ChatDisc(Lucide.ChevronDown, stringResource(R.string.chat_scroll_to_latest)) {
+                    scope.launch {
+                        // Close enough to watch it travel; from far up the
+                        // history that would be every message flying past.
+                        val far = rows.lastIndex - listState.firstVisibleItemIndex > 40
+                        if (!far) listState.animateScrollToItem(rows.lastIndex)
+                        listState.scrollToEnd(rows.lastIndex)
+                    }
+                }
+                if (newBelow > 0) {
                     Text(
-                        composing.cooked?.let(::plainTextFromHtml)?.takeIf { it.isNotBlank() }
-                            ?: composing.message.orEmpty(),
-                        style = Type.body(12),
-                        color = Nocturne.muted(0.5f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        if (newBelow > 99) "99+" else "$newBelow",
+                        style = Type.body(10, FontWeight.SemiBold),
+                        color = Nocturne.bg,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .offset(y = (-8).dp)
+                            .clip(CircleShape)
+                            .background(Nocturne.accent)
+                            .padding(horizontal = 6.dp, vertical = 1.dp),
                     )
                 }
-                Icon(
-                    Lucide.X,
-                    stringResource(R.string.common_cancel),
-                    tint = Nocturne.muted(0.45f),
-                    modifier = Modifier
-                        .size(18.dp)
-                        .clickable {
-                            if (state.editing != null) draft = TextFieldValue()
-                            viewModel.cancelCompose()
-                        },
+            }
+        }
+
+        Column(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .onSizeChanged { composerHeight = it.height }
+                .background(
+                    Brush.verticalGradient(
+                        0f to Nocturne.bg.copy(alpha = 0f),
+                        0.25f to Nocturne.bg,
+                        1f to Nocturne.bg,
+                    ),
+                )
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .imePadding()
+                .padding(top = 12.dp),
+        ) {
+            // A reader who may look but not post gets the reason where the
+            // composer would be, rather than a field that refuses on send.
+            if (room?.deny != null) NodeChatDenied(room) else Row(
+                Modifier.fillMaxWidth().padding(horizontal = Space.s3).padding(bottom = 8.dp),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(Space.s3),
+            ) {
+                val fieldShape = RoundedCornerShape(ChatControlSize / 2)
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .clip(fieldShape)
+                        .background(Nocturne.surface)
+                        .border(1.dp, Nocturne.divider, fieldShape),
+                ) {
+                    // What the next message will do, when it is not simply a
+                    // new one. Inside the field's own outline: it is part of
+                    // what is being written, not a banner over the chat.
+                    val composing = state.editing ?: state.replyTo
+                    if (composing != null) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Space.s3),
+                        ) {
+                            Icon(
+                                if (state.editing != null) Lucide.Pencil else Lucide.Reply,
+                                null,
+                                tint = Nocturne.accent,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    if (state.editing != null) {
+                                        stringResource(R.string.chat_editing)
+                                    } else {
+                                        stringResource(
+                                            R.string.chat_replying_to,
+                                            composing.user?.name?.takeIf { it.isNotBlank() }
+                                                ?: composing.user?.username.orEmpty(),
+                                        )
+                                    },
+                                    style = Type.body(12, FontWeight.SemiBold),
+                                    color = Nocturne.accent,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    composing.cooked?.let(::plainTextFromHtml)?.takeIf { it.isNotBlank() }
+                                        ?: composing.message?.takeIf { it.isNotBlank() }
+                                        ?: ("[" + stringResource(R.string.compose_image) + "]"),
+                                    style = Type.body(12),
+                                    color = Nocturne.muted(0.55f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            ChatFieldIcon(Lucide.X, stringResource(R.string.common_cancel), size = 32.dp) {
+                                if (state.editing != null) draft = TextFieldValue()
+                                viewModel.cancelCompose()
+                            }
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        // The site's own emoji, custom ones included: the picker reads
+                        // `emojis.json`, which is where nodeloc's own sets live, and what
+                        // it inserts is the `:shortcode:` the server cooks back into the
+                        // right picture.
+                        // One key, two faces: it offers whichever of the two
+                        // is not showing.
+                        ChatFieldIcon(
+                            if (emojiPanel) Lucide.Keyboard else Lucide.Smile,
+                            stringResource(if (emojiPanel) R.string.emoji_show_keyboard else R.string.compose_emoji),
+                        ) {
+                            if (emojiPanel) {
+                                runCatching { focus.requestFocus() }
+                                keyboard?.show()
+                            } else {
+                                emojiPanel = true
+                                keyboard?.hide()
+                            }
+                        }
+                        BasicTextField(
+                            value = draft,
+                            onValueChange = { typed ->
+                                val it = emojiAwareEdit(draft, typed, emojiUrls)
+                                draft = it
+                                // Presence is what the other end sees as "typing", and
+                                // it lapses on its own — so it is renewed here rather
+                                // than announced once.
+                                if (it.text.isNotBlank()) viewModel.typing() else viewModel.stoppedTyping()
+                            },
+                            // Never disabled. Disabling it while a message was in
+                            // flight took the focus away, and with the focus went the
+                            // keyboard — every message cost a tap to get back to.
+                            textStyle = Type.body(15).copy(color = Nocturne.text),
+                            cursorBrush = SolidColor(Nocturne.accent),
+                            // Grows with what is typed and then scrolls: a long
+                            // message must not push the conversation off the
+                            // screen. The scrolling is around the field, not
+                            // in it: the emoji drawn over the text have to
+                            // move with the text, and a field that scrolls
+                            // itself does not say by how much.
+                            visualTransformation = emojiShown,
+                            onTextLayout = { draftLayout = it },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(max = ChatFieldMaxHeight)
+                                .verticalScroll(rememberScrollState())
+                                .focusRequester(focus)
+                                .padding(vertical = 12.dp),
+                            decorationBox = { inner ->
+                                Box {
+                                    if (draft.text.isEmpty()) {
+                                        Text(
+                                            stringResource(R.string.chat_message_hint),
+                                            style = Type.body(15),
+                                            color = Nocturne.muted(0.35f),
+                                        )
+                                    }
+                                    inner()
+                                    EmojiOverlay(draft.text, emojiUrls, draftLayout)
+                                }
+                            },
+                        )
+                        ChatFieldIcon(Lucide.Paperclip, stringResource(R.string.chat_attach), enabled = !state.isSending) {
+                            attachMenuOpen = true
+                        }
+                    }
+                }
+                // Only while there is something to send or something going
+                // up: an idle composer is one field, not a field and a dead
+                // button.
+                val sending = state.uploadProgress
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = draft.text.isNotBlank() || sending != null || state.isSending,
+                    enter = fadeIn() + scaleIn(),
+                    exit = fadeOut() + scaleOut(),
+                ) {
+                    Box(
+                        Modifier
+                            .size(ChatControlSize)
+                            .clip(CircleShape)
+                            .background(Nocturne.accent)
+                            .clickable(enabled = draft.text.isNotBlank()) {
+                                // Cleared the moment it is on screen, put back only if
+                                // the server refuses it.
+                                viewModel.send(
+                                    text = draft.text,
+                                    onAccepted = {
+                                        draft = TextFieldValue()
+                                        viewModel.stoppedTyping()
+                                        scope.launch { listState.scrollToEnd(rows.lastIndex) }
+                                    },
+                                    onRestore = { draft = TextFieldValue(it, TextRange(it.length)) },
+                                )
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        when {
+                            // The send button becomes the stop button while a clip is
+                            // going up, which is where a hand already is and where
+                            // every other messenger puts it. The ring takes its own
+                            // taps; the button underneath is disabled on a blank draft.
+                            sending != null ->
+                                UploadProgressRing(sending, onCancel = viewModel::cancelUpload, diameter = 34.dp)
+
+                            state.isSending -> NodelocLoader(height = 18.dp, tint = Nocturne.bg)
+
+                            else -> Icon(
+                                Lucide.Send,
+                                stringResource(R.string.reader_send),
+                                tint = Nocturne.bg,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                }
+            }
+            if (emojiPanel && room?.deny == null) {
+                EmojiPanel(
+                    onPick = { draft = insertEmoji(draft, it) },
+                    onPickText = { draft = insertText(draft, it) },
+                    onBackspace = { draft = deleteBackward(draft) },
+                    onSearch = { emojiPickerOpen = true },
+                    modifier = Modifier.height(panelHeight),
                 )
             }
         }
-        // A reader who may look but not post gets the reason where the
-        // composer would be, rather than a field that refuses on send.
-        if (room?.deny != null) NodeChatDenied(room) else Row(
-            Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .imePadding()
-                .padding(horizontal = Space.page, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Space.s3),
-        ) {
-            Box {
-                Box(
-                    Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(Nocturne.surface)
-                        .clickable(enabled = !state.isSending) { attachMenuOpen = true },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Lucide.Plus,
-                        stringResource(R.string.chat_attach),
-                        tint = Nocturne.muted(0.6f),
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                DropdownMenu(
-                    expanded = attachMenuOpen,
-                    onDismissRequest = { attachMenuOpen = false },
-                    containerColor = Nocturne.surface,
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.compose_image), style = Type.body(14), color = Nocturne.text) },
-                        onClick = {
-                            attachMenuOpen = false
-                            imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.compose_video), style = Type.body(14), color = Nocturne.text) },
-                        onClick = {
-                            attachMenuOpen = false
-                            videoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
-                        },
-                    )
-                }
-            }
-            Box(
-                Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(Radius.lg))
-                    .background(Nocturne.surface)
-                    .padding(horizontal = Space.card, vertical = 10.dp),
-            ) {
-                BasicTextField(
-                    value = draft,
-                    onValueChange = {
-                        draft = it
-                        // Presence is what the other end sees as "typing", and
-                        // it lapses on its own — so it is renewed here rather
-                        // than announced once.
-                        if (it.text.isNotBlank()) viewModel.typing() else viewModel.stoppedTyping()
-                    },
-                    // Never disabled. Disabling it while a message was in
-                    // flight took the focus away, and with the focus went the
-                    // keyboard — every message cost a tap to get back to.
-                    textStyle = Type.body(14).copy(color = Nocturne.text),
-                    cursorBrush = SolidColor(Nocturne.accent),
-                    modifier = Modifier.fillMaxWidth(),
-                    decorationBox = { inner ->
-                        if (draft.text.isEmpty()) {
-                            Text(stringResource(R.string.chat_message_hint), style = Type.body(14), color = Nocturne.muted(0.35f))
-                        }
-                        inner()
-                    },
-                )
-            }
-            // The site's own emoji, custom ones included: the picker reads
-            // `emojis.json`, which is where nodeloc's own sets live, and what
-            // it inserts is the `:shortcode:` the server cooks back into the
-            // right picture.
-            Box(
-                Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(Nocturne.surface)
-                    .clickable { emojiPickerOpen = true },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Lucide.Smile,
-                    stringResource(R.string.compose_emoji),
-                    tint = Nocturne.muted(0.6f),
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-            Box(
-                Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(if (draft.text.isBlank()) Nocturne.surface else Nocturne.accent)
-                    .clickable(enabled = draft.text.isNotBlank()) {
-                        // Cleared the moment it is on screen, put back only if
-                        // the server refuses it.
-                        viewModel.send(
-                            text = draft.text,
-                            onAccepted = {
-                                draft = TextFieldValue()
-                                viewModel.stoppedTyping()
-                                scope.launch { listState.scrollToEnd(rows.lastIndex) }
-                            },
-                            onRestore = { draft = TextFieldValue(it, TextRange(it.length)) },
-                        )
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                val sending = state.uploadProgress
-                when {
-                    // The send button becomes the stop button while a clip is
-                    // going up, which is where a hand already is and where
-                    // every other messenger puts it. The ring takes its own
-                    // taps; the button underneath is disabled on a blank draft.
-                    sending != null ->
-                        UploadProgressRing(sending, onCancel = viewModel::cancelUpload, diameter = 34.dp)
 
-                    state.isSending -> NodelocLoader(height = 18.dp, tint = Nocturne.bg)
+        acting?.let { (message, bounds) ->
 
-                    else -> Icon(
-                        Lucide.Send,
-                        stringResource(R.string.reader_send),
-                        tint = if (draft.text.isBlank()) Nocturne.muted(0.35f) else Nocturne.bg,
-                        modifier = Modifier.size(18.dp),
+            val isMine = message.user?.username == me
+            MessageMenu(
+                anchor = bounds.translate(-rootOrigin.x, -rootOrigin.y),
+                alignEnd = isMine,
+                topLimit = headerHeight,
+                bottomLimit = rootHeight - composerHeight,
+                isMine = isMine,
+                canReply = room?.deny == null,
+                // Only a node room's messages can be reported, and only by its members.
+                canReport = ServerFeatures.CHAT_REPORT || room?.member == true,
+                canModerate = room?.manager == true,
+                onReport = {
+                    acting = null
+                    reportingMessage = message.id
+                },
+                onBlock = {
+                    acting = null
+                    message.user?.username?.let { blockingUser = it }
+                },
+                onQuickReact = { emoji ->
+                    acting = null
+                    viewModel.react(message, emoji)
+                },
+                onReply = {
+                    acting = null
+                    viewModel.startReply(message)
+                },
+                onEdit = {
+                    acting = null
+                    viewModel.startEdit(message).let { draft = TextFieldValue(it, TextRange(it.length)) }
+                },
+                onCopy = {
+                    acting = null
+                    clipboard.setText(
+                        AnnotatedString(
+                            message.message?.takeIf { it.isNotBlank() }
+                                ?: message.cooked?.let(::plainTextFromHtml).orEmpty(),
+                        ),
                     )
+                    ToastCenter.show(R.string.chat_copied)
+                },
+                onPickReaction = {
+                    acting = null
+                    reactingTo = message
+                },
+                onDelete = {
+                    acting = null
+                    deleting = message
+                },
+                onDismiss = { acting = null },
+            )
+        }
+    }
+
+    if (channelMenuOpen) {
+        ChatSheet(onDismiss = { channelMenuOpen = false }) {
+            // A node room is not left or muted like a channel: it has three
+            // levels of its own, and the only way out is the node's.
+            if (room != null) {
+                if (room.member) {
+                    SheetRow(Lucide.Bell, stringResource(R.string.chat_notification_level)) {
+                        channelMenuOpen = false
+                        levelPickerOpen = true
+                    }
+                }
+                SheetRow(Lucide.Users, stringResource(R.string.chat_node_open)) {
+                    channelMenuOpen = false
+                    viewModel.resolveNode { id, slug -> navigator.openNode(id, slug) }
+                }
+                // The owner cannot leave a node they own.
+                if (room.member && !room.owner) {
+                    SheetRow(Lucide.LogOut, stringResource(R.string.chat_node_leave), danger = true) {
+                        channelMenuOpen = false
+                        leavingNode = true
+                    }
+                }
+            } else {
+                // A category channel has no "profile" to show: its people are
+                // whoever is in the node, which is the node's own page.
+                if (state.channel?.isDirectMessage == true) {
+                    val others = state.members.filterNot { it.username == me }
+                    SheetRow(
+                        if (others.size > 1) Lucide.Users else Lucide.User,
+                        stringResource(if (others.size > 1) R.string.chat_members else R.string.chat_profile),
+                    ) {
+                        channelMenuOpen = false
+                        // One other person is a profile; a group is a list of them.
+                        val only = others.singleOrNull()
+                        if (only != null) navigator.openProfile(only.username) else membersOpen = true
+                    }
+                }
+                SheetRow(Lucide.Bell, stringResource(R.string.chat_notification_level)) {
+                    channelMenuOpen = false
+                    levelPickerOpen = true
+                }
+                SheetRow(Lucide.LogOut, stringResource(R.string.chat_leave), danger = true) {
+                    channelMenuOpen = false
+                    leaving = true
                 }
             }
         }
     }
 
-    acting?.let { message ->
-        MessageActionSheet(
-            isMine = message.user?.username == me,
-            canReply = room?.deny == null,
-            // Only a node room's messages can be reported, and only by its members.
-            canReport = ServerFeatures.CHAT_REPORT || room?.member == true,
-            canModerate = room?.manager == true,
-            onReport = {
-                acting = null
-                reportingMessage = message.id
-            },
-            onBlock = {
-                acting = null
-                message.user?.username?.let { blockingUser = it }
-            },
-            onQuickReact = { emoji ->
-                acting = null
-                viewModel.react(message, emoji)
-            },
-            onReply = {
-                acting = null
-                viewModel.startReply(message)
-            },
-            onEdit = {
-                acting = null
-                viewModel.startEdit(message).let { draft = TextFieldValue(it, TextRange(it.length)) }
-            },
-            onCopy = {
-                acting = null
-                clipboard.setText(
-                    AnnotatedString(
-                        message.message?.takeIf { it.isNotBlank() }
-                            ?: message.cooked?.let(::plainTextFromHtml).orEmpty(),
-                    ),
-                )
-                ToastCenter.show(R.string.chat_copied)
-            },
-            onPickReaction = {
-                acting = null
-                reactingTo = message
-            },
-            onDelete = {
-                acting = null
-                deleting = message
-            },
-            onDismiss = { acting = null },
-        )
+    if (attachMenuOpen) {
+        ChatSheet(onDismiss = { attachMenuOpen = false }) {
+            // The system's own pickers behind each one. A gallery grid of our
+            // own would mean asking for the whole photo library to show it.
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = Space.page, vertical = Space.s4),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                AttachTile(Lucide.Image, stringResource(R.string.compose_image)) {
+                    attachMenuOpen = false
+                    imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }
+                AttachTile(Lucide.Camera, stringResource(R.string.chat_attach_camera)) {
+                    attachMenuOpen = false
+                    // Written to the cache the FileProvider already shares; the
+                    // camera app needs somewhere it is allowed to put the file.
+                    val shot = runCatching {
+                        val file = java.io.File(context.cacheDir, "shared/chat-camera.jpg")
+                        file.parentFile?.mkdirs()
+                        FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                    }.getOrNull()
+                    if (shot == null) {
+                        ToastCenter.show(R.string.error_action_failed)
+                    } else {
+                        cameraShot = shot
+                        try {
+                            camera.launch(shot)
+                        } catch (_: android.content.ActivityNotFoundException) {
+                            // A device with no camera app at all.
+                            ToastCenter.show(R.string.error_action_failed)
+                        }
+                    }
+                }
+                AttachTile(Lucide.Video, stringResource(R.string.compose_video)) {
+                    attachMenuOpen = false
+                    videoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
+                }
+                AttachTile(Lucide.Film, stringResource(R.string.compose_gif)) {
+                    attachMenuOpen = false
+                    imagePicker.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.SingleMimeType("image/gif")),
+                    )
+                }
+            }
+        }
     }
 
     if (membersOpen) {
@@ -1061,191 +1400,373 @@ private fun chatInlines(cooked: String): List<PostInline> =
         }
         .reduceOrNull { acc, next -> acc + PostInline.LineBreak + next }
         .orEmpty()
+        // What is left of a picture message once the picture has moved to the
+        // media tile can be markup with nothing in it — the link that wrapped
+        // the image, a paragraph of whitespace. That is not text, and drawing
+        // it gave the bubble an empty padded box beside the picture.
+        .takeIf { it.any(::isVisibleInline) }
+        .orEmpty()
 
+private fun isVisibleInline(inline: PostInline): Boolean = when (inline) {
+    is PostInline.Text -> inline.value.isNotBlank()
+    is PostInline.Styled -> inline.value.isNotBlank()
+    is PostInline.Link -> inline.children.any(::isVisibleInline)
+    PostInline.LineBreak -> false
+    else -> true
+}
+
+/**
+ * One message.
+ *
+ * Who and when are inside the bubble: the name on the first of a run, the
+ * time in the last line's own corner. They used to sit above it, which cost
+ * every message a line of height and made five quick remarks from one person
+ * five labelled boxes. Reading a busy room is reading runs, not rows.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MessageBubble(
     message: ChatMessage,
     isMine: Boolean,
+    /** First of a run from one person: carries the name. */
+    first: Boolean,
+    /** Last of a run: the face sits beside it. */
+    last: Boolean,
+    /** False between two people, where a name and a face say nothing. */
+    showSender: Boolean,
+    highlighted: Boolean,
+    canReply: Boolean,
     onOpenImage: (String) -> Unit,
     onOpenVideo: (String) -> Unit,
     onOpenLink: (String) -> Unit,
     onOpenMention: (String) -> Unit,
     onOpenProfile: (String) -> Unit,
     onMention: (String) -> Unit,
-    onLongPress: () -> Unit,
+    /** Tap or hold, with where the bubble is so the menu can open beside it. */
+    onAct: (Rect) -> Unit,
+    onSwipeReply: () -> Unit,
+    onOpenQuoted: (Int) -> Unit,
     onReact: (String) -> Unit,
 ) {
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start,
+    val density = LocalDensity.current
+    val haptics = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    val swipe = remember { Animatable(0f) }
+    val threshold = with(density) { SwipeReplyDistance.toPx() }
+    val swipeReply by rememberUpdatedState(onSwipeReply)
+    // Read on a tap, never during composition: a bubble's position changes on
+    // every frame of a scroll, and as state it would recompose the row each time.
+    val placed = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val act = { placed[0]?.takeIf { it.isAttached }?.let { onAct(it.boundsInWindow()) } ?: Unit }
+    val username = message.user?.username.orEmpty()
+    val named = first && !isMine && showSender
+
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = if (first) 8.dp else 2.dp)
+            .then(
+                if (!canReply) Modifier else Modifier.pointerInput(message.id) {
+                    // Pulling a message toward the left edge answers it. Tracked
+                    // here rather than read back from the animation, which is
+                    // a frame behind the finger.
+                    var pulled = 0f
+                    var armed = false
+                    detectHorizontalDragGestures(
+                        onDragStart = {
+                            pulled = 0f
+                            armed = false
+                        },
+                        onDragEnd = {
+                            if (armed) swipeReply()
+                            scope.launch { swipe.animateTo(0f) }
+                        },
+                        onDragCancel = { scope.launch { swipe.animateTo(0f) } },
+                    ) { change, amount ->
+                        change.consume()
+                        pulled = (pulled + amount).coerceIn(-threshold * 1.3f, 0f)
+                        scope.launch { swipe.snapTo(pulled) }
+                        val reached = pulled <= -threshold
+                        // Once, as it crosses: the hand learns where "far enough" is.
+                        if (reached && !armed) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        armed = reached
+                    }
+                },
+            ),
     ) {
-        if (!isMine) {
-            val username = message.user?.username.orEmpty()
-            RemoteAvatar(
-                DiscourseConfig.avatarUrl(message.user?.avatarTemplate, 80),
-                username.take(1).uppercase().ifEmpty { "?" },
-                size = 30.dp,
-                // Clipped before the click so the ripple is the circle the
-                // avatar already is, rather than the square around it.
-                //
-                // Tap opens who they are, hold addresses them: the two things
-                // you want from someone else's face in a conversation, and the
-                // second is otherwise typing a name you have to read off the
-                // screen first.
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .combinedClickable(
-                        enabled = username.isNotEmpty(),
-                        onClick = { onOpenProfile(username) },
-                        onLongClick = { onMention(username) },
-                    ),
-            )
-            Spacer(Modifier.width(Space.s3))
-        }
-        Column(
-            horizontalAlignment = if (isMine) Alignment.End else Alignment.Start,
-            verticalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            // Who and when, above the bubble rather than inside it.
-            //
-            // Neither is the message. Inside, they took a line of the bubble's
-            // width and pushed the words along, and a picture that reaches the
-            // bubble's edges had a caption bar under it that was not a caption.
-            // Out here they read as what they are: a label on the message.
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            ) {
-                if (!isMine) {
-                    Text(
-                        message.user?.name?.takeIf { it.isNotBlank() } ?: message.user?.username.orEmpty(),
-                        style = Type.body(11, FontWeight.SemiBold),
-                        color = Nocturne.accent,
-                    )
-                }
-                Text(
-                    buildString {
-                        append(DiscourseFormat.clock(message.createdAt))
-                        if (message.edited == true) append("  ").append(stringResource(R.string.chat_edited))
-                    },
-                    style = Type.body(10),
-                    color = Nocturne.muted(0.4f),
-                )
-            }
-        Column(
+        Icon(
+            Lucide.Reply,
+            null,
+            tint = Nocturne.accent,
+            modifier = Modifier
+                // The side the message is pulled away from, in either direction of text.
+                .align(AbsoluteAlignment.CenterRight)
+                .padding(end = 6.dp)
+                .size(20.dp)
+                .graphicsLayer { alpha = (-swipe.value / threshold).coerceIn(0f, 1f) },
+        )
+        Row(
             Modifier
-                .widthIn(max = ChatBubbleMaxWidth)
-                .clip(ChatBubbleShape)
-                .background(if (isMine) Nocturne.selected else Nocturne.surface)
-                // Drawn over whatever is inside, which since a picture fills
-                // the bubble is often the picture: a white screenshot on a
-                // white page had no edge at all, and the message stopped
-                // looking like a message.
-                .border(1.dp, Nocturne.divider, ChatBubbleShape)
-                // A long press is the whole menu — reply, react, copy, and for
-                // your own words edit and delete.
-                .combinedClickable(onClick = {}, onLongClick = onLongPress),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .fillMaxWidth()
+                .offset { IntOffset(swipe.value.roundToInt(), 0) },
+            horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start,
+            verticalAlignment = Alignment.Bottom,
         ) {
-            // No padding on the bubble itself: a picture is meant to reach its
-            // edges, and a margin around it makes the bubble a frame with a
-            // photograph inside rather than the photograph. Everything that is
-            // words asks for the margin, so only the media goes without.
-            if (message.inReplyTo != null) {
-                Column(
-                    Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-            // What this message answers, quoted the way the web quotes it: a
-            // reply with nothing above it is a non-sequitur in a busy channel.
-            message.inReplyTo?.let { parent ->
+            if (!isMine && showSender) {
+                if (last) {
+                    RemoteAvatar(
+                        DiscourseConfig.avatarUrl(message.user?.avatarTemplate, 80),
+                        username.take(1).uppercase().ifEmpty { "?" },
+                        size = ChatAvatarSize,
+                        // Clipped before the click so the ripple is the circle the
+                        // avatar already is, rather than the square around it.
+                        //
+                        // Tap opens who they are, hold addresses them: the two things
+                        // you want from someone else's face in a conversation, and the
+                        // second is otherwise typing a name you have to read off the
+                        // screen first.
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .combinedClickable(
+                                enabled = username.isNotEmpty(),
+                                onClick = { onOpenProfile(username) },
+                                onLongClick = { onMention(username) },
+                            ),
+                    )
+                } else {
+                    // The run's face is beside its last message; the rest keep its column.
+                    Spacer(Modifier.width(ChatAvatarSize))
+                }
+                Spacer(Modifier.width(6.dp))
+            }
+            Column(
+                horizontalAlignment = if (isMine) Alignment.End else Alignment.Start,
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                val shape = remember(isMine, first, last) { chatBubbleShape(isMine, first, last) }
+                val ground by animateColorAsState(
+                    when {
+                        highlighted -> Nocturne.highlight
+                        isMine -> Nocturne.selected
+                        else -> Nocturne.surface
+                    },
+                    label = "bubble",
+                )
+                val edited = stringResource(R.string.chat_edited)
+                val time = remember(message.createdAt, message.edited, edited) {
+                    buildString {
+                        if (message.edited == true) append(edited).append("  ")
+                        append(DiscourseFormat.clock(message.createdAt))
+                    }
+                }
+                val timeStyle = Type.body(10)
+                val measurer = rememberTextMeasurer()
+                // The room the time needs at the end of the last line.
+                val reserve = remember(time, density) {
+                    with(density) { (measurer.measure(time, timeStyle).size.width.toDp() + 8.dp).toSp() }
+                }
+                val uploads = message.uploads.orEmpty()
+                // `cooked` first, not `message`: the raw field is the markdown the
+                // author typed, so every custom emoji rendered as `:xhj001:` and
+                // every link as its bracket syntax. The parser is the same one the
+                // reader uses, so chat gets emoji, mentions and links for free.
+                //
+                // A whole message, not an excerpt: its paragraph breaks are content,
+                // and collapsing them ran a multi-paragraph message onto one line.
+                val inlines = remember(message.cooked, message.message) {
+                    message.cooked?.takeIf { it.isNotBlank() }?.let { chatInlines(it) }
+                        // No cooked HTML yet — a message this client just sent and
+                        // is echoing optimistically. Raw is all there is.
+                        ?: message.message?.takeIf { it.isNotBlank() }
+                            ?.let { listOf(PostInline.Text(it)) }
+                        .orEmpty()
+                }
+                // Only a quote with something in it. A quoted picture arrives with
+                // no excerpt, and without a name either the box was drawn empty —
+                // a blank bubble sitting above the picture that answered it.
+                val quoted = message.inReplyTo?.takeIf { parent ->
+                    !parent.user?.username.isNullOrBlank() || !parent.excerpt.isNullOrBlank() || !parent.message.isNullOrBlank()
+                }
                 Column(
                     Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(Radius.sm))
-                        .background(Nocturne.bg.copy(alpha = 0.5f))
-                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                        .widthIn(max = LocalChatBubbleWidth.current)
+                        .onGloballyPositioned { placed[0] = it }
+                        .clip(shape)
+                        .background(ground)
+                        // Drawn over whatever is inside, which since a picture fills
+                        // the bubble is often the picture: a white screenshot on a
+                        // white page had no edge at all, and the message stopped
+                        // looking like a message.
+                        .border(1.dp, Nocturne.divider, shape)
+                        // A tap is the menu, and so is a hold: there is nothing to
+                        // select several messages for, so the two do not differ.
+                        .combinedClickable(
+                            onClick = act,
+                            onLongClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                act()
+                            },
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Text(
-                        parent.user?.name?.takeIf { it.isNotBlank() } ?: parent.user?.username.orEmpty(),
-                        style = Type.body(10, FontWeight.SemiBold),
-                        color = Nocturne.muted(0.55f),
-                    )
-                    Text(
-                        parent.excerpt?.let(::plainTextFromHtml)?.takeIf { it.isNotBlank() }
-                            ?: parent.message.orEmpty(),
-                        style = Type.body(11),
-                        color = Nocturne.muted(0.5f),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    // No padding on the bubble itself: a picture is meant to reach its
+                    // edges, and a margin around it makes the bubble a frame with a
+                    // photograph inside rather than the photograph. Everything that is
+                    // words asks for the margin, so only the media goes without.
+                    if (named) {
+                        Text(
+                            message.user?.name?.takeIf { it.isNotBlank() } ?: username,
+                            style = Type.body(12, FontWeight.SemiBold),
+                            color = chatNameColor(username),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 7.dp),
+                        )
+                    }
+                    // What this message answers, quoted the way the web quotes it: a
+                    // reply with nothing above it is a non-sequitur in a busy channel.
+                    quoted?.let { parent ->
+                        val tint = chatNameColor(parent.user?.username.orEmpty())
+                        Row(
+                            Modifier
+                                .padding(start = 8.dp, end = 8.dp, top = if (named) 0.dp else 8.dp)
+                                .height(IntrinsicSize.Min)
+                                .clip(RoundedCornerShape(Radius.sm))
+                                .background(tint.copy(alpha = 0.12f))
+                                // The quote is a way back to what was said.
+                                .clickable(enabled = parent.id != null) { parent.id?.let(onOpenQuoted) },
+                        ) {
+                            Box(Modifier.width(3.dp).fillMaxHeight().background(tint))
+                            Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+                                Text(
+                                    parent.user?.name?.takeIf { it.isNotBlank() } ?: parent.user?.username.orEmpty(),
+                                    style = Type.body(11, FontWeight.SemiBold),
+                                    color = tint,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    parent.excerpt?.let(::plainTextFromHtml)?.takeIf { it.isNotBlank() }
+                                        ?: parent.message?.takeIf { it.isNotBlank() }
+                                        // Nothing to quote in words: it was a picture.
+                                        ?: ("[" + stringResource(R.string.compose_image) + "]"),
+                                    style = Type.body(12),
+                                    color = Nocturne.muted(0.6f),
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                    if (uploads.isNotEmpty()) {
+                        Box(Modifier.padding(top = if (named && quoted == null) 3.dp else 0.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                uploads.forEach { upload ->
+                                    val url = DiscourseConfig.absoluteUrl(upload.url) ?: return@forEach
+                                    if (upload.isVideoUpload) {
+                                        ChatVideoTile(url, upload.originalFilename ?: stringResource(R.string.common_play)) {
+                                            onOpenVideo(url)
+                                        }
+                                    } else {
+                                        // The upload knows its own size, so the bubble can be the
+                                        // right height before the bytes arrive. Without this the
+                                        // picture is zero-high at layout time and the conversation
+                                        // grows underneath whatever position it was just scrolled
+                                        // to — which is what leaves an opened chat short of its end.
+                                        val ratio = upload.width?.toFloat()
+                                            ?.div((upload.height ?: 0).toFloat())
+                                            ?.takeIf { it.isFinite() && it > 0f }
+                                        RemoteImage(
+                                            url,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(chatMediaHeight(ratio))
+                                                .clickable { onOpenImage(url) },
+                                            contentScale = ContentScale.Crop,
+                                        )
+                                    }
+                                }
+                            }
+                            // A picture with no words has no last line to put the
+                            // time on, so it goes on the picture.
+                            if (inlines.isEmpty()) {
+                                Text(
+                                    time,
+                                    style = timeStyle,
+                                    color = Color.White,
+                                    modifier = Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .padding(6.dp)
+                                        .clip(CircleShape)
+                                        .background(Color.Black.copy(alpha = 0.45f))
+                                        .padding(horizontal = 6.dp, vertical = 1.dp),
+                                )
+                            }
+                        }
+                    }
+                    if (inlines.isNotEmpty()) {
+                        Box(
+                            Modifier.padding(
+                                start = 12.dp,
+                                end = 10.dp,
+                                top = when {
+                                    uploads.isNotEmpty() || quoted != null -> 2.dp
+                                    named -> 0.dp
+                                    else -> 7.dp
+                                },
+                                bottom = 6.dp,
+                            ),
+                        ) {
+                            InlineText(
+                                inlines = inlines,
+                                size = 15,
+                                lineExtra = 5,
+                                onOpenLink = onOpenLink,
+                                onOpenMention = onOpenMention,
+                                trailingReserve = reserve,
+                            )
+                            Text(
+                                time,
+                                style = timeStyle,
+                                color = Nocturne.muted(0.45f),
+                                modifier = Modifier.align(Alignment.BottomEnd),
+                            )
+                        }
+                    } else if (uploads.isEmpty()) {
+                        // Neither words nor a picture survived; the bubble still
+                        // says when.
+                        Text(
+                            time,
+                            style = timeStyle,
+                            color = Nocturne.muted(0.45f),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        )
+                    }
                 }
+                ReactionRow(message, onReact)
             }
-                }
-            }
-            message.uploads.orEmpty().forEach { upload ->
-                DiscourseConfig.absoluteUrl(upload.url)?.let { url ->
-                if (upload.isVideoUpload) {
-                    ChatVideoTile(url, upload.originalFilename ?: stringResource(R.string.common_play)) { onOpenVideo(url) }
-                } else {
-                    // The upload knows its own size, so the bubble can be the
-                    // right height before the bytes arrive. Without this the
-                    // picture is zero-high at layout time and the conversation
-                    // grows underneath whatever position it was just scrolled
-                    // to — which is what leaves an opened chat short of its end.
-                    val ratio = upload.width?.toFloat()
-                        ?.div((upload.height ?: 0).toFloat())
-                        ?.takeIf { it.isFinite() && it > 0f }
-                    RemoteImage(
-                        url,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(chatMediaHeight(ratio))
-                            .clickable { onOpenImage(url) },
-                        contentScale = ContentScale.Crop,
-                    )
-                }
-                }
-            }
-            // `cooked` first, not `message`: the raw field is the markdown the
-            // author typed, so every custom emoji rendered as `:xhj001:` and
-            // every link as its bracket syntax. The parser is the same one the
-            // reader uses, so chat gets emoji, mentions and links for free.
-            //
-            // A whole message, not an excerpt: its paragraph breaks are content,
-            // and collapsing them ran a multi-paragraph message onto one line.
-            val inlines = remember(message.cooked, message.message) {
-                message.cooked?.takeIf { it.isNotBlank() }?.let { chatInlines(it) }
-                    // No cooked HTML yet — a message this client just sent and
-                    // is echoing optimistically. Raw is all there is.
-                    ?: message.message?.takeIf { it.isNotBlank() }
-                        ?.let { listOf(PostInline.Text(it)) }
-                    .orEmpty()
-            }
-            if (inlines.isNotEmpty()) Column(
-                Modifier.padding(
-                    start = 12.dp,
-                    end = 12.dp,
-                    top = if (message.uploads.isNullOrEmpty() && message.inReplyTo == null) 8.dp else 6.dp,
-                    bottom = 8.dp,
-                ),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-            if (inlines.isNotEmpty()) InlineText(
-                inlines = inlines,
-                size = 14,
-                lineExtra = 4,
-                onOpenLink = onOpenLink,
-                onOpenMention = onOpenMention,
-            )
-            }
-        }
-            ReactionRow(message, onReact)
         }
     }
 }
 
+/**
+ * A bubble's corners, which say where it is in a run.
+ *
+ * Round all the way on the outside; on the speaker's side, tight between the
+ * messages of one run and round at its two ends — so a run reads as one shape
+ * with joints in it.
+ */
+private fun chatBubbleShape(isMine: Boolean, first: Boolean, last: Boolean): RoundedCornerShape {
+    val round = 16.dp
+    val tight = 5.dp
+    val top = if (first) round else tight
+    val bottom = if (last) round else tight
+    return if (isMine) {
+        RoundedCornerShape(topStart = round, topEnd = top, bottomEnd = bottom, bottomStart = round)
+    } else {
+        RoundedCornerShape(topStart = top, topEnd = round, bottomEnd = round, bottomStart = bottom)
+    }
+}
 
 /**
  * The true bottom of the list.
@@ -1279,20 +1800,94 @@ private sealed interface ChatRow {
         override val key get() = "divider"
     }
 
-    data class Message(val message: ChatMessage) : ChatRow {
+    /** The day everything under it was said on, until the next one. */
+    data class Day(val day: LocalDate) : ChatRow {
+        override val key get() = "d$day"
+    }
+
+    /**
+     * [first] and [last] are its place in a run of messages from one person:
+     * the name goes on the first, the face beside the last.
+     */
+    data class Message(val message: ChatMessage, val first: Boolean, val last: Boolean) : ChatRow {
         override val key get() = "m${message.id}"
     }
 
-    data class Pending(val message: PendingChatMessage) : ChatRow {
+    data class Pending(val message: PendingChatMessage, val first: Boolean) : ChatRow {
         override val key get() = "p${message.localId}"
     }
+}
+
+internal fun chatDay(raw: String?): LocalDate? =
+    DiscourseFormat.instant(raw)?.atZone(ZoneId.systemDefault())?.toLocalDate()
+
+/**
+ * Whether [next] carries on from [previous] closely enough to share a name.
+ *
+ * Same person, same day, and within a few minutes: somebody who comes back an
+ * hour later is starting again, and a run that silently spanned the gap put
+ * one name over two unrelated remarks.
+ */
+internal fun chatSameRun(previous: ChatMessage?, next: ChatMessage?): Boolean {
+    val author = previous?.user?.username?.takeIf { it.isNotEmpty() } ?: return false
+    if (next?.user?.username != author) return false
+    val from = DiscourseFormat.instant(previous.createdAt) ?: return false
+    val to = DiscourseFormat.instant(next.createdAt) ?: return false
+    return chatDay(previous.createdAt) == chatDay(next.createdAt) &&
+        Duration.between(from, to).abs() < CHAT_RUN_GAP
+}
+
+private val CHAT_RUN_GAP: Duration = Duration.ofMinutes(5)
+
+/**
+ * A name's colour, fixed per person.
+ *
+ * In a busy room the eye follows a colour sooner than it reads a name. Drawn
+ * from the palette's own hues so it holds in both themes.
+ */
+@Composable
+private fun chatNameColor(username: String): Color {
+    val hues = listOf(Nocturne.accent, Nocturne.love, Nocturne.info, Nocturne.violet, Nocturne.gold, Nocturne.accent2700)
+    return hues[username.hashCode().mod(hues.size)]
+}
+
+/** Today and yesterday by name, anything older by date, with the year once it differs. */
+@Composable
+private fun chatDayLabel(day: LocalDate): String {
+    val today = LocalDate.now()
+    return when (day) {
+        today -> stringResource(R.string.inbox3_today)
+        today.minusDays(1) -> stringResource(R.string.inbox3_yesterday)
+        else -> remember(day) {
+            val locale = java.util.Locale.getDefault()
+            val skeleton = if (day.year == today.year) "MMMd" else "yMMMd"
+            val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, skeleton)
+            // A skeleton can come back with a field java.time does not know.
+            runCatching { DateTimeFormatter.ofPattern(pattern, locale).format(day) }
+                .getOrElse { day.toString() }
+        }
+    }
+}
+
+@Composable
+private fun DayPill(label: String, modifier: Modifier = Modifier) {
+    Text(
+        label,
+        style = Type.body(11, FontWeight.Medium),
+        color = Nocturne.muted(0.7f),
+        modifier = modifier
+            .clip(CircleShape)
+            .background(Nocturne.surface)
+            .border(1.dp, Nocturne.divider, CircleShape)
+            .padding(horizontal = 10.dp, vertical = 3.dp),
+    )
 }
 
 /** Where the unread began when the channel was opened. */
 @Composable
 private fun UnreadDivider() {
     Row(
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.s3),
     ) {
@@ -1314,23 +1909,15 @@ private fun UnreadDivider() {
  * trip happens underneath it.
  */
 @Composable
-private fun PendingBubble(message: PendingChatMessage) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        Column(
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            // Where the time goes on a message that has been sent, so a
-            // conversation with one still going does not shuffle when it lands.
-            Text(
-                stringResource(R.string.chat_sending),
-                style = Type.body(10),
-                color = Nocturne.muted(0.4f),
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
+private fun PendingBubble(message: PendingChatMessage, first: Boolean) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = if (first) 8.dp else 2.dp),
+        horizontalArrangement = Arrangement.End,
+    ) {
+        Column(horizontalAlignment = Alignment.End) {
             Column(
                 Modifier
-                    .widthIn(max = ChatBubbleMaxWidth)
+                    .widthIn(max = LocalChatBubbleWidth.current)
                     .clip(ChatBubbleShape)
                     .background(Nocturne.selected.copy(alpha = 0.6f))
                     .border(1.dp, Nocturne.divider, ChatBubbleShape),
@@ -1346,11 +1933,19 @@ private fun PendingBubble(message: PendingChatMessage) {
                 if (message.text.isNotEmpty()) {
                     Text(
                         message.text,
-                        style = Type.body(14),
+                        style = Type.body(15),
                         color = Nocturne.muted(0.7f),
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 7.dp),
                     )
                 }
+                // Where the time goes on a message that has been sent, so a
+                // conversation with one still going does not shuffle when it lands.
+                Text(
+                    stringResource(R.string.chat_sending),
+                    style = Type.body(10),
+                    color = Nocturne.muted(0.45f),
+                    modifier = Modifier.align(Alignment.End).padding(start = 12.dp, end = 10.dp, bottom = 6.dp),
+                )
             }
         }
     }
@@ -1445,15 +2040,25 @@ private fun ReactionRow(message: ChatMessage, onReact: (String) -> Unit) {
 }
 
 /**
- * What can be done to one message.
+ * What can be done to one message, opened beside it.
  *
- * A sheet rather than a menu anchored to the bubble: a bubble can be most of
- * the width of the screen, and a menu hanging off one covers the conversation
- * around it — which is the thing being talked about.
+ * Drawn in the screen itself rather than in a popup window: the bubble's
+ * position is known in this layout's terms, and a second window measures from
+ * somewhere else once the keyboard or the status bar is involved.
+ *
+ * It used to be a sheet at the foot of the screen, which put the choices as
+ * far as possible from the message they were about, and with several bubbles
+ * on screen left it to memory which one had been pressed.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MessageActionSheet(
+private fun MessageMenu(
+    /** The bubble, in this screen's coordinates. */
+    anchor: Rect,
+    /** Hang from the bubble's trailing edge: the reader's own messages. */
+    alignEnd: Boolean,
+    /** The band between the header and the composer; the menu stays inside it. */
+    topLimit: Int,
+    bottomLimit: Int,
     isMine: Boolean,
     canReply: Boolean,
     canReport: Boolean,
@@ -1470,42 +2075,97 @@ private fun MessageActionSheet(
     onBlock: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(),
-        containerColor = Nocturne.bg,
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { shown = true }
+    val appear by animateFloatAsState(if (shown) 1f else 0f, label = "menu")
+    val rightward = alignEnd != (LocalLayoutDirection.current == LayoutDirection.Rtl)
+    val cardShape = RoundedCornerShape(Radius.lg)
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.22f * appear))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onDismiss,
+            ),
     ) {
-        Column(Modifier.fillMaxWidth().padding(bottom = Space.s6)) {
-            // The handful of faces that carry most of what people mean, and
-            // the whole picker behind them for everything else.
-            if (ServerFeatures.CHAT_REACTIONS) Row(
-                Modifier.fillMaxWidth().padding(horizontal = Space.page, vertical = Space.s2),
-                horizontalArrangement = Arrangement.spacedBy(Space.s3),
-            ) {
-                QuickReactions.forEach { emoji ->
-                    Box(
+        Layout(
+            content = {
+                Column(
+                    Modifier.graphicsLayer {
+                        alpha = appear
+                        scaleX = 0.92f + 0.08f * appear
+                        scaleY = 0.92f + 0.08f * appear
+                    },
+                    horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    // The handful of faces that carry most of what people mean, and
+                    // the whole picker behind them for everything else.
+                    if (ServerFeatures.CHAT_REACTIONS) {
+                        Row(
+                            Modifier
+                                .shadow(8.dp, CircleShape)
+                                .clip(CircleShape)
+                                .background(Nocturne.surface)
+                                .padding(horizontal = 6.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            QuickReactions.forEach { emoji ->
+                                Box(
+                                    Modifier.size(38.dp).clip(CircleShape).clickable { onQuickReact(emoji) },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    EmojiImage(emoji, 24.dp)
+                                }
+                            }
+                            ChatFieldIcon(Lucide.Plus, stringResource(R.string.chat_react), size = 38.dp, onClick = onPickReaction)
+                        }
+                    }
+                    Column(
                         Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
+                            .width(IntrinsicSize.Max)
+                            .widthIn(min = 176.dp)
+                            .shadow(8.dp, cardShape)
+                            .clip(cardShape)
                             .background(Nocturne.surface)
-                            .clickable { onQuickReact(emoji) },
-                        contentAlignment = Alignment.Center,
+                            .border(1.dp, Nocturne.divider, cardShape)
+                            .padding(vertical = 4.dp),
                     ) {
-                        EmojiImage(emoji, 22.dp)
+                        if (canReply) MenuRow(Lucide.Reply, stringResource(R.string.reader_reply), onReply)
+                        MenuRow(Lucide.Copy, stringResource(R.string.chat_copy), onCopy)
+                        if (isMine) {
+                            if (ServerFeatures.CHAT_EDIT) MenuRow(Lucide.Pencil, stringResource(R.string.chat_edit), onEdit)
+                            MenuRow(Lucide.Trash2, stringResource(R.string.common_delete), onDelete, danger = true)
+                        } else {
+                            if (canReport) MenuRow(Lucide.Flag, stringResource(R.string.reader_report), onReport, danger = true)
+                            MenuRow(Lucide.Ban, stringResource(R.string.post_more_block_author), onBlock, danger = true)
+                            if (canModerate) {
+                                MenuRow(Lucide.Trash2, stringResource(R.string.chat_node_delete_message), onDelete, danger = true)
+                            }
+                        }
                     }
                 }
+            },
+        ) { measurables, constraints ->
+            val menu = measurables.first().measure(constraints.copy(minWidth = 0, minHeight = 0))
+            val margin = 12.dp.roundToPx()
+            val gap = 6.dp.roundToPx()
+            val x = (if (rightward) anchor.right.roundToInt() - menu.width else anchor.left.roundToInt())
+                .coerceIn(margin, (constraints.maxWidth - menu.width - margin).coerceAtLeast(margin))
+            val below = anchor.bottom.roundToInt() + gap
+            val above = anchor.top.roundToInt() - gap - menu.height
+            val y = when {
+                below + menu.height <= bottomLimit -> below
+                above >= topLimit -> above
+                // A message taller than the screen has no room on either side
+                // of it: the menu goes over it, where the finger is.
+                else -> ((topLimit + bottomLimit - menu.height) / 2).coerceAtLeast(topLimit)
             }
-            if (ServerFeatures.CHAT_REACTIONS) ActionSheetRow(stringResource(R.string.chat_react), onPickReaction)
-            if (canReply) ActionSheetRow(stringResource(R.string.reader_reply), onReply)
-            ActionSheetRow(stringResource(R.string.chat_copy), onCopy)
-            if (isMine) {
-                if (ServerFeatures.CHAT_EDIT) ActionSheetRow(stringResource(R.string.chat_edit), onEdit)
-                ActionSheetRow(stringResource(R.string.common_delete), onDelete, danger = true)
-            } else {
-                if (canReport) ActionSheetRow(stringResource(R.string.reader_report), onReport, danger = true)
-                ActionSheetRow(stringResource(R.string.post_more_block_author), onBlock, danger = true)
-                if (canModerate) ActionSheetRow(stringResource(R.string.chat_node_delete_message), onDelete, danger = true)
-            }
+            layout(constraints.maxWidth, constraints.maxHeight) { menu.place(x, y) }
         }
     }
 }
@@ -1514,16 +2174,107 @@ private fun MessageActionSheet(
 private val QuickReactions = listOf("+1", "heart", "joy", "tada")
 
 @Composable
-private fun ActionSheetRow(label: String, onClick: () -> Unit, danger: Boolean = false) {
-    Text(
-        label,
-        style = Type.body(15),
-        color = if (danger) Nocturne.danger else Nocturne.text,
-        modifier = Modifier
+private fun MenuRow(icon: ImageVector, label: String, onClick: () -> Unit, danger: Boolean = false) {
+    val tint = if (danger) Nocturne.danger else Nocturne.text
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp))
+        Text(label, style = Type.body(15), color = tint, maxLines = 1)
+    }
+}
+
+/** A sheet of choices about the conversation itself, each with its icon. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ChatSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(),
+        containerColor = Nocturne.bg,
+    ) {
+        Column(Modifier.fillMaxWidth().padding(bottom = Space.s6)) { content() }
+    }
+}
+
+@Composable
+private fun SheetRow(icon: ImageVector, label: String, danger: Boolean = false, onClick: () -> Unit) {
+    val tint = if (danger) Nocturne.danger else Nocturne.text
+    Row(
+        Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(horizontal = Space.page, vertical = 14.dp),
-    )
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.card),
+    ) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp))
+        Text(label, style = Type.body(15), color = tint)
+    }
+}
+
+/** One kind of thing to send, in the attach sheet. */
+@Composable
+private fun AttachTile(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .clip(RoundedCornerShape(Radius.lg))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(
+            Modifier.size(56.dp).clip(CircleShape).background(Nocturne.accent100),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, null, tint = Nocturne.accent, modifier = Modifier.size(24.dp))
+        }
+        Text(label, style = Type.body(12), color = Nocturne.muted(0.7f), maxLines = 1)
+    }
+}
+
+/**
+ * A round control floating over the conversation: back, more, jump to the end.
+ *
+ * Its own disc, unlike the app's other header buttons, because there is no
+ * bar behind it here — messages pass underneath.
+ */
+@Composable
+private fun ChatDisc(icon: ImageVector, contentDescription: String, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(ChatControlSize)
+            .clip(CircleShape)
+            .background(Nocturne.surface)
+            .border(1.dp, Nocturne.divider, CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription, tint = Nocturne.text, modifier = Modifier.size(20.dp))
+    }
+}
+
+/** A control inside the composer's own outline. */
+@Composable
+private fun ChatFieldIcon(
+    icon: ImageVector,
+    contentDescription: String,
+    size: Dp = ChatControlSize,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    Box(
+        Modifier.size(size).clip(CircleShape).clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription, tint = Nocturne.muted(0.6f), modifier = Modifier.size(22.dp))
+    }
 }
 
 /**
@@ -1700,12 +2451,25 @@ private val DiscourseUpload.isVideoUpload: Boolean
  * said around it off the screen. Tapping it opens the viewer, which is where a
  * picture is meant to be looked at.
  */
-/** The widest a bubble gets; its media takes the same, so it reaches both edges. */
-private val ChatBubbleMaxWidth = 280.dp
+/**
+ * The widest a bubble gets, as a share of the screen; its media takes the
+ * same, so it reaches both edges. A fixed width left a third of a wide phone
+ * empty beside every long message and overran a narrow one.
+ */
+private const val CHAT_BUBBLE_FRACTION = 0.78f
+
+/** Set by the screen from its own width; the fallback is only for previews. */
+private val LocalChatBubbleWidth = compositionLocalOf { 280.dp }
+
+/** The header's discs, the composer's height and its buttons: one size, so they line up. */
+private val ChatControlSize = 44.dp
+private val ChatAvatarSize = 32.dp
+
+/** How far a message is pulled before letting go answers it. */
+private val SwipeReplyDistance = 56.dp
 
 /** Named once, because the clip, the border and the media all have to agree. */
-private val ChatBubbleShape = RoundedCornerShape(Radius.lg)
-private val ChatMediaMaxWidth = ChatBubbleMaxWidth
+private val ChatBubbleShape = RoundedCornerShape(16.dp)
 private val ChatMediaMaxHeight = 320.dp
 
 /**
@@ -1717,9 +2481,10 @@ private val ChatMediaMaxHeight = 320.dp
  * rather than turned into a column half a screen high. Tapping it opens the
  * viewer, which shows the whole of it.
  */
-private fun chatMediaHeight(ratio: Float?): androidx.compose.ui.unit.Dp {
+@Composable
+private fun chatMediaHeight(ratio: Float?): Dp {
     val shape = ratio?.takeIf { it.isFinite() && it > 0f } ?: (16f / 9f)
-    return (ChatMediaMaxWidth / shape).coerceAtMost(ChatMediaMaxHeight)
+    return (LocalChatBubbleWidth.current / shape).coerceAtMost(ChatMediaMaxHeight)
 }
 
 /**
@@ -1835,3 +2600,6 @@ private fun insertMention(value: TextFieldValue, username: String): TextFieldVal
         TextRange(at + inserted.length),
     )
 }
+
+/** Six lines of the composer's type and its padding, near enough; past it the field scrolls. */
+private val ChatFieldMaxHeight = 152.dp

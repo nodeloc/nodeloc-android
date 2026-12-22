@@ -60,6 +60,22 @@ class PullToRefreshState internal constructor(private val thresholdPx: Float) {
     }
 }
 
+/**
+ * A refresh nobody pulled for — the tab tapped again at the top of its list —
+ * shown with the same indicator, so it does not look like nothing happened.
+ */
+suspend fun PullToRefreshState.refreshNow(refresh: suspend () -> Unit) {
+    if (isRefreshing) return
+    isRefreshing = true
+    try {
+        refresh()
+    } finally {
+        // Also on cancellation: the spinner must not outlive the screen's scope.
+        isRefreshing = false
+        reset()
+    }
+}
+
 @Composable
 fun rememberPullToRefreshState(): PullToRefreshState {
     val thresholdPx = with(LocalDensity.current) { 72.dp.toPx() }

@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -119,13 +121,23 @@ fun SidebarDrawer(
 
     var showAllJoined by rememberSaveable { mutableStateOf(false) }
     var joinedOpen by rememberSaveable { mutableStateOf(true) }
+    var frequentOpen by rememberSaveable { mutableStateOf(true) }
+    var favoritesOpen by rememberSaveable { mutableStateOf(true) }
     var mineOpen by rememberSaveable { mutableStateOf(true) }
     var aboutOpen by rememberSaveable { mutableStateOf(true) }
 
     ModalDrawerSheet(
         drawerContainerColor = Nocturne.bg,
         drawerShape = RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp),
-        modifier = Modifier.fillMaxHeight().width(300.dp),
+        // A share of the screen rather than a fixed 300dp, which felt cramped
+        // on a 412dp phone; capped at Material's own 360dp drawer maximum so a
+        // tablet does not get a half-screen drawer. Worked out from the screen
+        // width, not chained modifiers: the sheet clamps to 360dp before it
+        // measures, so fillMaxWidth's share was taken of 360, not the screen.
+        modifier = Modifier.fillMaxHeight().width(
+            with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.width * 0.86f).toDp() }
+                .coerceAtMost(360.dp),
+        ),
     ) {
         Column(Modifier.windowInsetsPadding(WindowInsets.systemBars)) {
             LazyColumn(Modifier.weight(1f)) {
@@ -146,13 +158,29 @@ fun SidebarDrawer(
                     )
                 }
 
-                if (state.recent.isNotEmpty()) {
-                    item(key = "recent-header") {
+                // Where the reader actually goes, above where they merely
+                // belong: someone in eighty nodes reads five of them.
+                if (state.frequent.isNotEmpty()) {
+                    item(key = "frequent-header") {
                         SidebarRule()
-                        SidebarHeading(stringResource(R.string.node_recent))
+                        SidebarHeading(stringResource(R.string.sidebar_frequent_nodes), open = frequentOpen) { frequentOpen = !frequentOpen }
                     }
-                    items(state.recent, key = { "recent-${it.id}" }) { node ->
-                        SidebarNodeRow(node) { onOpenNode(node) }
+                    if (frequentOpen) {
+                        items(state.frequent, key = { "frequent-${it.id}" }) { node ->
+                            SidebarNodeRow(node) { onOpenNode(node) }
+                        }
+                    }
+                }
+
+                if (state.favorites.isNotEmpty()) {
+                    item(key = "favorites-header") {
+                        SidebarRule()
+                        SidebarHeading(stringResource(R.string.sidebar_favorite_nodes), open = favoritesOpen) { favoritesOpen = !favoritesOpen }
+                    }
+                    if (favoritesOpen) {
+                        items(state.favorites, key = { "favorite-${it.id}" }) { node ->
+                            SidebarNodeRow(node) { onOpenNode(node) }
+                        }
                     }
                 }
 

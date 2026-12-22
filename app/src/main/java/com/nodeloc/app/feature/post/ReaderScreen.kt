@@ -1,5 +1,25 @@
 package com.nodeloc.app.feature.post
 
+import com.nodeloc.app.feature.compose.EmojiOverlay
+import com.nodeloc.app.feature.compose.EmojiCodeTransformation
+import com.nodeloc.app.feature.compose.rememberEmojiUrls
+import com.nodeloc.app.feature.compose.emojiAwareEdit
+import com.nodeloc.app.feature.compose.insertText
+import com.composables.icons.lucide.Keyboard
+import com.nodeloc.app.feature.compose.deleteBackward
+import com.nodeloc.app.feature.compose.emojiPanelHeight
+import com.nodeloc.app.feature.compose.EmojiPanel
+import com.nodeloc.app.core.design.ActionSheetItem
+import com.nodeloc.app.core.design.ActionSheet
+import com.composables.icons.lucide.Shield
+import com.composables.icons.lucide.Ban
+import com.composables.icons.lucide.Flag
+import com.composables.icons.lucide.Bookmark
+import com.composables.icons.lucide.Link
+import com.composables.icons.lucide.ChevronsDown
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.border
 import com.nodeloc.app.core.network.ServerFeatures
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -63,8 +83,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -253,6 +271,19 @@ fun ReaderScreen(
         replyTargetAuthor = target?.second.orEmpty()
     }
     var replySheetOpen by rememberSaveable { mutableStateOf(false) }
+
+    // Every way into the reply sheet comes through here. A node can require
+    // membership to reply; the sheet used to open anyway, and the server's
+    // refusal was a toast drawn under the sheet — a comment button that did
+    // nothing. The reader is told before writing, with the join one tap away.
+    fun openReply(target: Pair<Int, String>?) {
+        if (isSignedIn && state.mustJoinToReply) {
+            ToastCenter.showWithAction(R.string.reader_join_to_reply, R.string.lot2_join_node) { viewModel.joinNodeToReply() }
+            return
+        }
+        setReplyTarget(target)
+        replySheetOpen = true
+    }
     // Hoisted out of the sheet: dismissing the sheet destroys its
     // composition, and a half-written reply must outlive that the same way
     // its attachments do.
@@ -495,7 +526,7 @@ fun ReaderScreen(
                             translation = state.translations[opId] ?: state.firstPostServerTranslation,
                             translating = opId in state.translating,
                             readerCode = readerCode,
-                            onTranslate = { viewModel.translate(opId) },
+                            onTranslate = { viewModel.translate(opId, it) },
                         )
                     }
                     // A repost: the topic it quotes, under whatever the
@@ -522,8 +553,7 @@ fun ReaderScreen(
                             else app.showLoginGate(LoginPromptContext.Vote)
                         },
                         onComment = {
-                            setReplyTarget(null)
-                            replySheetOpen = true
+                            openReply(null)
                         },
                         onRepost = {
                             if (isSignedIn) {
@@ -624,8 +654,7 @@ fun ReaderScreen(
                     onExpandLowScore = { viewModel.expandLowScore(comment.id) },
                     onReply = {
                         if (isSignedIn) {
-                            setReplyTarget(comment.postNumber to comment.author)
-                            replySheetOpen = true
+                            openReply(comment.postNumber to comment.author)
                         } else {
                             app.showLoginGate(LoginPromptContext.Reply)
                         }
@@ -675,7 +704,7 @@ fun ReaderScreen(
                     },
                     translating = comment.id in state.translating,
                     readerCode = readerCode,
-                    onTranslate = { viewModel.translate(comment.id) },
+                    onTranslate = { viewModel.translate(comment.id, it) },
                     onOpenVideo = {
                         videoUrl = DiscourseConfig.absoluteUrl(it.src)
                         videoPoster = DiscourseConfig.absoluteUrl(it.posterSrc)
@@ -854,8 +883,7 @@ fun ReaderScreen(
                 balance = currentUser?.gamificationScore?.toLong(),
                 buying = lotteryBuying,
                 onComment = {
-                    setReplyTarget(null)
-                    replySheetOpen = true
+                    openReply(null)
                 },
                 onBuy = viewModel::participateInLottery,
                 modifier = Modifier.align(Alignment.BottomCenter),
@@ -873,13 +901,50 @@ fun ReaderScreen(
         } else if (!state.failedToLoad) {
             ReplyBar(
                 isSignedIn = isSignedIn,
+                mustJoin = isSignedIn && state.mustJoinToReply,
                 replyTarget = replyTarget,
                 draft = replyDraft,
                 onClearTarget = { setReplyTarget(null) },
                 onLogin = { app.showLoginGate(LoginPromptContext.Reply) },
-                onOpen = { replySheetOpen = true },
+                onOpen = { openReply(replyTarget) },
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
+            // From one conversation to the next without scrolling through
+            // every answer inside it: in a thread that runs deep, the next
+            // top-level reply can be several screens down.
+            val roots = remember(state.visibleComments) {
+                state.visibleComments.withIndex()
+                    .filter { (_, comment) -> comment.nestingDepth == 0 && !comment.isLoadMore }
+                    .map { it.index }
+            }
+            if (roots.size > 1) {
+                Box(
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .padding(end = Space.page, bottom = 72.dp)
+                        .size(44.dp)
+                        .shadow(6.dp, CircleShape)
+                        .clip(CircleShape)
+                        .background(Nocturne.surface)
+                        .border(1.dp, Nocturne.divider, CircleShape)
+                        .clickable {
+                            val at = listState.firstVisibleItemIndex - HeaderItemCount
+                            // Past the last one it goes back to the first:
+                            // a button that stops answering looks broken.
+                            val next = roots.firstOrNull { it > at } ?: roots.first()
+                            scope.launch { listState.animateScrollToItem(next + HeaderItemCount) }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Lucide.ChevronsDown,
+                        stringResource(R.string.reader_next_thread),
+                        tint = Nocturne.text,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
         }
 
         // The first post's own buttons, under the picture and under the clip.
@@ -910,8 +975,7 @@ fun ReaderScreen(
             onComment = {
                 if (!leaveFor(it)) {
                     closeViewers()
-                    setReplyTarget(null)
-                    replySheetOpen = true
+                    openReply(null)
                 }
             },
             onRepost = {
@@ -1323,80 +1387,7 @@ private fun ReaderHeader(
             HeaderGroup {
                 // Reply order lives on the "N 条回复" heading (design: 日常 3);
                 // a second control up here only made two places to change it.
-                Box {
-                    CapsuleIconButton(Lucide.EllipsisVertical, stringResource(R.string.common_more), onClick = { moreMenu = true })
-                    DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
-                        // Text only: four short labels in a column are read as
-                        // a list, and a glyph beside each one is decoration
-                        // that has to be looked past to get to them.
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.reader_copy_link)) },
-                            onClick = { moreMenu = false; onCopyLink() },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.common_share)) },
-                            onClick = { moreMenu = false; onShare() },
-                        )
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    stringResource(
-                                        if (state.firstPostBookmarked) {
-                                            R.string.reader_unbookmark
-                                        } else {
-                                            R.string.reader_bookmark
-                                        },
-                                    ),
-                                )
-                            },
-                            onClick = { moreMenu = false; onBookmark() },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.reader_report)) },
-                            onClick = { moreMenu = false; onReport() },
-                        )
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    stringResource(R.string.post_more_block_author),
-                                    color = Nocturne.danger,
-                                )
-                            },
-                            onClick = { moreMenu = false; onBlockAuthor() },
-                        )
-                        // The opening post's own actions. They are here rather
-                        // than on the post because the opening post is not a
-                        // row with a menu of its own — the topic header is what
-                        // it has instead.
-                        if (state.firstPostCanEdit) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.reader_edit_first)) },
-                                onClick = { moreMenu = false; onEditFirstPost() },
-                            )
-                        }
-                        // Moderation last and separated by nothing but order:
-                        // these are the two that change the thread for
-                        // everybody, and they belong below the ones that only
-                        // change it for you.
-                        if (isStaff) {
-                            // Pin, lock, feature, move, sanction the author: the
-                            // design's moderator sheet. Closing lives there now.
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.mod_entry_moderate)) },
-                                onClick = { moreMenu = false; onModerate() },
-                            )
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        stringResource(R.string.reader_topic_delete),
-                                        color = Nocturne.danger,
-                                    )
-                                },
-                                onClick = { moreMenu = false; onDeleteTopic() },
-                            )
-                        }
-                    }
-                }
+                CapsuleIconButton(Lucide.EllipsisVertical, stringResource(R.string.common_more), onClick = { moreMenu = true })
                 if (isSignedIn) {
                     RemoteAvatar(
                         avatarUrl,
@@ -1414,6 +1405,36 @@ private fun ReaderHeader(
             }
         },
     )
+
+    if (moreMenu) {
+        // Closed first: reporting, blocking and deleting each open a dialog.
+        fun then(action: () -> Unit): () -> Unit = { moreMenu = false; action() }
+        ActionSheet(onDismiss = { moreMenu = false }) {
+            ActionSheetItem(Lucide.Link, stringResource(R.string.reader_copy_link), onClick = then(onCopyLink))
+            ActionSheetItem(Lucide.Share2, stringResource(R.string.common_share), onClick = then(onShare))
+            ActionSheetItem(
+                Lucide.Bookmark,
+                stringResource(if (state.firstPostBookmarked) R.string.reader_unbookmark else R.string.reader_bookmark),
+                onClick = then(onBookmark),
+            )
+            // The opening post's own actions. They are here rather than on
+            // the post because the opening post is not a row with a menu of
+            // its own — the topic header is what it has instead.
+            if (state.firstPostCanEdit) {
+                ActionSheetItem(Lucide.Pencil, stringResource(R.string.reader_edit_first), onClick = then(onEditFirstPost))
+            }
+            ActionSheetItem(Lucide.Flag, stringResource(R.string.reader_report), danger = true, onClick = then(onReport))
+            ActionSheetItem(Lucide.Ban, stringResource(R.string.post_more_block_author), danger = true, onClick = then(onBlockAuthor))
+            // Moderation last: these are the two that change the thread for
+            // everybody, and they belong below the ones that only change it
+            // for you. Pin, lock, feature, move and sanctions are in the
+            // moderator sheet the first of them opens.
+            if (isStaff) {
+                ActionSheetItem(Lucide.Shield, stringResource(R.string.mod_entry_moderate), onClick = then(onModerate))
+                ActionSheetItem(Lucide.Trash2, stringResource(R.string.reader_topic_delete), danger = true, onClick = then(onDeleteTopic))
+            }
+        }
+    }
 }
 
 /**
@@ -1426,6 +1447,8 @@ private fun ReaderHeader(
 @Composable
 private fun ReplyBar(
     isSignedIn: Boolean,
+    /** The node only lets members reply, and the reader is not one. */
+    mustJoin: Boolean,
     replyTarget: Pair<Int, String>?,
     draft: String,
     onClearTarget: () -> Unit,
@@ -1436,13 +1459,15 @@ private fun ReplyBar(
     Column(
         modifier
             .fillMaxWidth()
-            .background(Nocturne.bg)
-            .windowInsetsPadding(WindowInsets.navigationBars),
+            // Clear at the top, the page's own colour by the pill: the thread
+            // runs out under it instead of stopping at a ruled line.
+            .background(Brush.verticalGradient(0f to Nocturne.bg.copy(alpha = 0f), 0.4f to Nocturne.bg, 1f to Nocturne.bg))
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(top = 14.dp),
     ) {
-        HairLine()
         if (replyTarget != null) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = Space.page, vertical = 6.dp),
+                Modifier.fillMaxWidth().padding(horizontal = Space.page + 6.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -1462,18 +1487,25 @@ private fun ReplyBar(
         Box(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Space.page, vertical = 8.dp)
-                .clip(RoundedCornerShape(Radius.lg))
+                .padding(horizontal = Space.page)
+                .padding(bottom = 8.dp)
+                .shadow(6.dp, CircleShape)
+                .clip(CircleShape)
                 .background(Nocturne.surface)
+                .border(1.dp, Nocturne.divider, CircleShape)
                 .clickable { if (isSignedIn) onOpen() else onLogin() }
-                .padding(horizontal = Space.card, vertical = 12.dp),
+                .padding(horizontal = 18.dp, vertical = 12.dp),
         ) {
             // Showing the draft here is the only proof the user gets that
             // closing the sheet did not throw their reply away.
             val hasDraft = isSignedIn && draft.isNotBlank()
             Text(
                 if (hasDraft) draft else stringResource(
-                    if (isSignedIn) R.string.reader_reply_hint else R.string.reader_reply_guest,
+                    when {
+                        !isSignedIn -> R.string.reader_reply_guest
+                        mustJoin -> R.string.reader_join_to_reply
+                        else -> R.string.reader_reply_hint
+                    },
                 ),
                 style = Type.body(14),
                 color = if (hasDraft) Nocturne.text else Nocturne.muted(0.4f),
@@ -1522,6 +1554,10 @@ private fun ReplySheet(
     var field by remember(pending) { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
     var gifPickerOpen by remember { mutableStateOf(false) }
     var emojiPickerOpen by remember { mutableStateOf(false) }
+    var emojiPanel by remember { mutableStateOf(false) }
+    val emojiUrls = rememberEmojiUrls()
+    val emojiShown = remember(emojiUrls) { EmojiCodeTransformation(emojiUrls) }
+    var fieldLayout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -1537,6 +1573,13 @@ private fun ReplySheet(
         sheetState = sheetState,
         containerColor = Nocturne.bg,
     ) {
+        val panelHeight = emojiPanelHeight(emojiPanel) { emojiPanel = false }
+        // The sheet is a window of its own with a keyboard controller of its
+        // own. The one read outside it belongs to the screen underneath, and
+        // asking that one to show or hide the keyboard does nothing here.
+        val sheetKeyboard = LocalSoftwareKeyboardController.current
+        // The first step back puts the emoji away; the second, the sheet.
+        androidx.activity.compose.BackHandler(enabled = emojiPanel) { emojiPanel = false }
         Column(
             Modifier
                 .fillMaxWidth()
@@ -1584,19 +1627,28 @@ private fun ReplySheet(
             } else {
                 BasicTextField(
                     value = field,
-                    onValueChange = { field = it; onTextChange(it.text) },
+                    onValueChange = { typed ->
+                        field = emojiAwareEdit(field, typed, emojiUrls)
+                        onTextChange(field.text)
+                    },
                     textStyle = Type.body(15).copy(color = Nocturne.text, lineHeight = Type.lineHeight(15, 5)),
                     cursorBrush = androidx.compose.ui.graphics.SolidColor(Nocturne.accent),
                     enabled = !isSubmitting,
+                    // The site's emoji as pictures, not as their codes; see EmojiField.
+                    visualTransformation = emojiShown,
+                    onTextLayout = { fieldLayout = it },
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 96.dp)
                         .focusRequester(focusRequester),
                     decorationBox = { inner ->
-                        if (field.text.isEmpty()) {
-                            Text(stringResource(R.string.reader_reply_hint), style = Type.body(15), color = Nocturne.muted(0.32f))
+                        Box {
+                            if (field.text.isEmpty()) {
+                                Text(stringResource(R.string.reader_reply_hint), style = Type.body(15), color = Nocturne.muted(0.32f))
+                            }
+                            inner()
+                            EmojiOverlay(field.text, emojiUrls, fieldLayout)
                         }
-                        inner()
                     },
                 )
             }
@@ -1604,6 +1656,13 @@ private fun ReplySheet(
             if (media.isNotEmpty()) {
                 ReplyMediaStrip(media, uploadProgress, onRemoveMedia, onEditMedia, onCancelUpload)
             }
+
+            // The app's toast is drawn in the window under this sheet, so a
+            // refused reply or a failed upload said nothing here: the send
+            // button just came back. Whatever the toast says is said in the
+            // sheet too, for as long as the toast is up.
+            val notice by ToastCenter.notice.collectAsState()
+            notice?.let { Text(it.text, style = Type.body(13), color = Nocturne.danger) }
 
             Row(
                 Modifier.fillMaxWidth(),
@@ -1618,8 +1677,21 @@ private fun ReplySheet(
                 ReplyToolbarIcon(Lucide.Film, stringResource(R.string.compose_gif), canAttach) {
                     gifPickerOpen = true
                 }
-                ReplyToolbarIcon(Lucide.Smile, stringResource(R.string.compose_emoji), true) {
-                    emojiPickerOpen = true
+                // One key, two faces: it offers whichever of the keyboard and
+                // the emoji is not showing, and they trade places under the
+                // reply instead of a second sheet covering it.
+                ReplyToolbarIcon(
+                    if (emojiPanel) Lucide.Keyboard else Lucide.Smile,
+                    stringResource(if (emojiPanel) R.string.emoji_show_keyboard else R.string.compose_emoji),
+                    true,
+                ) {
+                    if (emojiPanel) {
+                        runCatching { focusRequester.requestFocus() }
+                        sheetKeyboard?.show()
+                    } else {
+                        emojiPanel = true
+                        sheetKeyboard?.hide()
+                    }
                 }
                 Spacer(Modifier.weight(1f))
                 val ready = (field.text.isNotBlank() || media.any { !it.isPending }) &&
@@ -1649,11 +1721,30 @@ private fun ReplySheet(
                     }
                 }
             }
+            if (emojiPanel) {
+                EmojiPanel(
+                    onPick = {
+                        field = insertEmoji(field, it)
+                        onTextChange(field.text)
+                    },
+                    onPickText = {
+                        field = insertText(field, it)
+                        onTextChange(field.text)
+                    },
+                    onBackspace = {
+                        field = deleteBackward(field)
+                        onTextChange(field.text)
+                    },
+                    onSearch = { emojiPickerOpen = true },
+                    modifier = Modifier.height(panelHeight),
+                    edge = 0.dp,
+                )
+            }
         }
     }
 
     // Stacked above the reply sheet rather than replacing it: picking a GIF or
-    // an emoji is a detour, and the half-written reply stays where it was.
+    // searching the emoji is a detour, and the half-written reply stays where it was.
     if (emojiPickerOpen) {
         EmojiPickerSheet(
             onPick = {

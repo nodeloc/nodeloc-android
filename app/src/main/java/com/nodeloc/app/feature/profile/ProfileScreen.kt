@@ -1,5 +1,12 @@
 package com.nodeloc.app.feature.profile
 
+import com.nodeloc.app.core.design.ActionSheetChoice
+import com.nodeloc.app.core.design.ActionSheetItem
+import com.nodeloc.app.core.design.ActionSheet
+import com.nodeloc.app.feature.nav.isAtTop
+import com.nodeloc.app.feature.nav.glideToTop
+import com.nodeloc.app.feature.nav.TabItem
+import com.nodeloc.app.feature.nav.OnTabReselected
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,8 +32,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.Text
@@ -130,10 +135,14 @@ fun ProfileScreen(
 ) {
     val isSignedIn by app.isSignedIn.collectAsState()
     val currentUser by app.currentUser.collectAsState()
+    val unreadNotifications by app.unreadNotifications.collectAsState()
     val viewModel: ProfileViewModel = viewModel()
     val state by viewModel.state.collectAsState()
     val listState = rememberLazyListState()
     val pullState = rememberPullToRefreshState()
+    OnTabReselected(TabItem.Profile) {
+        if (listState.isAtTop) viewModel.refresh() else listState.glideToTop()
+    }
 
     // Bound unconditionally: the view model falls back to the stored session
     // when the current user has not been fetched yet, and reports when it
@@ -205,10 +214,12 @@ fun ProfileScreen(
                 }
             },
             trailing = {
-                // 签到 and 设置 share one group, check-in first. Editing the
-                // profile lives in 设置 › 个人资料, not on the page itself.
+                // 通知, 签到 and 设置 share one group. Notifications live here now
+                // that 聊天 is conversations only; editing the profile lives in
+                // 设置 › 个人资料, not on the page itself.
                 HeaderGroup {
                     if (isSignedIn) {
+                        NotificationsHeaderButton(unread = unreadNotifications, onClick = { navigator.openNotifications() })
                         CheckInHeaderButton(
                             checkedIn = state.checkedInToday,
                             busy = state.isCheckingIn,
@@ -218,10 +229,29 @@ fun ProfileScreen(
                             },
                         )
                     }
-                    HeaderIconButton(ImageVector.vectorResource(R.drawable.ic_me_settings), stringResource(R.string.common_settings), onClick = { navigator.openSettings() })
+                    HeaderIconButton(Lucide.Settings, stringResource(R.string.common_settings), onClick = { navigator.openSettings() })
                 }
             },
         )
+    }
+}
+
+/**
+ * 通知 in the profile's top bar, with the unread count on the bell — the
+ * number that used to sit on the 聊天 tab, now that notifications live here.
+ */
+@Composable
+private fun NotificationsHeaderButton(unread: Int, onClick: () -> Unit) {
+    Box(contentAlignment = Alignment.Center) {
+        HeaderIconButton(Lucide.Bell, stringResource(R.string.inbox_notifications), onClick = onClick)
+        if (unread > 0) {
+            // Styled as the tab bar's badge, so the two read as the same count.
+            androidx.compose.material3.Badge(
+                modifier = Modifier.align(Alignment.Center).offset(x = 10.dp, y = (-10).dp),
+            ) {
+                Text(if (unread > 99) "99+" else unread.toString())
+            }
+        }
     }
 }
 
@@ -242,8 +272,13 @@ private fun CheckInHeaderButton(checkedIn: Boolean, busy: Boolean, onClick: () -
                 )
             }
         } else {
+            // The bar's own colour, dimmed once the day is claimed — not a
+            // token of this button's choosing. Over a cover the bar draws
+            // white; `headerText` put a near-black glyph on a dark cover, and
+            // an unclaimed check-in was the one icon nobody could see.
+            val barColor = LocalHeaderContentColor.current.takeIf { it != Color.Unspecified } ?: Nocturne.headerText
             androidx.compose.runtime.CompositionLocalProvider(
-                LocalHeaderContentColor provides if (checkedIn) Nocturne.textTertiary else Nocturne.headerText,
+                LocalHeaderContentColor provides if (checkedIn) barColor.copy(alpha = 0.5f) else barColor,
             ) {
                 HeaderIconButton(
                     ImageVector.vectorResource(R.drawable.ic_checkin_calendar_heart),
@@ -276,6 +311,43 @@ fun PublicProfileScreen(username: String, app: AppViewModel, navigator: Navigato
     var notifyMenuOpen by remember { mutableStateOf(false) }
     var blocking by remember { mutableStateOf(false) }
     val reportTitle = stringResource(R.string.profile_report_title, username)
+
+    if (menuOpen) {
+        ActionSheet(onDismiss = { menuOpen = false }) {
+            ActionSheetItem(Lucide.Bell, stringResource(R.string.profile_notification_level)) {
+                menuOpen = false
+                notifyMenuOpen = true
+            }
+            // Discourse has no flag for a person — only for a post — and its
+            // own advice for one is to write to the moderators. So that is
+            // what this opens, addressed and titled, rather than a reason
+            // list the server would have nowhere to put.
+            ActionSheetItem(Lucide.Flag, stringResource(R.string.profile_report), danger = true) {
+                menuOpen = false
+                navigator.openCompose(pmRecipient = MODERATORS_GROUP, prefillTitle = reportTitle)
+            }
+            ActionSheetItem(Lucide.Ban, stringResource(R.string.profile_block), danger = true) {
+                menuOpen = false
+                blocking = true
+            }
+        }
+    }
+    // The three levels replace the sheet they came from rather than stacking
+    // on it: two sheets up at once is one too many to dismiss.
+    if (notifyMenuOpen) {
+        ActionSheet(onDismiss = { notifyMenuOpen = false }) {
+            listOf(
+                Triple("normal", R.string.profile_notify_normal, R.string.profile_notify_normal_detail),
+                Triple("mute", R.string.profile_notify_muted, R.string.profile_notify_muted_detail),
+                Triple("ignore", R.string.profile_notify_ignored, R.string.profile_notify_ignored_detail),
+            ).forEach { (level, label, detail) ->
+                ActionSheetChoice(stringResource(label), stringResource(detail)) {
+                    notifyMenuOpen = false
+                    viewModel.setNotificationLevel(level)
+                }
+            }
+        }
+    }
 
     if (blocking) {
         BlockUserDialog(
@@ -325,77 +397,6 @@ fun PublicProfileScreen(username: String, app: AppViewModel, navigator: Navigato
                         stringResource(R.string.viewer_more),
                         onClick = { menuOpen = true },
                     )
-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.profile_notification_level)) },
-                            leadingIcon = { Icon(Lucide.Bell, null, Modifier.size(18.dp)) },
-                            onClick = {
-                                menuOpen = false
-                                notifyMenuOpen = true
-                            },
-                        )
-                        // Discourse has no flag for a person — only for a post
-                        // — and its own advice for one is to write to the
-                        // moderators. So that is what this opens, addressed and
-                        // titled, rather than a reason list the server would
-                        // have nowhere to put.
-                        DropdownMenuItem(
-                            text = {
-                                Text(stringResource(R.string.profile_report), color = Nocturne.danger)
-                            },
-                            leadingIcon = { Icon(Lucide.Flag, null, Modifier.size(18.dp)) },
-                            onClick = {
-                                menuOpen = false
-                                navigator.openCompose(
-                                    pmRecipient = MODERATORS_GROUP,
-                                    prefillTitle = reportTitle,
-                                )
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = {
-                                Text(stringResource(R.string.profile_block), color = Nocturne.danger)
-                            },
-                            leadingIcon = { Icon(Lucide.Ban, null, Modifier.size(18.dp)) },
-                            onClick = {
-                                menuOpen = false
-                                blocking = true
-                            },
-                        )
-                    }
-
-                    // The three levels replace the menu they came from rather
-                    // than nesting inside it: a submenu at the edge of the
-                    // screen opens off it.
-                    DropdownMenu(expanded = notifyMenuOpen, onDismissRequest = { notifyMenuOpen = false }) {
-                        listOf(
-                            Triple("normal", R.string.profile_notify_normal, R.string.profile_notify_normal_detail),
-                            Triple("mute", R.string.profile_notify_muted, R.string.profile_notify_muted_detail),
-                            Triple("ignore", R.string.profile_notify_ignored, R.string.profile_notify_ignored_detail),
-                        ).forEach { (level, label, detail) ->
-                            DropdownMenuItem(
-                                text = {
-                                    Column {
-                                        Text(
-                                            stringResource(label),
-                                            style = Type.body(14, FontWeight.Medium),
-                                            color = Nocturne.text,
-                                        )
-                                        Text(
-                                            stringResource(detail),
-                                            style = Type.body(11),
-                                            color = Nocturne.muted(0.45f),
-                                            modifier = Modifier.padding(top = 2.dp),
-                                        )
-                                    }
-                                },
-                                onClick = {
-                                    notifyMenuOpen = false
-                                    viewModel.setNotificationLevel(level)
-                                },
-                            )
-                        }
-                    }
                 }
             },
         )

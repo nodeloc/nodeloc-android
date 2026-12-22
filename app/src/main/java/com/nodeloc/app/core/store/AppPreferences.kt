@@ -48,6 +48,9 @@ class AppPreferences(context: Context) {
 
         val searchHistory = stringPreferencesKey("search_history")
 
+        /** Shortcodes, newest first. The device's, not the account's: it is the hand's habit. */
+        val recentEmoji = stringPreferencesKey("recent_emoji")
+
         /** Interest nodes chosen at signup, joined after email activation. */
         val pendingInterestNodes = stringSetPreferencesKey("pending_interest_nodes")
 
@@ -260,6 +263,20 @@ class AppPreferences(context: Context) {
 
     suspend fun clearSearchHistory() {
         store.edit { it[Keys.searchHistory] = "" }
+    }
+
+    // -------------------------------------------------------- recent emoji
+
+    val recentEmoji: Flow<List<String>> = flow { prefs ->
+        prefs[Keys.recentEmoji].orEmpty().split("\n").filter { it.isNotBlank() }
+    }
+
+    suspend fun addRecentEmoji(name: String) {
+        if (name.isBlank()) return
+        store.edit { prefs ->
+            val existing = prefs[Keys.recentEmoji].orEmpty().split("\n").filter { it.isNotBlank() && it != name }
+            prefs[Keys.recentEmoji] = (listOf(name) + existing).take(32).joinToString("\n")
+        }
     }
 
     // -------------------------------------------------- pending interests

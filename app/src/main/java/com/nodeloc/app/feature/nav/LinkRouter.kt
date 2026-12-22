@@ -46,6 +46,9 @@ object LinkRouter {
         "about", "jar", "resource", "filesystem",
     )
 
+    /** Where the site was before it was nodeloc.com. */
+    private val LEGACY_HOSTS = setOf("nodeloc.cc", "www.nodeloc.cc")
+
     /** RFC 3986: a scheme is letter, then letters/digits/`+`/`-`/`.`, then `:`. */
     private val schemePattern = Regex("^([a-zA-Z][a-zA-Z0-9+.\\-]*):")
 
@@ -79,8 +82,19 @@ object LinkRouter {
             else LinkDestination.External(trimmed)
         }
 
-        val absolute = DiscourseConfig.absoluteUrl(trimmed) ?: return null
-        val host = absolute.substringAfter("://", "").substringBefore('/').substringBefore('?').lowercase()
+        val written = DiscourseConfig.absoluteUrl(trimmed) ?: return null
+        val writtenHost = written.substringAfter("://", "").substringBefore('/').substringBefore('?').lowercase()
+        // The site used to live at nodeloc.cc, and years of posts link to
+        // each other there. That host answers nothing now, so such a link is
+        // read as the same path here: a topic opens as a topic, and whatever
+        // still needs a page is asked of the site that has it.
+        val absolute = if (writtenHost in LEGACY_HOSTS) {
+            val rest = written.substringAfter("://").substringAfter(writtenHost, "")
+            DiscourseConfig.BASE_URL + rest
+        } else {
+            written
+        }
+        val host = if (writtenHost in LEGACY_HOSTS) DiscourseConfig.HOST else writtenHost
 
         val isSiteLink = host == DiscourseConfig.HOST || host == "nodeloc.com"
         if (!isSiteLink) return LinkDestination.InAppBrowser(absolute)

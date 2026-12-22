@@ -43,7 +43,7 @@
     <!-- Navigasi bawah -->
     <string name="tab_home">Beranda</string>
     <string name="tab_nodes">Node</string>
-    <string name="tab_inbox">Kotak masuk</string>
+    <string name="tab_inbox">Obrolan</string>
     <string name="tab_search">Cari</string>
     <string name="tab_profile">Profil</string>
 
@@ -95,7 +95,6 @@
     <string name="node_color">Warna</string>
     <string name="node_create_footer">Setelah dibuat, Anda bisa mengirim topik di node ini.</string>
     <string name="node_created">Node dibuat</string>
-    <string name="node_recent">Baru dikunjungi</string>
 
     <!-- Urutan -->
     <string name="sort_latest">Terbaru</string>
@@ -195,6 +194,8 @@
     <string name="reader_code_copy_hint">tahan untuk menyalin</string>
     <string name="reader_reply_one_media">Satu balasan hanya membawa satu lampiran</string>
     <string name="reader_reply_guest">Masuk untuk ikut berdiskusi</string>
+    <string name="reader_join_to_reply">Gabung ke node ini untuk membalas</string>
+    <string name="reader_next_thread">Komentar berikutnya</string>
     <string name="reader_send">Kirim</string>
     <string name="reader_claimed_points">Mengambil %1$d energi</string>
     <string name="reader_spoiler">Spoiler — ketuk untuk melihat</string>
@@ -243,6 +244,16 @@
     <string name="compose_node_none">Tidak ada node yang cocok.</string>
     <string name="compose_emoji">Emoji</string>
     <string name="compose_emoji_search">Cari emoji</string>
+    <string name="emoji_recent">Baru digunakan</string>
+    <string name="emoji_backspace">Hapus</string>
+    <string name="emoji_show_keyboard">Tampilkan keyboard</string>
+    <string name="emoji_group_people">Smiley &amp; orang</string>
+    <string name="emoji_group_nature">Hewan &amp; alam</string>
+    <string name="emoji_group_food">Makanan &amp; minuman</string>
+    <string name="emoji_group_activity">Aktivitas</string>
+    <string name="emoji_group_travel">Perjalanan &amp; tempat</string>
+    <string name="emoji_group_objects">Benda</string>
+    <string name="emoji_group_symbols">Simbol</string>
     <string name="compose_emoji_failed">Emoji tidak bisa dimuat.</string>
     <string name="compose_title_hint">Judul (minimal 5 karakter)</string>
     <string name="compose_body_hint">Isi — mendukung Markdown</string>
@@ -309,6 +320,9 @@
     <string name="chat_typing_one">%1$s sedang mengetik…</string>
     <string name="chat_copy">Salin teks</string>
     <string name="chat_copied">Disalin</string>
+    <string name="chat_scroll_to_latest">Ke pesan terbaru</string>
+    <string name="chat_original_not_loaded">Pesan itu berada sebelum riwayat yang dimuat</string>
+    <string name="chat_attach_camera">Kamera</string>
     <string name="chat_edit">Ubah</string>
     <string name="chat_editing">Sedang mengubah</string>
     <string name="chat_replying_to">Membalas %1$s</string>
@@ -1852,7 +1866,6 @@
     <string name="settings2_reset">Pulihkan bawaan</string>
     <string name="settings2_reset_body">Semua jenis notifikasi, jeda saluran, dan opsi pengiriman kembali ke bawaan. Tautan Telegram tetap.</string>
     <string name="settings2_reset_done">Bawaan dipulihkan</string>
-    <string name="feed3_share_more">Bagikan dan lainnya</string>
     <string name="feed3_auto_load">Gulir terus untuk memuat lagi</string>
     <string name="feed3_loading_more">Memuat…</string>
     <string name="feed3_load_more">Muat lagi</string>
@@ -2351,6 +2364,8 @@
     <string name="special_go_trade">Lihat</string>
     <string name="special_see_result">Hasil</string>
     <string name="sidebar_joined_nodes">Node yang diikuti</string>
+    <string name="sidebar_frequent_nodes">Sering dikunjungi</string>
+    <string name="sidebar_favorite_nodes">Node favorit</string>
     <string name="report_reason_spam">Spam</string>
     <string name="report_reason_inappropriate">Tidak pantas</string>
     <string name="report_reason_harassment">Pelecehan</string>

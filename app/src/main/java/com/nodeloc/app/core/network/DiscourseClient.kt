@@ -248,6 +248,17 @@ class DiscourseClient(
         return slugs.mapNotNull(bySlug::get)
     }
 
+    /**
+     * The drawer's two personal shelves from the one answer that carries both:
+     * 常去的节点, most visited first, and the nodes the reader starred on the web.
+     */
+    suspend fun personalNodeShelves(): Pair<List<ApiNode>, List<ApiNode>> {
+        val mine = get<ApiMyNodes>("api/v1/me/nodes")
+        if (mine.frequent.isEmpty() && mine.favorites.isEmpty()) return emptyList<ApiNode>() to emptyList()
+        val bySlug = nodeDirectory().associateBy { it.slug }
+        return mine.frequent.mapNotNull { bySlug[it.slug] } to mine.favorites.mapNotNull { bySlug[it.slug] }
+    }
+
     private suspend fun nodeId(slug: String?): Int? {
         if (slug.isNullOrEmpty()) return null
         return (nodes.takeIf { it.isNotEmpty() } ?: runCatchingCancellable { nodeDirectory() }.getOrDefault(emptyList()))
@@ -430,8 +441,6 @@ class DiscourseClient(
         )
     }
 
-    /** The native API keeps no visit history; the shelf stays empty and is hidden. */
-    suspend fun recentlyVisitedNodes(): SidebarCommunitiesResponse = SidebarCommunitiesResponse()
 
 
     suspend fun checkNodeSlug(slug: String): NodeSlugAvailabilityResponse {
@@ -442,8 +451,14 @@ class DiscourseClient(
         return NodeSlugAvailabilityResponse(available = available, message = message)
     }
 
+    /** The topic's red envelope alone, for the moment after a reply when only it has changed. */
+    suspend fun redEnvelope(topicId: Int): TopicRedEnvelope? =
+        optional { get<ApiRedEnvelopeEnvelope>("api/v1/topics/$topicId/red-envelope") }
+            ?.redEnvelope?.let { Legacy.redEnvelope(it, topicId) }
+
     /**
-     * A topic's first page, plus what the old payload carried inline and the new
+     * A topic's first page, plus what the old payload carried inline
+ and the new
      * one serves separately: polls, the lottery on the first post, the red
      * envelope on the topic, and playable addresses for uploaded videos.
      */
@@ -593,7 +608,10 @@ class DiscourseClient(
         val wanted = postIds.toSet()
         val viewer = viewer(page.permissions.moderate)
         return TopicPostsResponse(
-            PostStream(posts = page.posts.filter { it.id in wanted }.map { Legacy.topicPost(it, viewer) }),
+            // An `action` (置顶 and the like) is a log line with no body. The
+            // topic and thread mappings drop it; this one did not, and it came
+            // back as an empty reply.
+            PostStream(posts = page.posts.filter { it.id in wanted && it.kind != "action" }.map { Legacy.topicPost(it, viewer) }),
         )
     }
 
@@ -1499,6 +1517,14 @@ class DiscourseClient(
     suspend fun updatePreferences(username: String, items: List<Pair<String, String>>) {
         updateProfile(username, items)
     }
+
+    /**
+     * The account as its owner may edit it. `GET /users/{name}` is the public
+     * page: it carries the bio as cooked HTML and leaves out the raw text, the
+     * website and the location altogether, so a form filled from it opens
+     * blank — and saving that form wipes all three.
+     */
+    suspend fun editableProfile(): ApiUser = get<ApiUserEnvelope>("api/v1/me").user
 
     suspend fun updateProfile(username: String, items: List<Pair<String, String>>) {
         val fields = items.toMap()

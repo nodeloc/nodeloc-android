@@ -63,6 +63,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -857,6 +859,14 @@ fun InlineText(
     weight: FontWeight = FontWeight.Normal,
     color: Color = Nocturne.text,
     maxLines: Int = Int.MAX_VALUE,
+    /**
+     * Room kept clear after the last word, for something drawn over the
+     * corner of the text — a chat bubble's time. Part of the text itself so
+     * the line breaks account for it in the one layout pass: measuring the
+     * last line afterwards and growing the bubble a frame later moved every
+     * message under it.
+     */
+    trailingReserve: TextUnit = TextUnit.Unspecified,
 ) {
     if (inlines.isEmpty()) return
     val accent = Nocturne.accent
@@ -878,7 +888,7 @@ fun InlineText(
     val revealed = revealedList.toSet()
 
     val links = LocalPostLinks.current
-    val text = remember(inlines, accent, codeBg, spoilerCover, revealedList.size, onOpenLink, onOpenMention, links) {
+    val text = remember(inlines, accent, codeBg, spoilerCover, revealedList.size, onOpenLink, onOpenMention, links, trailingReserve) {
         buildAnnotatedString {
             inlines.forEach { inline ->
                 appendInline(
@@ -888,6 +898,7 @@ fun InlineText(
                     links = links,
                 )
             }
+            if (trailingReserve.isSpecified) appendInlineContent(TRAILING_RESERVE_ID, EXTERNAL_ICON_ALT)
         }
     }
 
@@ -897,7 +908,7 @@ fun InlineText(
     val emojiSize = (size * 1.2f).sp
     val chips = remember(inlines, links) { collectChips(inlines, links) }
     val chipContent = chipInlineContent(chips, size, onOpenLink)
-    val inlineContent = remember(emojiUrls, emojiSize, chipContent) {
+    val inlineContent = remember(emojiUrls, emojiSize, chipContent, trailingReserve) {
         emojiUrls.associateWith { url ->
             InlineTextContent(
                 Placeholder(emojiSize, emojiSize, PlaceholderVerticalAlign.TextCenter),
@@ -908,7 +919,15 @@ fun InlineText(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-        } + chipContent
+        } + chipContent + if (trailingReserve.isSpecified) {
+            mapOf(
+                TRAILING_RESERVE_ID to InlineTextContent(
+                    Placeholder(trailingReserve, 1.sp, PlaceholderVerticalAlign.TextBottom),
+                ) {},
+            )
+        } else {
+            emptyMap()
+        }
     }
 
     Text(
@@ -943,6 +962,7 @@ private fun collectEmojiUrls(inlines: List<PostInline>): Set<String> = buildSet 
 }
 
 private const val EXTERNAL_ICON_ID = "chip:ext"
+private const val TRAILING_RESERVE_ID = "reserve:trailing"
 
 // Compose throws on an empty alternate text, which took the whole reader down
 // on any post with an outside link. A zero-width space copies as nothing.
