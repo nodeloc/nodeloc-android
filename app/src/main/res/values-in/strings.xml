@@ -2186,7 +2186,6 @@
     <string name="signup_welcome">Selamat datang, %1$s</string>
     <string name="signup_welcome_lead">Akun Anda sudah siap.</string>
     <string name="signup_welcome_lead_energy">Akun Anda sudah siap. Selesaikan panduan pemula untuk mendapat %1$d energi.</string>
-    <string name="signup_picked_label">Beranda akan mendahulukan ini</string>
     <string name="signup_nodes_title">Node yang disarankan untuk diikuti</string>
     <string name="signup_enter_home">Ke beranda</string>
     <string name="signup_open_guide">Luangkan dua menit untuk panduan pemula</string>

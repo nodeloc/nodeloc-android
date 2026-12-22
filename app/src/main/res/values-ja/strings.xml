@@ -2184,7 +2184,6 @@
     <string name="signup_welcome">ようこそ、%1$s さん</string>
     <string name="signup_welcome_lead">アカウントができました。</string>
     <string name="signup_welcome_lead_energy">アカウントができました。はじめてガイドを終えると %1$d エナジーがもらえます。</string>
-    <string name="signup_picked_label">ホームにはまずこれらが並びます</string>
     <string name="signup_nodes_title">おすすめのノード</string>
     <string name="signup_enter_home">ホームへ</string>
     <string name="signup_open_guide">2 分ではじめてガイドを見る</string>

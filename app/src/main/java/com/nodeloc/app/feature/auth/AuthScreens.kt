@@ -933,13 +933,27 @@ private fun RegisterInterestsStep(state: RegisterState, viewModel: AuthViewModel
         }
     }
 
+    // What is picked sits in a row of its own, above what is on offer; a tap takes it back.
+    val chosen = state.chosenInterests
+    if (chosen.isNotEmpty()) {
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            chosen.forEach { interest ->
+                InterestChip(interest.name, picked = true) { viewModel.toggleRegisterInterest(interest.id) }
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Nocturne.divider))
+    }
     FlowRow(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        state.shownInterests.forEach { interest ->
-            InterestChip(interest.name, picked = interest.id in state.picks) { viewModel.toggleRegisterInterest(interest.id) }
+        state.offeredInterests.forEach { interest ->
+            InterestChip(interest.name, picked = false) { viewModel.toggleRegisterInterest(interest.id) }
         }
     }
     if (state.canShuffle) FieldHint(stringResource(R.string.signup_shuffle_hint))
@@ -968,8 +982,8 @@ private fun InterestChip(name: String, picked: Boolean, onClick: () -> Unit) {
 }
 
 /**
- * The page after a signup that signed the account in: what was picked, a few
- * nodes to join from it, and the way on. Each block is there only when there
+ * The page after a signup that signed the account in: a few nodes to join,
+ * chosen from what was picked, and the way on. Each block is there only when there
  * is something to put in it.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -1018,35 +1032,6 @@ private fun RegisterWelcome(
                 color = Nocturne.textSecondary,
                 textAlign = TextAlign.Center,
             )
-        }
-
-        if (done.picked.isNotEmpty()) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(Radius.md))
-                    .background(Nocturne.surface)
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text(stringResource(R.string.signup_picked_label), style = Type.body(13), color = Nocturne.textSecondary)
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    done.picked.forEach { name ->
-                        Text(
-                            name,
-                            style = Type.body(13, FontWeight.SemiBold),
-                            color = Nocturne.accent,
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(Nocturne.accent.copy(alpha = 0.12f))
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                        )
-                    }
-                }
-            }
         }
 
         if (done.nodes.isNotEmpty()) {
