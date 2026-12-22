@@ -369,6 +369,7 @@ class ReaderViewModel : ViewModel() {
                 _state.value = _state.value.copy(offlineSavedAt = savedAt)
                 val posts = topic.postStream.posts
                 streamPosts = posts
+                envelopeClaims = topic.redEnvelope?.claims.orEmpty()
                 contentRestricted = !topic.canReadTopic
                 val first = posts.firstOrNull()
                 parseContents(posts)
@@ -479,6 +480,13 @@ class ReaderViewModel : ViewModel() {
      * what it is anyway.
      */
     private var streamPosts: List<TopicPost> = emptyList()
+
+    /**
+     * What each post drew from the topic's red envelope, by post id. The
+     * replies are built from the threaded listing, whose posts carry no
+     * claim, so the line under a reply is looked up here.
+     */
+    private var envelopeClaims: Map<Int, Int> = emptyMap()
 
     /**
      * discourse-read-permission has locked this topic above the reader's trust
@@ -1059,7 +1067,8 @@ class ReaderViewModel : ViewModel() {
                 sourceLocale = post.sourceLocale,
                 sourceName = post.sourceName,
                 // Only on the post that claimed it; see RedEnvelopeClaim.
-                redEnvelopeClaim = post.redEnvelopeClaim?.takeIf { it.postId == post.id },
+                redEnvelopeClaim = post.redEnvelopeClaim?.takeIf { it.postId == post.id }
+                    ?: envelopeClaims[post.id]?.let { com.nodeloc.app.core.model.RedEnvelopeClaim(postId = post.id, pointsReceived = it) },
                 votes = post.likeCount + likeDelta(post),
                 postNumber = post.postNumber ?: 0,
                 pinned = post.id in pinnedPostIds,
@@ -1582,7 +1591,38 @@ class ReaderViewModel : ViewModel() {
             // list will not show it. Saying nothing would look like it vanished.
             _state.value.error?.let { ToastCenter.showError(it) }
         }
+        announceEnvelopeClaim(topicId, created.id)
         return created.postNumber
+    }
+
+    /**
+     * Says what a reply drew from the topic's red envelope.
+     *
+     * Replying is the claim, and nothing else answers it: the reply request
+     * says only that the post exists. Without this the energy arrived in the
+     * account and the reader was left to wonder whether they had been in time.
+     */
+    private suspend fun announceEnvelopeClaim(topicId: Int, postId: Int?) {
+        postId ?: return
+        val envelope = _state.value.redEnvelope ?: return
+        var points = envelopeClaims[postId]
+        val me = services.session.username?.lowercase()
+        // The server pays out after the post is made, so the refetch above can
+        // be a moment early. Asked once more, and only where a claim could
+        // still be coming: packets left, and none drawn by this reader yet.
+        if (points == null && envelope.exhausted != true && (me == null || me !in envelope.claimsByUser)) {
+            delay(ENVELOPE_SETTLE_MS)
+            val fresh = runCatchingCancellable { client.redEnvelope(topicId) }.getOrNull() ?: return
+            if (_state.value.topicId != topicId) return
+            envelopeClaims = fresh.claims
+            _state.value = _state.value.copy(redEnvelope = fresh, comments = buildComments(nestedRoots))
+            points = fresh.claims[postId]
+        }
+        points?.takeIf { it > 0 }?.let {
+            ToastCenter.show(R.string.reader_claimed_points, it)
+            // The balance in 我的 and the sidebar is the session's copy.
+            runCatchingCancellable { services.session.refresh(force = true) }
+        }
     }
 
     /**
@@ -2333,3 +2373,6 @@ private const val TOPIC_SNAPSHOT_PREFIX = "topic-"
 private const val TOPIC_SNAPSHOTS_KEPT = 60
 
 private fun topicSnapshotKey(topicId: Int) = "$TOPIC_SNAPSHOT_PREFIX$topicId"
+
+/** How long the server is given to pay a red envelope out after the reply that claimed it. */
+private const val ENVELOPE_SETTLE_MS = 1_200L

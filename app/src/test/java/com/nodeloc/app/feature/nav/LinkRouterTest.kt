@@ -178,4 +178,21 @@ class LinkRouterTest {
             LinkRouter.resolve("https://www.nodeloc.com/games"),
         )
     }
+
+    @Test
+    fun `a link to the old domain opens as the same path here`() {
+        assertEquals(LinkDestination.Topic(42753, null), LinkRouter.resolve("https://nodeloc.cc/t/topic/42753"))
+        assertEquals(LinkDestination.Topic(42753, 7), LinkRouter.resolve("http://www.nodeloc.cc/t/some-slug/42753/7"))
+        // What has no screen of its own is still asked of the site that answers.
+        assertEquals(
+            LinkDestination.InAppBrowser("https://www.nodeloc.com/"),
+            LinkRouter.resolve("https://nodeloc.cc/"),
+        )
+        // A host that merely ends the same way is somebody else's.
+        assertEquals(
+            LinkDestination.InAppBrowser("https://evilnodeloc.cc/t/1"),
+            LinkRouter.resolve("https://evilnodeloc.cc/t/1"),
+        )
+    }
 }
+

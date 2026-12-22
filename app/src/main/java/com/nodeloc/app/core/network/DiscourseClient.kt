@@ -451,8 +451,14 @@ class DiscourseClient(
         return NodeSlugAvailabilityResponse(available = available, message = message)
     }
 
+    /** The topic's red envelope alone, for the moment after a reply when only it has changed. */
+    suspend fun redEnvelope(topicId: Int): TopicRedEnvelope? =
+        optional { get<ApiRedEnvelopeEnvelope>("api/v1/topics/$topicId/red-envelope") }
+            ?.redEnvelope?.let { Legacy.redEnvelope(it, topicId) }
+
     /**
-     * A topic's first page, plus what the old payload carried inline and the new
+     * A topic's first page, plus what the old payload carried inline
+ and the new
      * one serves separately: polls, the lottery on the first post, the red
      * envelope on the topic, and playable addresses for uploaded videos.
      */
@@ -1511,6 +1517,14 @@ class DiscourseClient(
     suspend fun updatePreferences(username: String, items: List<Pair<String, String>>) {
         updateProfile(username, items)
     }
+
+    /**
+     * The account as its owner may edit it. `GET /users/{name}` is the public
+     * page: it carries the bio as cooked HTML and leaves out the raw text, the
+     * website and the location altogether, so a form filled from it opens
+     * blank — and saving that form wipes all three.
+     */
+    suspend fun editableProfile(): ApiUser = get<ApiUserEnvelope>("api/v1/me").user
 
     suspend fun updateProfile(username: String, items: List<Pair<String, String>>) {
         val fields = items.toMap()

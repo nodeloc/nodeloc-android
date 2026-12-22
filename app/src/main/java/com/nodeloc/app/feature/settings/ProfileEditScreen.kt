@@ -126,7 +126,11 @@ class ProfileEditViewModel : ViewModel() {
         _state.value = _state.value.copy(isLoading = true, loadFailed = false)
         viewModelScope.launch {
             val response = runCatchingCancellable { client.user(username) }.getOrNull()
-            if (response == null) {
+            // The text fields come from the account itself; see editableProfile.
+            // Both or nothing: a form that opened with these blank would save
+            // them blank, so a failure here is a failure to load.
+            val own = runCatchingCancellable { client.editableProfile() }.getOrNull()
+            if (response == null || own == null) {
                 _state.value = _state.value.copy(isLoading = false, loadFailed = true)
                 return@launch
             }
@@ -140,10 +144,10 @@ class ProfileEditViewModel : ViewModel() {
                 .distinct()
                 .sorted()
             _state.value = ProfileEditState(
-                name = profile.name.orEmpty(),
-                bio = profile.bioRaw.orEmpty(),
-                website = profile.website.orEmpty(),
-                location = profile.location.orEmpty(),
+                name = own.name ?: profile.name.orEmpty(),
+                bio = own.bioRaw ?: profile.bioRaw.orEmpty(),
+                website = own.website ?: profile.website.orEmpty(),
+                location = own.location ?: profile.location.orEmpty(),
                 title = profile.title.orEmpty(),
                 availableTitles = titles,
                 avatarUrl = DiscourseConfig.avatarUrl(profile.avatarTemplate, 240),
