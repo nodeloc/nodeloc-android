@@ -1,5 +1,14 @@
 package com.nodeloc.app.feature.post
 
+import com.nodeloc.app.feature.compose.EmojiOverlay
+import com.nodeloc.app.feature.compose.EmojiCodeTransformation
+import com.nodeloc.app.feature.compose.rememberEmojiUrls
+import com.nodeloc.app.feature.compose.emojiAwareEdit
+import com.nodeloc.app.feature.compose.insertText
+import com.composables.icons.lucide.Keyboard
+import com.nodeloc.app.feature.compose.deleteBackward
+import com.nodeloc.app.feature.compose.emojiPanelHeight
+import com.nodeloc.app.feature.compose.EmojiPanel
 import com.nodeloc.app.core.design.ActionSheetItem
 import com.nodeloc.app.core.design.ActionSheet
 import com.composables.icons.lucide.Shield
@@ -1545,6 +1554,10 @@ private fun ReplySheet(
     var field by remember(pending) { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
     var gifPickerOpen by remember { mutableStateOf(false) }
     var emojiPickerOpen by remember { mutableStateOf(false) }
+    var emojiPanel by remember { mutableStateOf(false) }
+    val emojiUrls = rememberEmojiUrls()
+    val emojiShown = remember(emojiUrls) { EmojiCodeTransformation(emojiUrls) }
+    var fieldLayout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -1560,6 +1573,13 @@ private fun ReplySheet(
         sheetState = sheetState,
         containerColor = Nocturne.bg,
     ) {
+        val panelHeight = emojiPanelHeight(emojiPanel) { emojiPanel = false }
+        // The sheet is a window of its own with a keyboard controller of its
+        // own. The one read outside it belongs to the screen underneath, and
+        // asking that one to show or hide the keyboard does nothing here.
+        val sheetKeyboard = LocalSoftwareKeyboardController.current
+        // The first step back puts the emoji away; the second, the sheet.
+        androidx.activity.compose.BackHandler(enabled = emojiPanel) { emojiPanel = false }
         Column(
             Modifier
                 .fillMaxWidth()
@@ -1607,19 +1627,28 @@ private fun ReplySheet(
             } else {
                 BasicTextField(
                     value = field,
-                    onValueChange = { field = it; onTextChange(it.text) },
+                    onValueChange = { typed ->
+                        field = emojiAwareEdit(field, typed, emojiUrls)
+                        onTextChange(field.text)
+                    },
                     textStyle = Type.body(15).copy(color = Nocturne.text, lineHeight = Type.lineHeight(15, 5)),
                     cursorBrush = androidx.compose.ui.graphics.SolidColor(Nocturne.accent),
                     enabled = !isSubmitting,
+                    // The site's emoji as pictures, not as their codes; see EmojiField.
+                    visualTransformation = emojiShown,
+                    onTextLayout = { fieldLayout = it },
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 96.dp)
                         .focusRequester(focusRequester),
                     decorationBox = { inner ->
-                        if (field.text.isEmpty()) {
-                            Text(stringResource(R.string.reader_reply_hint), style = Type.body(15), color = Nocturne.muted(0.32f))
+                        Box {
+                            if (field.text.isEmpty()) {
+                                Text(stringResource(R.string.reader_reply_hint), style = Type.body(15), color = Nocturne.muted(0.32f))
+                            }
+                            inner()
+                            EmojiOverlay(field.text, emojiUrls, fieldLayout)
                         }
-                        inner()
                     },
                 )
             }
@@ -1648,8 +1677,21 @@ private fun ReplySheet(
                 ReplyToolbarIcon(Lucide.Film, stringResource(R.string.compose_gif), canAttach) {
                     gifPickerOpen = true
                 }
-                ReplyToolbarIcon(Lucide.Smile, stringResource(R.string.compose_emoji), true) {
-                    emojiPickerOpen = true
+                // One key, two faces: it offers whichever of the keyboard and
+                // the emoji is not showing, and they trade places under the
+                // reply instead of a second sheet covering it.
+                ReplyToolbarIcon(
+                    if (emojiPanel) Lucide.Keyboard else Lucide.Smile,
+                    stringResource(if (emojiPanel) R.string.emoji_show_keyboard else R.string.compose_emoji),
+                    true,
+                ) {
+                    if (emojiPanel) {
+                        runCatching { focusRequester.requestFocus() }
+                        sheetKeyboard?.show()
+                    } else {
+                        emojiPanel = true
+                        sheetKeyboard?.hide()
+                    }
                 }
                 Spacer(Modifier.weight(1f))
                 val ready = (field.text.isNotBlank() || media.any { !it.isPending }) &&
@@ -1679,11 +1721,30 @@ private fun ReplySheet(
                     }
                 }
             }
+            if (emojiPanel) {
+                EmojiPanel(
+                    onPick = {
+                        field = insertEmoji(field, it)
+                        onTextChange(field.text)
+                    },
+                    onPickText = {
+                        field = insertText(field, it)
+                        onTextChange(field.text)
+                    },
+                    onBackspace = {
+                        field = deleteBackward(field)
+                        onTextChange(field.text)
+                    },
+                    onSearch = { emojiPickerOpen = true },
+                    modifier = Modifier.height(panelHeight),
+                    edge = 0.dp,
+                )
+            }
         }
     }
 
     // Stacked above the reply sheet rather than replacing it: picking a GIF or
-    // an emoji is a detour, and the half-written reply stays where it was.
+    // searching the emoji is a detour, and the half-written reply stays where it was.
     if (emojiPickerOpen) {
         EmojiPickerSheet(
             onPick = {

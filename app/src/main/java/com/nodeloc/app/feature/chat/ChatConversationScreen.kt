@@ -1,5 +1,16 @@
 package com.nodeloc.app.feature.chat
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.nodeloc.app.feature.compose.EmojiOverlay
+import com.nodeloc.app.feature.compose.EmojiCodeTransformation
+import com.nodeloc.app.feature.compose.rememberEmojiUrls
+import com.nodeloc.app.feature.compose.emojiAwareEdit
+import com.nodeloc.app.feature.compose.insertText
+import com.nodeloc.app.feature.compose.emojiPanelHeight
+import com.composables.icons.lucide.Keyboard
+import com.nodeloc.app.feature.compose.deleteBackward
+import com.nodeloc.app.feature.compose.EmojiPanel
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -223,6 +234,13 @@ fun ChatConversationScreen(
     var viewerVideo by remember { mutableStateOf<String?>(null) }
     var draft by remember { mutableStateOf(TextFieldValue()) }
     var emojiPickerOpen by remember { mutableStateOf(false) }
+    // The emoji in the keyboard's place, as opposed to the sheet above, which
+    // is now only where its search lives.
+    var emojiPanel by remember { mutableStateOf(false) }
+    // The site's emoji drawn in the field as pictures; see EmojiField.
+    val emojiUrls = rememberEmojiUrls()
+    val emojiShown = remember(emojiUrls) { EmojiCodeTransformation(emojiUrls) }
+    var draftLayout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
     val scope = rememberCoroutineScope()
     var attachMenuOpen by remember { mutableStateOf(false) }
     // Held by the screen: the sheet that opens them closes on the tap.
@@ -460,6 +478,7 @@ fun ChatConversationScreen(
     }
 
     val density = LocalDensity.current
+    val panelHeight = emojiPanelHeight(emojiPanel) { emojiPanel = false }
     var headerHeight by remember { mutableIntStateOf(0) }
     var composerHeight by remember { mutableIntStateOf(0) }
     // Where this screen sits in the window: a bubble reports its bounds in the
@@ -544,6 +563,7 @@ fun ChatConversationScreen(
     }
 
     BackHandler(enabled = acting != null) { acting = null }
+    BackHandler(enabled = emojiPanel && acting == null) { emojiPanel = false }
 
     BoxWithConstraints(
         Modifier
@@ -936,10 +956,24 @@ fun ChatConversationScreen(
                         // `emojis.json`, which is where nodeloc's own sets live, and what
                         // it inserts is the `:shortcode:` the server cooks back into the
                         // right picture.
-                        ChatFieldIcon(Lucide.Smile, stringResource(R.string.compose_emoji)) { emojiPickerOpen = true }
+                        // One key, two faces: it offers whichever of the two
+                        // is not showing.
+                        ChatFieldIcon(
+                            if (emojiPanel) Lucide.Keyboard else Lucide.Smile,
+                            stringResource(if (emojiPanel) R.string.emoji_show_keyboard else R.string.compose_emoji),
+                        ) {
+                            if (emojiPanel) {
+                                runCatching { focus.requestFocus() }
+                                keyboard?.show()
+                            } else {
+                                emojiPanel = true
+                                keyboard?.hide()
+                            }
+                        }
                         BasicTextField(
                             value = draft,
-                            onValueChange = {
+                            onValueChange = { typed ->
+                                val it = emojiAwareEdit(draft, typed, emojiUrls)
                                 draft = it
                                 // Presence is what the other end sees as "typing", and
                                 // it lapses on its own — so it is renewed here rather
@@ -952,21 +986,31 @@ fun ChatConversationScreen(
                             textStyle = Type.body(15).copy(color = Nocturne.text),
                             cursorBrush = SolidColor(Nocturne.accent),
                             // Grows with what is typed and then scrolls: a long
-                            // message must not push the conversation off the screen.
-                            maxLines = 6,
+                            // message must not push the conversation off the
+                            // screen. The scrolling is around the field, not
+                            // in it: the emoji drawn over the text have to
+                            // move with the text, and a field that scrolls
+                            // itself does not say by how much.
+                            visualTransformation = emojiShown,
+                            onTextLayout = { draftLayout = it },
                             modifier = Modifier
                                 .weight(1f)
+                                .heightIn(max = ChatFieldMaxHeight)
+                                .verticalScroll(rememberScrollState())
                                 .focusRequester(focus)
                                 .padding(vertical = 12.dp),
                             decorationBox = { inner ->
-                                if (draft.text.isEmpty()) {
-                                    Text(
-                                        stringResource(R.string.chat_message_hint),
-                                        style = Type.body(15),
-                                        color = Nocturne.muted(0.35f),
-                                    )
+                                Box {
+                                    if (draft.text.isEmpty()) {
+                                        Text(
+                                            stringResource(R.string.chat_message_hint),
+                                            style = Type.body(15),
+                                            color = Nocturne.muted(0.35f),
+                                        )
+                                    }
+                                    inner()
+                                    EmojiOverlay(draft.text, emojiUrls, draftLayout)
                                 }
-                                inner()
                             },
                         )
                         ChatFieldIcon(Lucide.Paperclip, stringResource(R.string.chat_attach), enabled = !state.isSending) {
@@ -1023,9 +1067,19 @@ fun ChatConversationScreen(
                     }
                 }
             }
+            if (emojiPanel && room?.deny == null) {
+                EmojiPanel(
+                    onPick = { draft = insertEmoji(draft, it) },
+                    onPickText = { draft = insertText(draft, it) },
+                    onBackspace = { draft = deleteBackward(draft) },
+                    onSearch = { emojiPickerOpen = true },
+                    modifier = Modifier.height(panelHeight),
+                )
+            }
         }
 
         acting?.let { (message, bounds) ->
+
             val isMine = message.user?.username == me
             MessageMenu(
                 anchor = bounds.translate(-rootOrigin.x, -rootOrigin.y),
@@ -2546,3 +2600,6 @@ private fun insertMention(value: TextFieldValue, username: String): TextFieldVal
         TextRange(at + inserted.length),
     )
 }
+
+/** Six lines of the composer's type and its padding, near enough; past it the field scrolls. */
+private val ChatFieldMaxHeight = 152.dp

@@ -1,5 +1,7 @@
 package com.nodeloc.app.feature.compose
 
+import androidx.compose.foundation.layout.navigationBarsPadding
+import com.composables.icons.lucide.Keyboard
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -170,6 +172,11 @@ fun ComposeScreen(route: Route.Compose, navigator: Navigator) {
     BackHandler(enabled = hasDraft) { confirmDiscard = true }
     var gifPickerOpen by remember { mutableStateOf(false) }
     var emojiPickerOpen by remember { mutableStateOf(false) }
+    // The emoji in the keyboard's place; the sheet above is where its search lives.
+    var emojiPanel by remember { mutableStateOf(false) }
+    val panelHeight = emojiPanelHeight(emojiPanel) { emojiPanel = false }
+    // Ahead of the discard prompt: the first step back puts the emoji away.
+    BackHandler(enabled = emojiPanel) { emojiPanel = false }
     // Which paragraph an emoji joins. The fields keep their own caret, so the
     // last one focused is the only thing the sheet can aim at.
     var focusedTextIndex by remember { mutableIntStateOf(-1) }
@@ -580,8 +587,18 @@ fun ComposeScreen(route: Route.Compose, navigator: Navigator) {
                         stringResource(R.string.compose_gif),
                         enabled = kind == null || kind == ComposerBlock.MediaKind.Gif,
                     ) { gifPickerOpen = true }
-                    ToolbarIcon(Lucide.Smile, stringResource(R.string.compose_emoji)) {
-                        emojiPickerOpen = true
+                    // One key, two faces: it offers whichever of the keyboard
+                    // and the emoji is not showing.
+                    ToolbarIcon(
+                        if (emojiPanel) Lucide.Keyboard else Lucide.Smile,
+                        stringResource(if (emojiPanel) R.string.emoji_show_keyboard else R.string.compose_emoji),
+                    ) {
+                        if (emojiPanel) {
+                            keyboard?.show()
+                        } else {
+                            emojiPanel = true
+                            keyboard?.hide()
+                        }
                     }
                     ToolbarIcon(Lucide.ChartNoAxesColumn, stringResource(R.string.poll_title)) { pollBuilderOpen = true }
                     ToolbarIcon(Lucide.Mail, stringResource(R.string.compose_envelope)) {
@@ -590,6 +607,17 @@ fun ComposeScreen(route: Route.Compose, navigator: Navigator) {
                     ToolbarIcon(Lucide.Gift, stringResource(R.string.lottery_title)) {
                         lotterySheetOpen = true
                     }
+                }
+                if (emojiPanel) {
+                    EmojiPanel(
+                        onPick = { viewModel.appendEmoji(focusedTextIndex, it) },
+                        onPickText = { viewModel.appendText(focusedTextIndex, it) },
+                        onBackspace = { viewModel.deleteAtEnd(focusedTextIndex) },
+                        onSearch = { emojiPickerOpen = true },
+                        // This page pads for the keyboard alone, so with the
+                        // keyboard away the system's bar is the panel's to clear.
+                        modifier = Modifier.navigationBarsPadding().height(panelHeight),
+                    )
                 }
             }
         }
@@ -1492,17 +1520,29 @@ private fun OwnedTextField(
         if (autocomplete) {
             AutocompleteStrip(value = field, onPick = { field = it; onChange(it.text) })
         }
+        // Prose only, like the suggestions: a title is cooked as plain text,
+        // and a code drawn as a picture there would be a promise not kept.
+        val emojiUrls = if (autocomplete) rememberEmojiUrls() else emptyMap()
+        val emojiShown = remember(emojiUrls) { EmojiCodeTransformation(emojiUrls) }
+        var layout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
         BasicTextField(
             value = field,
-            onValueChange = {
-                field = it
-                onChange(it.text)
+            onValueChange = { typed ->
+                field = emojiAwareEdit(field, typed, emojiUrls)
+                onChange(field.text)
             },
             singleLine = singleLine,
             textStyle = textStyle,
             cursorBrush = SolidColor(Nocturne.accent),
+            visualTransformation = if (autocomplete) emojiShown else androidx.compose.ui.text.input.VisualTransformation.None,
+            onTextLayout = { layout = it },
             modifier = modifier,
-            decorationBox = decorationBox,
+            decorationBox = { inner ->
+                Box {
+                    decorationBox(inner)
+                    if (autocomplete) EmojiOverlay(field.text, emojiUrls, layout)
+                }
+            },
         )
     }
 }

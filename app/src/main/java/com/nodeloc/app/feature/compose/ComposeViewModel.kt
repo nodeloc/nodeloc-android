@@ -591,8 +591,33 @@ class ComposeViewModel : ViewModel() {
         updateText(target, "$current$lead:$shortcode: ")
     }
 
+    /** A standard emoji, as the character it is, at the end of the same paragraph. */
+    fun appendText(preferredIndex: Int, text: String) {
+        val blocks = _state.value.blocks
+        val target = preferredIndex.takeIf { blocks.getOrNull(it) is ComposerBlock.Text }
+            ?: blocks.indexOfLast { it is ComposerBlock.Text }
+        if (target < 0) return
+        updateText(target, (blocks[target] as ComposerBlock.Text).value + text)
+    }
+
     /**
-     * Media lands as its own block, followed by an empty paragraph — writing
+     * The emoji panel's delete key:
+ one step back from the end of the same
+     * paragraph [appendEmoji] writes to, for the same reason it writes there.
+     */
+    fun deleteAtEnd(preferredIndex: Int) {
+        val blocks = _state.value.blocks
+        val target = preferredIndex.takeIf { blocks.getOrNull(it) is ComposerBlock.Text }
+            ?: blocks.indexOfLast { it is ComposerBlock.Text }
+        if (target < 0) return
+        val current = (blocks[target] as ComposerBlock.Text).value
+        val end = androidx.compose.ui.text.TextRange(current.length)
+        updateText(target, deleteBackward(androidx.compose.ui.text.input.TextFieldValue(current, end)).text)
+    }
+
+    /**
+     * Media lands as its own block, followed by an empty paragraph
+ — writing
      * continues below the picture rather than stopping at it.
      */
     /**
