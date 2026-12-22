@@ -1,5 +1,20 @@
 package com.nodeloc.app.feature.nav
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import com.nodeloc.app.core.design.Space
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -11,7 +26,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.size
@@ -20,9 +34,6 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
@@ -156,7 +167,6 @@ fun NodelocApp(startDestination: Any = Route.Home) {
                             translationY = if (onHome) size.height * com.nodeloc.app.core.design.HomeChrome.collapse else 0f
                         },
                     ) {
-                        com.nodeloc.app.core.design.HairLine()
                         BottomTabBar(navController, unreadConversations, unreadNotifications)
                     }
                 }
@@ -182,65 +192,118 @@ fun NodelocApp(startDestination: Any = Route.Home) {
     com.nodeloc.app.feature.auth.CaptchaHost()
 }
 
+/**
+ * The tabs, as a capsule floating over the page.
+ *
+ * The same bar iOS has: nothing behind it but the page, which scrolls
+ * underneath, and the selection is a lighter pill that slides to the tab that
+ * was tapped rather than a colour that jumps. A bar across the whole width
+ * with a line above it cut the bottom of every list off at the line.
+ */
 @Composable
 private fun BottomTabBar(navController: NavHostController, unreadConversations: Int, unreadNotifications: Int) {
     val backStackEntry by navController.currentBackStackEntryAsState()
-    NavigationBar(containerColor = Nocturne.headerBg, tonalElevation = 0.dp0()) {
-        TabItem.entries.forEach { tab ->
-            val selected = backStackEntry.matches(tab)
-            NavigationBarItem(
-                selected = selected,
-                onClick = {
-                    navController.navigate(tab.route()) {
-                        popUpTo(Route.Home) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                },
-                icon = {
-                    val glyph = @Composable {
-                        Icon(
-                            androidx.compose.ui.res.painterResource(if (selected) tab.selectedIcon else tab.icon),
-                            stringResource(tab.labelRes),
-                            modifier = Modifier.size(24.dp),
-                            // Unspecified keeps the two-coloured 节点 mark as drawn.
-                            tint = if (selected && tab.selectedKeepsColors) Color.Unspecified
-                            else androidx.compose.material3.LocalContentColor.current,
-                        )
-                    }
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val tabs = TabItem.entries
+    // Kept while a pushed screen is on top, so the pill does not fly off and
+    // back as the bar leaves and returns.
+    var selectedIndex by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    tabs.indexOfFirst { backStackEntry.matches(it) }.takeIf { it >= 0 }?.let { selectedIndex = it }
+    val pill by androidx.compose.animation.core.animateFloatAsState(
+        selectedIndex.toFloat(),
+        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 500f),
+        label = "tab",
+    )
+    val shape = androidx.compose.foundation.shape.CircleShape
+
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.navigationBars)
+            .padding(horizontal = Space.page)
+            .padding(top = 6.dp, bottom = 8.dp)
+            .height(TabBarHeight)
+            .shadow(10.dp, shape)
+            .clip(shape)
+            .background(Nocturne.surface)
+            .border(1.dp, Nocturne.divider, shape),
+    ) {
+        val slot = maxWidth / tabs.size
+        Box(
+            Modifier
+                // Measured from the start edge, as the row is: in a right-to-left
+                // language both mirror, and the pill still lands on its tab.
+                .offset { androidx.compose.ui.unit.IntOffset((slot * pill).roundToPx(), 0) }
+                .width(slot)
+                .fillMaxHeight()
+                .padding(4.dp)
+                .clip(shape)
+                .background(Nocturne.selected),
+        )
+        run {
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
+                tabs.forEach { tab ->
+                    val selected = tabs.indexOf(tab) == selectedIndex
+                    val tint = if (selected) Nocturne.accent else Nocturne.muted(0.55f)
                     val unread = when (tab) {
                         TabItem.Inbox -> unreadConversations
                         TabItem.Profile -> unreadNotifications
                         else -> 0
                     }
-                    if (unread > 0) {
-                        BadgedBox(badge = { Badge { Text(if (unread > 99) "99+" else unread.toString()) } }) { glyph() }
-                    } else {
-                        glyph()
+                    androidx.compose.foundation.layout.Column(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(shape)
+                            .clickable(
+                                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                                // The pill sliding in is the feedback; a ripple
+                                // under it is a second one in the same place.
+                                indication = null,
+                                role = androidx.compose.ui.semantics.Role.Tab,
+                            ) {
+                                if (!selected) {
+                                    haptics.performHapticFeedback(
+                                        androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove,
+                                    )
+                                }
+                                navController.navigate(tab.route()) {
+                                    popUpTo(Route.Home) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+                    ) {
+                        val glyph = @Composable {
+                            Icon(
+                                androidx.compose.ui.res.painterResource(if (selected) tab.selectedIcon else tab.icon),
+                                null,
+                                modifier = Modifier.size(22.dp),
+                                // Unspecified keeps the two-coloured 节点 mark as drawn.
+                                tint = if (selected && tab.selectedKeepsColors) Color.Unspecified else tint,
+                            )
+                        }
+                        if (unread > 0) {
+                            BadgedBox(badge = { Badge { Text(if (unread > 99) "99+" else unread.toString()) } }) { glyph() }
+                        } else {
+                            glyph()
+                        }
+                        Text(
+                            stringResource(tab.labelRes),
+                            style = Type.body(10, if (selected) FontWeight.SemiBold else FontWeight.Medium),
+                            color = tint,
+                            maxLines = 1,
+                        )
                     }
-                },
-                // The design: 11sp, 600 when selected, 500 otherwise.
-                label = {
-                    Text(
-                        stringResource(tab.labelRes),
-                        style = Type.body(11, if (selected) FontWeight.SemiBold else FontWeight.Medium),
-                    )
-                },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Nocturne.accent,
-                    selectedTextColor = Nocturne.accent,
-                    // The accent on the glyph carries the selection; the pill behind
-                    // it just crowds a five-item bar.
-                    indicatorColor = Color.Transparent,
-                    unselectedIconColor = Nocturne.muted(0.5f),
-                    unselectedTextColor = Nocturne.muted(0.5f),
-                ),
-            )
+                }
+            }
         }
     }
 }
 
-private fun Int.dp0() = androidx.compose.ui.unit.Dp(0f)
+private val TabBarHeight = 58.dp
 
 private fun TabItem.route(): Any = when (this) {
     TabItem.Home -> Route.Home

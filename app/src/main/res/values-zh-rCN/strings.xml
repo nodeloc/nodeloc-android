@@ -312,6 +312,9 @@
     <string name="chat_typing_one">%1$s 正在输入…</string>
     <string name="chat_copy">复制文字</string>
     <string name="chat_copied">已复制</string>
+    <string name="chat_scroll_to_latest">回到最新</string>
+    <string name="chat_original_not_loaded">那条消息在更早的记录里，还没有加载</string>
+    <string name="chat_attach_camera">拍照</string>
     <string name="chat_edit">编辑</string>
     <string name="chat_editing">正在编辑</string>
     <string name="chat_replying_to">回复 %1$s</string>

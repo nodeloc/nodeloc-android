@@ -309,6 +309,9 @@
     <string name="chat_typing_one">%1$s در حال نوشتن است…</string>
     <string name="chat_copy">رونوشت متن</string>
     <string name="chat_copied">رونوشت شد</string>
+    <string name="chat_scroll_to_latest">رفتن به تازه‌ترین</string>
+    <string name="chat_original_not_loaded">آن پیام پیش از بخش بارگذاری‌شده است</string>
+    <string name="chat_attach_camera">دوربین</string>
     <string name="chat_edit">ویرایش</string>
     <string name="chat_editing">در حال ویرایش</string>
     <string name="chat_replying_to">پاسخ به %1$s</string>

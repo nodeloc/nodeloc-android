@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.nodeloc.app.R
 import com.nodeloc.app.ServiceLocator
 import com.nodeloc.app.core.design.ToastCenter
+import com.nodeloc.app.core.model.ChatChannelSummary
+import com.nodeloc.app.core.model.ChatNodeRoom
 import com.nodeloc.app.core.model.InboxNotification
 import com.nodeloc.app.core.store.MessageCenterState
 import com.nodeloc.app.core.store.NoteCategory
@@ -270,6 +272,38 @@ class InboxViewModel : ViewModel() {
     }
 
     fun markConversationRead(id: Int) = repository.markConversationRead(id)
+
+    /** From the row's own menu, without opening the conversation to do it. */
+    fun markChatRead(channel: ChatChannelSummary) {
+        val last = channel.lastMessageId ?: return
+        viewModelScope.launch { repository.markChatChannelRead(channel.id, last) }
+    }
+
+    /** `off` takes the room out of the list, so the list is read again either way. */
+    fun setNodeChatLevel(slug: String, level: String) {
+        viewModelScope.launch {
+            runCatchingCancellable { ServiceLocator.get.client.setNodeChatLevel(slug, level) }
+                .onSuccess {
+                    ToastCenter.show(
+                        when (level) {
+                            ChatNodeRoom.LEVEL_NOTIFY -> R.string.chat_node_level_notify_set
+                            ChatNodeRoom.LEVEL_OFF -> R.string.chat_node_level_off_set
+                            else -> R.string.chat_node_level_quiet_set
+                        },
+                    )
+                    repository.refreshChannels()
+                }
+                .onFailure { ToastCenter.showError(it) }
+        }
+    }
+
+    fun leaveChat(channelId: Int) {
+        viewModelScope.launch {
+            runCatchingCancellable { ServiceLocator.get.client.leaveChatChannel(channelId) }
+                .onSuccess { repository.refreshChannels() }
+                .onFailure { ToastCenter.showError(it) }
+        }
+    }
 
     fun selectGroup(group: String?) {
         viewModelScope.launch { repository.selectGroup(group) }

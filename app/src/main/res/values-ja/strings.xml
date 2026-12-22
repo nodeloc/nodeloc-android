@@ -308,6 +308,9 @@
     <string name="chat_typing_one">%1$s さんが入力中…</string>
     <string name="chat_copy">テキストをコピー</string>
     <string name="chat_copied">コピーしました</string>
+    <string name="chat_scroll_to_latest">最新へ移動</string>
+    <string name="chat_original_not_loaded">そのメッセージは読み込み済みの範囲より前にあります</string>
+    <string name="chat_attach_camera">カメラ</string>
     <string name="chat_edit">編集</string>
     <string name="chat_editing">編集中</string>
     <string name="chat_replying_to">%1$s さんに返信</string>

@@ -310,6 +310,9 @@
     <string name="chat_typing_one">%1$s sedang mengetik…</string>
     <string name="chat_copy">Salin teks</string>
     <string name="chat_copied">Disalin</string>
+    <string name="chat_scroll_to_latest">Ke pesan terbaru</string>
+    <string name="chat_original_not_loaded">Pesan itu berada sebelum riwayat yang dimuat</string>
+    <string name="chat_attach_camera">Kamera</string>
     <string name="chat_edit">Ubah</string>
     <string name="chat_editing">Sedang mengubah</string>
     <string name="chat_replying_to">Membalas %1$s</string>

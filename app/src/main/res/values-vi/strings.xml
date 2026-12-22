@@ -309,6 +309,9 @@
     <string name="chat_typing_one">%1$s đang nhập…</string>
     <string name="chat_copy">Sao chép chữ</string>
     <string name="chat_copied">Đã sao chép</string>
+    <string name="chat_scroll_to_latest">Tới tin mới nhất</string>
+    <string name="chat_original_not_loaded">Tin nhắn đó nằm trước phần đã tải</string>
+    <string name="chat_attach_camera">Máy ảnh</string>
     <string name="chat_edit">Sửa</string>
     <string name="chat_editing">Đang sửa</string>
     <string name="chat_replying_to">Trả lời %1$s</string>

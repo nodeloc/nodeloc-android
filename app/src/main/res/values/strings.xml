@@ -313,6 +313,9 @@
     <string name="chat_typing_one">%1$s is typing…</string>
     <string name="chat_copy">Copy text</string>
     <string name="chat_copied">Copied</string>
+    <string name="chat_scroll_to_latest">Jump to latest</string>
+    <string name="chat_original_not_loaded">That message is further back than what is loaded</string>
+    <string name="chat_attach_camera">Camera</string>
     <string name="chat_edit">Edit</string>
     <string name="chat_editing">Editing</string>
     <string name="chat_replying_to">Replying to %1$s</string>

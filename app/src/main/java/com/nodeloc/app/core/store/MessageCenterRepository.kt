@@ -832,6 +832,11 @@ class MessageCenterRepository(
                 nodeColorHex = room?.color,
                 quietNew = room != null && room.quiet && room.hasNew,
                 mentionsOnly = room != null && room.quiet,
+                lastSender = channel.lastMessage?.user
+                    ?.takeIf { room != null || channel.chatable?.users.orEmpty().size > 1 }
+                    ?.let { user -> user.name?.takeIf { it.isNotBlank() } ?: user.username }
+                    .orEmpty(),
+                nodeLevel = room?.level,
             )
         }
             // The response hands back every direct message first and every

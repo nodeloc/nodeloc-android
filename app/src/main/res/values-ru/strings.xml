@@ -309,6 +309,9 @@
     <string name="chat_typing_one">%1$s печатает…</string>
     <string name="chat_copy">Скопировать текст</string>
     <string name="chat_copied">Скопировано</string>
+    <string name="chat_scroll_to_latest">К последним</string>
+    <string name="chat_original_not_loaded">Это сообщение находится раньше загруженной истории</string>
+    <string name="chat_attach_camera">Камера</string>
     <string name="chat_edit">Изменить</string>
     <string name="chat_editing">Изменение</string>
     <string name="chat_replying_to">Ответ %1$s</string>

@@ -1,5 +1,19 @@
 package com.nodeloc.app.feature.chat
 
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import com.composables.icons.lucide.BellOff
+import com.composables.icons.lucide.EyeOff
+import com.composables.icons.lucide.LogOut
+import com.nodeloc.app.core.design.ConfirmDialog
+import com.nodeloc.app.core.model.ChatChannelSummary
+import com.nodeloc.app.core.model.ChatNodeRoom
 import androidx.compose.foundation.border
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.background
@@ -46,11 +60,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.composables.icons.lucide.AtSign
@@ -152,7 +164,7 @@ fun InboxScreen(
                 if (segment == InboxSegment.Messages) {
                     MessageList(state, viewModel, navigator, contentPadding)
                 } else {
-                    ChannelList(state, navigator, contentPadding)
+                    ChannelList(state, viewModel, navigator, contentPadding)
                 }
             }
         }
@@ -847,6 +859,7 @@ private fun MessageList(
 @Composable
 private fun ChannelList(
     state: com.nodeloc.app.core.store.MessageCenterState,
+    viewModel: InboxViewModel,
     navigator: Navigator,
     contentPadding: PaddingValues,
 ) {
@@ -870,6 +883,11 @@ private fun ChannelList(
         EmptyStateView(icon = Lucide.MessageCircle, title = stringResource(R.string.inbox_empty_chats))
         return
     }
+    // Held here: the sheet that offers them closes on the tap.
+    var acting by remember { mutableStateOf<ChatChannelSummary?>(null) }
+    var leaving by remember { mutableStateOf<ChatChannelSummary?>(null) }
+    val haptics = LocalHapticFeedback.current
+
     LazyColumn(
         contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
         overscrollEffect = rememberTapSafeOverscroll(),
@@ -878,55 +896,202 @@ private fun ChannelList(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 72.dp)
-                    .clickable { navigator.openChat(channel.id) }
-                    .padding(horizontal = Space.page, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(Space.s3),
+                    .combinedClickable(
+                        onClick = { navigator.openChat(channel.id) },
+                        // What can be done about a conversation without going
+                        // into it: read, quieter, gone.
+                        onLongClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            acting = channel
+                        },
+                    )
+                    .padding(horizontal = Space.page, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // A node room wears the node's square, not a person's circle:
                 // in one list with direct messages it has to read as a place.
                 val ground = if (channel.nodeSlug != null && channel.avatarUrl == null) nodeColor(channel.nodeColorHex) else null
                 when {
-                    ground != null -> Avatar(channel.letter, size = 38.dp, cornerRadius = 10.dp, bg = ground, fg = Nocturne.neutral100)
-                    channel.nodeSlug != null -> RemoteAvatar(channel.avatarUrl, channel.letter, size = 38.dp, cornerRadius = 10.dp)
-                    else -> RemoteAvatar(channel.avatarUrl, channel.letter, size = 38.dp)
+                    ground != null ->
+                        Avatar(channel.letter, size = ChatListAvatar, cornerRadius = 16.dp, bg = ground, fg = Nocturne.neutral100)
+                    channel.nodeSlug != null ->
+                        RemoteAvatar(channel.avatarUrl, channel.letter, size = ChatListAvatar, cornerRadius = 16.dp)
+                    else -> RemoteAvatar(channel.avatarUrl, channel.letter, size = ChatListAvatar)
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(channel.title, style = Type.body(14, FontWeight.SemiBold), color = Nocturne.text, maxLines = 1)
-                    Text(
-                        channel.lastMessage,
-                        style = Type.body(12),
-                        color = Nocturne.muted(0.5f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(channel.time, style = Type.body(11), color = Nocturne.muted(0.4f))
-                    if (channel.unreadCount > 0) {
-                        Spacer(Modifier.size(4.dp))
-                        Box(
-                            Modifier.clip(CircleShape).background(Nocturne.accent).padding(horizontal = 5.dp, vertical = 1.dp),
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
+                            Text(
+                                channel.title,
+                                style = Type.body(15, FontWeight.SemiBold),
+                                color = Nocturne.text,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            // A quiet room says so beside its name, so a grey mark
+                            // further along reads as chosen rather than broken.
+                            if (channel.mentionsOnly) {
+                                Icon(Lucide.BellOff, null, tint = Nocturne.muted(0.4f), modifier = Modifier.size(13.dp))
+                            }
+                        }
+                        Text(channel.time, style = Type.body(11), color = Nocturne.muted(0.45f), maxLines = 1)
+                    }
+                    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // Two lines, with who said it in front: in a room of
+                        // several the words alone do not say whose they are.
+                        Text(
+                            buildAnnotatedString {
+                                if (channel.lastSender.isNotEmpty()) {
+                                    withStyle(SpanStyle(color = Nocturne.text)) { append(channel.lastSender + ": ") }
+                                }
+                                append(channel.lastMessage)
+                            },
+                            style = Type.body(13),
+                            color = Nocturne.muted(0.55f),
+                            maxLines = 2,
+                            minLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (channel.unreadCount > 0) {
                             val count = if (channel.unreadCount > 99) "99+" else "${channel.unreadCount}"
                             Text(
                                 // A quiet room counts only the messages that @ the reader.
                                 if (channel.mentionsOnly) "@$count" else count,
-                                style = Type.body(10, FontWeight.SemiBold),
+                                style = Type.body(11, FontWeight.SemiBold),
                                 color = Nocturne.bg,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(Nocturne.accent)
+                                    .padding(horizontal = 7.dp, vertical = 2.dp),
                             )
+                        } else if (channel.quietNew) {
+                            // Something new in a room set to quiet: worth a mark,
+                            // not a number, and not the accent a real unread gets.
+                            Box(Modifier.padding(top = 5.dp).size(8.dp).clip(CircleShape).background(Nocturne.muted(0.35f)))
                         }
-                    } else if (channel.quietNew) {
-                        // Something new in a room set to quiet: worth a mark,
-                        // not a number, and not the accent a real unread gets.
-                        Spacer(Modifier.size(4.dp))
-                        Box(Modifier.size(7.dp).clip(CircleShape).background(Nocturne.muted(0.35f)))
                     }
                 }
             }
-            HairLine()
+            // From under the words, not under the face: the faces then read
+            // as one column down the list.
+            HairLine(Modifier.padding(start = Space.page + ChatListAvatar + 12.dp))
         }
+    }
+
+    acting?.let { channel ->
+        ChannelActionSheet(
+            channel = channel,
+            onMarkRead = {
+                acting = null
+                viewModel.markChatRead(channel)
+            },
+            onLevel = { level ->
+                acting = null
+                channel.nodeSlug?.let { viewModel.setNodeChatLevel(it, level) }
+            },
+            onLeave = {
+                acting = null
+                leaving = channel
+            },
+            onDismiss = { acting = null },
+        )
+    }
+
+    leaving?.let { channel ->
+        ConfirmDialog(
+            title = stringResource(R.string.chat_leave_title),
+            body = stringResource(R.string.chat_leave_detail),
+            confirmLabel = stringResource(R.string.chat_leave),
+            onConfirm = {
+                leaving = null
+                viewModel.leaveChat(channel.id)
+            },
+            onDismiss = { leaving = null },
+        )
+    }
+}
+
+private val ChatListAvatar = 56.dp
+
+/**
+ * A conversation's own menu, from a long press on its row.
+ *
+ * A node room is not left from here: leaving it is leaving the node, which is
+ * a decision about the node and is made on its page.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ChannelActionSheet(
+    channel: ChatChannelSummary,
+    onMarkRead: () -> Unit,
+    onLevel: (String) -> Unit,
+    onLeave: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(),
+        containerColor = Nocturne.bg,
+    ) {
+        Column(Modifier.fillMaxWidth().padding(bottom = Space.s6)) {
+            Text(
+                channel.title,
+                style = Type.body(12, FontWeight.SemiBold),
+                color = Nocturne.muted(0.5f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = Space.page, vertical = Space.s2),
+            )
+            if ((channel.unreadCount > 0 || channel.quietNew) && channel.lastMessageId != null) {
+                ChannelActionRow(Lucide.CheckCheck, stringResource(R.string.inbox3_mark_read), onClick = onMarkRead)
+            }
+            if (channel.nodeSlug != null) {
+                // The two a reader moves between; the one already set is not offered.
+                if (channel.nodeLevel != ChatNodeRoom.LEVEL_NOTIFY) {
+                    ChannelActionRow(Lucide.Bell, stringResource(R.string.chat_node_level_notify)) {
+                        onLevel(ChatNodeRoom.LEVEL_NOTIFY)
+                    }
+                }
+                if (channel.nodeLevel != ChatNodeRoom.LEVEL_QUIET) {
+                    ChannelActionRow(Lucide.BellOff, stringResource(R.string.chat_node_level_quiet)) {
+                        onLevel(ChatNodeRoom.LEVEL_QUIET)
+                    }
+                }
+                ChannelActionRow(Lucide.EyeOff, stringResource(R.string.chat_node_level_off), danger = true) {
+                    onLevel(ChatNodeRoom.LEVEL_OFF)
+                }
+            } else {
+                ChannelActionRow(Lucide.LogOut, stringResource(R.string.chat_leave), danger = true, onClick = onLeave)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChannelActionRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    danger: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val tint = if (danger) Nocturne.danger else Nocturne.text
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = Space.page, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.card),
+    ) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp))
+        Text(label, style = Type.body(15), color = tint)
     }
 }
 
