@@ -23,17 +23,6 @@ object DiscourseConfig {
     const val KLIPY_API_KEY = "EzZHqISrqNDXf1Jy8TdgG9WQzM1gqPlUYHoQrkZhL0X8WZIM8KL3XTSYatDZ83Bt"
 
     /**
-     * The site's `invite_code`, when it has one.
-     *
-     * Discourse compares this against `SiteSetting.invite_code` and rejects a
-     * signup that gets it wrong — which is what lets registration work here
-     * while the website turns strangers away. Sent only when non-empty:
-     * `params.require(:invite_code)` treats a blank one as missing, and a site
-     * with no code set ignores the field entirely.
-     */
-    val INVITE_CODE: String = BuildConfig.INVITE_CODE
-
-    /**
      * The topic whose first post carries the update manifest.
      *
      * A topic id rather than a slug: slugs follow the title and a renamed

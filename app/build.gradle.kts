@@ -36,18 +36,6 @@ val keystoreProperties = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 
-/**
- * The site's `invite_code`, from an untracked `signup.properties` (see
- * signup.properties.sample). Absent, the app omits the field, which is correct
- * for a site that does not require one.
- */
-val signupProperties = Properties().apply {
-    val file = rootProject.file("signup.properties")
-    if (file.exists()) file.inputStream().use { load(it) }
-}
-
-val inviteCode: String = signupProperties.getProperty("inviteCode").orEmpty()
-
 android {
     namespace = "com.nodeloc.app"
     compileSdk = 37
@@ -58,8 +46,6 @@ android {
         targetSdk = 37
         versionCode = 39
         versionName = "2.0.8"
-
-        buildConfigField("String", "INVITE_CODE", "\"$inviteCode\"")
     }
 
     /**
@@ -177,28 +163,6 @@ android {
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
-    }
-}
-
-/**
- * A release built without `signup.properties` omits `invite_code` entirely, and
- * on a site with `require_invite_code` set that means nobody can register from
- * the app — while the build says nothing at all. 1.1.0 shipped exactly that way
- * from a checkout that happened not to have the file, and the first anyone knew
- * was a user stuck on the last step of signup.
- *
- * Debug builds still work anywhere, which is what keeps a fresh clone usable.
- * A release refuses.
- */
-if (inviteCode.isBlank()) {
-    tasks.matching { it.name.matches(Regex("(assemble|bundle).*Release")) }.configureEach {
-        doFirst {
-            throw GradleException(
-                "signup.properties is missing or its inviteCode is blank. A release built this way " +
-                    "cannot register accounts on a site that requires an invite code — see " +
-                    "signup.properties.sample.",
-            )
-        }
     }
 }
 

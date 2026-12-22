@@ -55,7 +55,6 @@ build needs none of them, which is what keeps a fresh clone usable:
 | --- | --- |
 | `keystore.properties` | the release APK is unsigned |
 | `app/google-services.json` | the Google Services plugin is not applied; no push token, and the notification poll delivers instead |
-| `signup.properties` | debug builds run anywhere; a *release* build refuses, because one shipped once without the site's `invite_code` and nobody could finish signing up |
 
 **Why Kotlin is pinned above AGP's own.** AGP 9 ships built-in Kotlin 2.2.10, but
 the AndroidX and Compose artifacts this app depends on carry 2.4 metadata, which a
