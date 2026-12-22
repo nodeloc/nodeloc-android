@@ -91,12 +91,11 @@ data class SuggestedNode(
 
 /**
  * The welcome page after a signup that signed the account straight in: who
- * they are, what they picked, and a few nodes to join from it.
+ * they are and a few nodes to join, chosen from what they picked.
  */
 data class RegisterDone(
     /** 昵称, or `u/username` without one. */
     val shownName: String,
-    val picked: List<String> = emptyList(),
     val nodes: List<SuggestedNode> = emptyList(),
     /** What finishing 新人指引 pays, when the server says; null hides the sentence. */
     val guideEnergy: Int? = null,
@@ -138,6 +137,8 @@ data class RegisterState(
     val maxPicks: Int = 30,
     val picks: List<Long> = emptyList(),
     val batch: Int = 0,
+    /** Picks taken back since the last 换一批, newest first: they lead the batch on offer. */
+    val returned: List<Long> = emptyList(),
     val isSubmitting: Boolean = false,
     /** Which of the last step's two buttons is the one working: 先跳过 or the main one. */
     val skipping: Boolean = false,
@@ -153,8 +154,10 @@ data class RegisterState(
     val hasInterests: Boolean get() = interests?.isNotEmpty() != false
     val steps: List<RegisterStep>
         get() = if (hasInterests) RegisterStep.entries else RegisterStep.entries - RegisterStep.Interests
-    val shownInterests: List<ApiInterest>
-        get() = SignupFlow.visible(interests.orEmpty(), picks, batch)
+    val chosenInterests: List<ApiInterest>
+        get() = SignupFlow.chosen(interests.orEmpty(), picks)
+    val offeredInterests: List<ApiInterest>
+        get() = SignupFlow.offered(interests.orEmpty(), picks, batch, returned)
     val canShuffle: Boolean get() = SignupFlow.batchCount(interests.orEmpty().size) > 1
     val needsMorePicks: Int get() = (minOf(minPicks, interests.orEmpty().size) - picks.size).coerceAtLeast(0)
 
@@ -680,16 +683,21 @@ class AuthViewModel : ViewModel() {
 
     fun toggleRegisterInterest(id: Long) {
         val current = _register.value
-        val picks = when {
-            id in current.picks -> current.picks - id
+        val next = when {
+            id in current.picks -> current.copy(picks = current.picks - id, returned = listOf(id) + (current.returned - id))
             current.picks.size >= current.maxPicks -> return
-            else -> current.picks + id
+            else -> current.copy(picks = current.picks + id, returned = current.returned - id)
+        }.copy(error = null)
+        // The batch on offer was picked clean: deal the next one instead of leaving the space empty.
+        _register.value = if (next.offeredInterests.isEmpty() && next.canShuffle) {
+            next.copy(batch = next.batch + 1, returned = emptyList())
+        } else {
+            next
         }
-        _register.value = current.copy(picks = picks, error = null)
     }
 
     fun shuffleRegisterInterests() {
-        _register.value = _register.value.copy(batch = _register.value.batch + 1)
+        _register.value = _register.value.copy(batch = _register.value.batch + 1, returned = emptyList())
     }
 
     /**
@@ -738,13 +746,11 @@ class AuthViewModel : ViewModel() {
                 resendJob?.cancel()
                 if (result is SignupResult.SignedIn) {
                     session.onSignedIn()
-                    val names = current.interests.orEmpty().filter { it.id in picked }.map { it.name }
                     _register.value = _register.value.copy(
                         isSubmitting = false,
                         resendIn = 0,
                         done = RegisterDone(
                             shownName = current.nickname.trim().ifEmpty { "u/${current.username.trim()}" },
-                            picked = names,
                         ),
                     )
                     loadWelcome()

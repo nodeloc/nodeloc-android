@@ -2221,7 +2221,6 @@
     <string name="signup_welcome">Добро пожаловать, %1$s</string>
     <string name="signup_welcome_lead">Аккаунт создан.</string>
     <string name="signup_welcome_lead_energy">Аккаунт создан. Пройдите раздел «Для новичков» и получите %1$d энергии.</string>
-    <string name="signup_picked_label">Главная начнётся с этого</string>
     <string name="signup_nodes_title">Ноды, в которые стоит вступить</string>
     <string name="signup_enter_home">На главную</string>
     <string name="signup_open_guide">Две минуты на раздел «Для новичков»</string>

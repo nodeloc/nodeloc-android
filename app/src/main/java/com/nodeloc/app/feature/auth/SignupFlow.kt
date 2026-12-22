@@ -44,16 +44,28 @@ internal object SignupFlow {
     fun batchCount(total: Int): Int = maxOf(1, (total + BATCH - 1) / BATCH)
 
     /**
-     * What the 兴趣 step shows: everything picked that is not in the current
-     * batch first, then the batch. 换一批 therefore never takes a pick off the
-     * screen, and a pick made in an earlier batch stays reachable to undo.
+     * The picks, in the order they were made. The 兴趣 step shows them in a
+     * row of their own above the batch, so what is picked is never mixed in
+     * with what is on offer, and 换一批 never takes a pick off the screen.
      */
-    fun visible(all: List<ApiInterest>, picks: List<Long>, batch: Int): List<ApiInterest> {
+    fun chosen(all: List<ApiInterest>, picks: List<Long>): List<ApiInterest> {
+        val byId = all.associateBy { it.id }
+        return picks.mapNotNull(byId::get)
+    }
+
+    /**
+     * What is on offer under the picks: the current batch without anything
+     * picked. [returned] are picks just taken back; they lead the batch so a
+     * tag unpicked from an earlier batch does not have to be hunted for.
+     * The server deals the list already mixed (hot and cold tags, a new
+     * order on every load), so walking it batch by batch never repeats.
+     */
+    fun offered(all: List<ApiInterest>, picks: List<Long>, batch: Int, returned: List<Long> = emptyList()): List<ApiInterest> {
         if (all.isEmpty()) return emptyList()
         val at = batch.mod(batchCount(all.size)) * BATCH
         val current = all.subList(at, minOf(at + BATCH, all.size))
-        val shown = current.mapTo(mutableSetOf()) { it.id }
+        val byId = all.associateBy { it.id }
         val picked = picks.toSet()
-        return all.filter { it.id in picked && it.id !in shown } + current
+        return (returned.mapNotNull(byId::get) + current).distinctBy { it.id }.filter { it.id !in picked }
     }
 }

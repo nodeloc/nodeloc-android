@@ -2185,7 +2185,6 @@
     <string name="signup_welcome">歡迎你，%1$s</string>
     <string name="signup_welcome_lead">帳號已經建好。</string>
     <string name="signup_welcome_lead_energy">帳號已經建好，走完新手指引能領 %1$d 能量。</string>
-    <string name="signup_picked_label">首頁會先推薦這些給你</string>
     <string name="signup_nodes_title">推薦你加入的節點</string>
     <string name="signup_enter_home">進入首頁</string>
     <string name="signup_open_guide">花兩分鐘走一遍新手指引</string>

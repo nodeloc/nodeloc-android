@@ -2197,7 +2197,6 @@
     <string name="signup_welcome">خوش آمدید، %1$s</string>
     <string name="signup_welcome_lead">حسابتان آماده است.</string>
     <string name="signup_welcome_lead_energy">حسابتان آماده است. راهنمای تازه‌واردها را تمام کنید تا %1$d انرژی بگیرید.</string>
-    <string name="signup_picked_label">خانه با این‌ها شروع می‌شود</string>
     <string name="signup_nodes_title">گره‌هایی که پیشنهاد می‌کنیم عضوشان شوید</string>
     <string name="signup_enter_home">رفتن به خانه</string>
     <string name="signup_open_guide">دو دقیقه برای راهنمای تازه‌واردها</string>
