@@ -544,6 +544,14 @@ class DiscourseClient(
         get<ApiTopicPage>("api/v1/topics/$topicId", listOf("limit" to "1")).posts.firstOrNull()?.id
             ?: throw DiscourseError.BadResponse(404)
 
+    /**
+     * "Less like this": the topic leaves the reader's lists and counts against
+     * what resembles it in the recommended one. [dismissed] false takes it back.
+     */
+    suspend fun setTopicDismissed(topicId: Int, dismissed: Boolean) {
+        call(if (dismissed) "PUT" else "DELETE", "api/v1/topics/$topicId/dismissal")
+    }
+
     suspend fun bookmarkTopic(topicId: Int) {
         call("PUT", "api/v1/posts/${firstPostId(topicId)}/bookmark")
     }

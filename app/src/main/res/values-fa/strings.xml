@@ -740,6 +740,8 @@
     <string name="blocked_not_allowed">این سایت هنوز به حساب شما اجازهٔ مسدود کردن نمی‌دهد.</string>
     <string name="post_more_bookmark">نشان‌گذاری</string>
     <string name="post_more_watch">دنبال کردن</string>
+    <string name="post_more_show_less">نمایش کمتر این نوع محتوا</string>
+    <string name="post_more_show_less_done">این نوع محتوا کمتر نمایش داده می‌شود</string>
     <string name="post_more_watching">در حال دنبال کردن</string>
     <string name="post_more_author">دیدن نویسنده</string>
     <string name="post_more_block_author">مسدود کردن نویسنده</string>

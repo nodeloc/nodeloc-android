@@ -764,6 +764,8 @@
     <string name="blocked_not_allowed">Сайт поки не дозволяє вашому обліковому запису блокувати інших.</string>
     <string name="post_more_bookmark">У закладки</string>
     <string name="post_more_watch">Стежити</string>
+    <string name="post_more_show_less">Показувати менше такого</string>
+    <string name="post_more_show_less_done">Такого буде менше</string>
     <string name="post_more_watching">Стежу</string>
     <string name="post_more_author">Відкрити автора</string>
     <string name="post_more_block_author">Заблокувати автора</string>

@@ -105,6 +105,9 @@ fun PostRow(
      */
     more: PostRowActions? = null,
 ) {
+    // Drawn as nothing and not dropped from the list: the screens report what
+    // was seen by position, and a row removed would renumber those after it.
+    if (more?.dismissed == true) return
     val byline = rememberByline(post, attributeToAuthor)
     when (mode) {
         NodeReadingMode.Compact -> CompactRow(post, byline, modifier, onOpen, onOpenAuthor, more)

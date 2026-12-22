@@ -789,6 +789,8 @@
     <string name="blocked_not_allowed">لا يسمح هذا الموقع لحسابك بالحظر بعد.</string>
     <string name="post_more_bookmark">إشارة مرجعية</string>
     <string name="post_more_watch">متابعة</string>
+    <string name="post_more_show_less">عرض أقل من هذا المحتوى</string>
+    <string name="post_more_show_less_done">سيقل ظهور محتوى كهذا</string>
     <string name="post_more_watching">تتم المتابعة</string>
     <string name="post_more_author">عرض الكاتب</string>
     <string name="post_more_block_author">حظر الكاتب</string>

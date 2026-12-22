@@ -3,6 +3,7 @@ package com.nodeloc.app.feature.feed
 import com.nodeloc.app.core.design.ActionSheetItem
 import com.nodeloc.app.core.design.ActionSheet
 import com.composables.icons.lucide.Flag
+import com.composables.icons.lucide.EyeOff
 import com.composables.icons.lucide.Ban
 import com.composables.icons.lucide.User
 import com.composables.icons.lucide.Repeat2
@@ -66,7 +67,12 @@ data class PostRowActions(
     val onReport: () -> Unit,
     val onOpenAuthor: (() -> Unit)? = null,
     val onBlockAuthor: (() -> Unit)? = null,
+    /** Null signed out: the server keeps this against an account. */
+    val onShowLess: (() -> Unit)? = null,
+    /** The reader asked for less like this; the row is not drawn. */
+    val dismissed: Boolean = false,
 )
+
 
 /**
  * The three dots on a row, and everything behind them.
@@ -106,6 +112,9 @@ fun PostRowMenu(
             ActionSheetItem(Lucide.Link, stringResource(R.string.reader_copy_link), onClick = then(actions.onCopyLink))
             ActionSheetItem(Lucide.Share2, stringResource(R.string.common_share), onClick = then(actions.onShare))
             ActionSheetItem(Lucide.Bell, stringResource(R.string.post_more_watch), onClick = then(actions.onWatch))
+            actions.onShowLess?.let {
+                ActionSheetItem(Lucide.EyeOff, stringResource(R.string.post_more_show_less), onClick = then(it))
+            }
             ActionSheetItem(Lucide.Bookmark, stringResource(R.string.post_more_bookmark), onClick = then(actions.onBookmark))
             ActionSheetItem(Lucide.Repeat2, stringResource(R.string.post_more_repost), onClick = then(actions.onRepost))
             actions.onOpenAuthor?.let {
@@ -133,7 +142,33 @@ class PostRowMenuHost internal constructor(
     private val clipboard: androidx.compose.ui.platform.Clipboard,
     internal val reporting: androidx.compose.runtime.MutableState<Post?>,
     internal val blocking: androidx.compose.runtime.MutableState<String?>,
+    private val dismissed: androidx.compose.runtime.MutableState<Set<Int>>,
 ) {
+    /**
+     * Hides the row at once and tells the server after; the notice carries the
+     * way back, because the tap sits one row from 收藏 and is easy to land by
+     * mistake.
+     */
+    private fun showLess(topicId: Int) {
+        dismissed.value += topicId
+        scope.launch {
+            runCatchingCancellable { ServiceLocator.get.client.setTopicDismissed(topicId, true) }
+                .onSuccess {
+                    ToastCenter.showWithAction(R.string.post_more_show_less_done, R.string.common_undo) {
+                        scope.launch {
+                            runCatchingCancellable { ServiceLocator.get.client.setTopicDismissed(topicId, false) }
+                                .onSuccess { dismissed.value -= topicId }
+                                .onFailure { ToastCenter.showError(it) }
+                        }
+                    }
+                }
+                .onFailure {
+                    dismissed.value -= topicId
+                    ToastCenter.showError(it)
+                }
+        }
+    }
+
     fun actionsFor(post: Post): PostRowActions {
         val url = "${DiscourseConfig.BASE_URL}/t/${post.id}"
         return PostRowActions(
@@ -166,6 +201,8 @@ class PostRowMenuHost internal constructor(
             onReport = { reporting.value = post },
             onOpenAuthor = post.authorUsername?.let { name -> { navigator.openProfile(name) } },
             onBlockAuthor = post.authorUsername?.let { name -> { blocking.value = name } },
+            onShowLess = if (ServiceLocator.get.session.isSignedIn.value) ({ showLess(post.id) }) else null,
+            dismissed = post.id in dismissed.value,
         )
     }
 
@@ -182,8 +219,9 @@ fun rememberPostRowMenuHost(navigator: Navigator): PostRowMenuHost {
     val clipboard = LocalClipboard.current
     val reporting = remember { mutableStateOf<Post?>(null) }
     val blocking = remember { mutableStateOf<String?>(null) }
+    val dismissed = remember { mutableStateOf(emptySet<Int>()) }
     return remember(navigator) {
-        PostRowMenuHost(navigator, context, scope, clipboard, reporting, blocking)
+        PostRowMenuHost(navigator, context, scope, clipboard, reporting, blocking, dismissed)
     }
 }
 

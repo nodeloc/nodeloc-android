@@ -728,6 +728,8 @@
     <string name="blocked_not_allowed">本站尚未允許你的帳號封鎖他人。</string>
     <string name="post_more_bookmark">收藏</string>
     <string name="post_more_watch">關注</string>
+    <string name="post_more_show_less">減少這類內容</string>
+    <string name="post_more_show_less_done">將減少此類內容</string>
     <string name="post_more_watching">已關注</string>
     <string name="post_more_author">查看作者</string>
     <string name="post_more_block_author">封鎖作者</string>
