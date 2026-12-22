@@ -745,6 +745,8 @@
     <string name="blocked_not_allowed">This site does not let your account block people yet.</string>
     <string name="post_more_bookmark">Bookmark</string>
     <string name="post_more_watch">Watch</string>
+    <string name="post_more_show_less">Show less like this</string>
+    <string name="post_more_show_less_done">You\'ll see less like this</string>
     <string name="post_more_watching">Watching</string>
     <string name="post_more_author">View author</string>
     <string name="post_more_block_author">Block author</string>

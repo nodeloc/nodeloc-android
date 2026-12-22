@@ -727,6 +727,8 @@
     <string name="blocked_not_allowed">このサイトではまだブロックを利用できません。</string>
     <string name="post_more_bookmark">ブックマーク</string>
     <string name="post_more_watch">ウォッチ</string>
+    <string name="post_more_show_less">このような内容を減らす</string>
+    <string name="post_more_show_less_done">このような内容の表示を減らします</string>
     <string name="post_more_watching">ウォッチ中</string>
     <string name="post_more_author">投稿者を見る</string>
     <string name="post_more_block_author">投稿者をブロック</string>

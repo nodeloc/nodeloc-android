@@ -729,6 +729,8 @@
     <string name="blocked_not_allowed">Situs ini belum mengizinkan akun Anda memblokir orang.</string>
     <string name="post_more_bookmark">Markah</string>
     <string name="post_more_watch">Ikuti</string>
+    <string name="post_more_show_less">Kurangi konten seperti ini</string>
+    <string name="post_more_show_less_done">Konten seperti ini akan dikurangi</string>
     <string name="post_more_watching">Diikuti</string>
     <string name="post_more_author">Lihat penulis</string>
     <string name="post_more_block_author">Blokir penulis</string>

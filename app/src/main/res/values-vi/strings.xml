@@ -728,6 +728,8 @@
     <string name="blocked_not_allowed">Trang này chưa cho phép tài khoản của bạn chặn người khác.</string>
     <string name="post_more_bookmark">Lưu</string>
     <string name="post_more_watch">Theo dõi</string>
+    <string name="post_more_show_less">Giảm nội dung như thế này</string>
+    <string name="post_more_show_less_done">Sẽ hiển thị ít nội dung như thế này hơn</string>
     <string name="post_more_watching">Đang theo dõi</string>
     <string name="post_more_author">Xem tác giả</string>
     <string name="post_more_block_author">Chặn tác giả</string>

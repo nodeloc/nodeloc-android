@@ -732,6 +732,8 @@
     <string name="blocked_not_allowed">本站尚未允许你的账号屏蔽他人。</string>
     <string name="post_more_bookmark">收藏</string>
     <string name="post_more_watch">关注</string>
+    <string name="post_more_show_less">减少这类内容</string>
+    <string name="post_more_show_less_done">将减少此类内容</string>
     <string name="post_more_watching">已关注</string>
     <string name="post_more_author">查看作者</string>
     <string name="post_more_block_author">屏蔽作者</string>
