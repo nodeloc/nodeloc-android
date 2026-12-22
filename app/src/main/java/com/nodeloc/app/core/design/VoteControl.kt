@@ -1,5 +1,13 @@
 package com.nodeloc.app.core.design
 
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
@@ -172,15 +180,28 @@ fun VoteControl(
             onClick = { onVote(VoteDirection.Up) },
             onLongClick = onPickFace?.let { { picking = VoteDirection.Up } },
         )
-        Text(
-            "$score",
-            style = Type.body(textSize, FontWeight.Medium),
-            color = when (direction) {
-                VoteDirection.Up -> Nocturne.love
-                VoteDirection.Down -> Nocturne.accent2
-                VoteDirection.None -> plain
+        // The number rolls the way it moved: up from below when it rises, down
+        // from above when it falls. A digit that simply changes is easy to
+        // miss, and whether a vote landed is the one thing a voter looks for.
+        AnimatedContent(
+            targetState = score,
+            transitionSpec = {
+                val rising = targetState > initialState
+                (slideInVertically { if (rising) it else -it } + fadeIn()) togetherWith
+                    (slideOutVertically { if (rising) -it else it } + fadeOut())
             },
-        )
+            label = "score",
+        ) { shown ->
+            Text(
+                "$shown",
+                style = Type.body(textSize, FontWeight.Medium),
+                color = when (direction) {
+                    VoteDirection.Up -> Nocturne.love
+                    VoteDirection.Down -> Nocturne.accent2
+                    VoteDirection.None -> plain
+                },
+            )
+        }
         // Dimmed and inert rather than hidden: a control that is up on one post
         // and gone on the next reads as a bug, and the rule — which groups may
         // downvote — is the same for every post on the page.
@@ -236,10 +257,18 @@ private fun VoteArrow(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,
 ) {
+    val haptics = LocalHapticFeedback.current
     Box(
         Modifier
             .clip(CircleShape)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .combinedClickable(
+                onClick = {
+                    // A vote is felt as it is cast, before the server answers.
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onClick()
+                },
+                onLongClick = onLongClick,
+            )
             .padding(3.dp),
         contentAlignment = Alignment.Center,
     ) {

@@ -196,6 +196,7 @@
     <string name="reader_reply_one_media">الرد الواحد يحمل مرفقًا واحدًا</string>
     <string name="reader_reply_guest">سجّل الدخول للمشاركة في النقاش</string>
     <string name="reader_join_to_reply">انضم إلى هذه العقدة للرد</string>
+    <string name="reader_next_thread">التعليق التالي</string>
     <string name="reader_send">إرسال</string>
     <string name="reader_claimed_points">استلمت %1$d طاقة</string>
     <string name="reader_spoiler">حرق أحداث — اضغط للكشف</string>
@@ -1916,7 +1917,6 @@
     <string name="settings2_reset">استعادة الافتراضيات</string>
     <string name="settings2_reset_body">يعود كل نوع إشعار وإيقاف القنوات وخيارات الإرسال إلى الافتراضي. يبقى ربط تيليجرام.</string>
     <string name="settings2_reset_done">تمت استعادة الافتراضيات</string>
-    <string name="feed3_share_more">المشاركة والمزيد</string>
     <string name="feed3_auto_load">تابع التمرير لتحميل المزيد</string>
     <string name="feed3_loading_more">جارٍ التحميل…</string>
     <string name="feed3_load_more">تحميل المزيد</string>

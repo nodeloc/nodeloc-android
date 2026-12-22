@@ -195,6 +195,7 @@
     <string name="reader_reply_one_media">هر پاسخ فقط یک پیوست می‌گیرد</string>
     <string name="reader_reply_guest">برای شرکت در گفت‌وگو وارد شوید</string>
     <string name="reader_join_to_reply">برای پاسخ دادن به این گره بپیوندید</string>
+    <string name="reader_next_thread">دیدگاه بعدی</string>
     <string name="reader_send">فرستادن</string>
     <string name="reader_claimed_points">%1$d انرژی گرفتید</string>
     <string name="reader_spoiler">لو رفتن داستان — برای دیدن بزنید</string>
@@ -1867,7 +1868,6 @@
     <string name="settings2_reset">بازگشت به پیش‌فرض</string>
     <string name="settings2_reset_body">همهٔ انواع اعلان، توقف کانال‌ها و گزینه‌های ارسال به پیش‌فرض برمی‌گردند. اتصال تلگرام می‌ماند.</string>
     <string name="settings2_reset_done">به پیش‌فرض برگشت</string>
-    <string name="feed3_share_more">اشتراک‌گذاری و بیشتر</string>
     <string name="feed3_auto_load">برای بارگیری بیشتر به پایین بروید</string>
     <string name="feed3_loading_more">در حال بارگیری…</string>
     <string name="feed3_load_more">بارگیری بیشتر</string>

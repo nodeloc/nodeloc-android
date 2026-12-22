@@ -196,6 +196,7 @@
     <string name="reader_reply_one_media">Satu balasan hanya membawa satu lampiran</string>
     <string name="reader_reply_guest">Masuk untuk ikut berdiskusi</string>
     <string name="reader_join_to_reply">Gabung ke node ini untuk membalas</string>
+    <string name="reader_next_thread">Komentar berikutnya</string>
     <string name="reader_send">Kirim</string>
     <string name="reader_claimed_points">Mengambil %1$d energi</string>
     <string name="reader_spoiler">Spoiler — ketuk untuk melihat</string>
@@ -1856,7 +1857,6 @@
     <string name="settings2_reset">Pulihkan bawaan</string>
     <string name="settings2_reset_body">Semua jenis notifikasi, jeda saluran, dan opsi pengiriman kembali ke bawaan. Tautan Telegram tetap.</string>
     <string name="settings2_reset_done">Bawaan dipulihkan</string>
-    <string name="feed3_share_more">Bagikan dan lainnya</string>
     <string name="feed3_auto_load">Gulir terus untuk memuat lagi</string>
     <string name="feed3_loading_more">Memuat…</string>
     <string name="feed3_load_more">Muat lagi</string>

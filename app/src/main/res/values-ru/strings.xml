@@ -195,6 +195,7 @@
     <string name="reader_reply_one_media">К ответу можно приложить только один файл</string>
     <string name="reader_reply_guest">Войдите, чтобы участвовать в обсуждении</string>
     <string name="reader_join_to_reply">Вступите в ноду, чтобы отвечать</string>
+    <string name="reader_next_thread">Следующая ветка</string>
     <string name="reader_send">Отправить</string>
     <string name="reader_claimed_points">Получено %1$d энергии</string>
     <string name="reader_spoiler">Спойлер — нажмите, чтобы открыть</string>
@@ -1891,7 +1892,6 @@
     <string name="settings2_reset">Сбросить настройки</string>
     <string name="settings2_reset_body">Все типы уведомлений, паузы каналов и параметры доставки вернутся к исходным. Привязка Telegram сохранится.</string>
     <string name="settings2_reset_done">Настройки сброшены</string>
-    <string name="feed3_share_more">Поделиться и другое</string>
     <string name="feed3_auto_load">Прокрутите ниже, чтобы загрузить ещё</string>
     <string name="feed3_loading_more">Загрузка…</string>
     <string name="feed3_load_more">Загрузить ещё</string>

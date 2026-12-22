@@ -199,6 +199,7 @@
     <string name="reader_reply_one_media">A reply carries one attachment</string>
     <string name="reader_reply_guest">Sign in to join the discussion</string>
     <string name="reader_join_to_reply">Join this node to reply</string>
+    <string name="reader_next_thread">Next thread</string>
     <string name="reader_send">Send</string>
     <string name="reader_claimed_points">Claimed %1$d energy</string>
     <string name="reader_spoiler">Spoiler — tap to reveal</string>
@@ -1869,7 +1870,6 @@
     <string name="settings2_reset">Restore defaults</string>
     <string name="settings2_reset_body">Every notification type, channel pause and delivery option goes back to its default. Your Telegram link stays.</string>
     <string name="settings2_reset_done">Defaults restored</string>
-    <string name="feed3_share_more">Share and more</string>
     <string name="feed3_auto_load">Keep scrolling to load more</string>
     <string name="feed3_loading_more">Loading more…</string>
     <string name="feed3_load_more">Load more</string>

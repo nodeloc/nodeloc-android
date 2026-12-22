@@ -1,14 +1,21 @@
 package com.nodeloc.app.feature.feed
 
+import com.nodeloc.app.core.design.ActionSheetItem
+import com.nodeloc.app.core.design.ActionSheet
+import com.composables.icons.lucide.Flag
+import com.composables.icons.lucide.Ban
+import com.composables.icons.lucide.User
+import com.composables.icons.lucide.Repeat2
+import com.composables.icons.lucide.Bookmark
+import com.composables.icons.lucide.Bell
+import com.composables.icons.lucide.Share2
+import com.composables.icons.lucide.Link
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,7 +45,6 @@ import com.nodeloc.app.feature.nav.Navigator
 import kotlinx.coroutines.launch
 import com.nodeloc.app.R
 import com.nodeloc.app.core.design.Nocturne
-import com.nodeloc.app.core.design.Type
 
 /**
  * What the menu on a row can do.
@@ -91,36 +97,26 @@ fun PostRowMenu(
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
         trigger { open = true }
-        DropdownMenu(
-            expanded = open,
-            onDismissRequest = { open = false },
-            containerColor = Nocturne.surface,
-        ) {
-            val close = { open = false }
-            MenuItem(stringResource(R.string.common_share), close, actions.onShare)
-            MenuItem(stringResource(R.string.reader_copy_link), close, actions.onCopyLink)
-            MenuItem(stringResource(R.string.post_more_bookmark), close, actions.onBookmark)
-            MenuItem(stringResource(R.string.post_more_watch), close, actions.onWatch)
-            MenuItem(stringResource(R.string.post_more_repost), close, actions.onRepost)
+    }
+    if (open) {
+        // Closed before the action runs: several of these open a dialog or
+        // leave the screen, and a sheet still sliding away sits on top of both.
+        fun then(action: () -> Unit): () -> Unit = { open = false; action() }
+        ActionSheet(onDismiss = { open = false }) {
+            ActionSheetItem(Lucide.Link, stringResource(R.string.reader_copy_link), onClick = then(actions.onCopyLink))
+            ActionSheetItem(Lucide.Share2, stringResource(R.string.common_share), onClick = then(actions.onShare))
+            ActionSheetItem(Lucide.Bell, stringResource(R.string.post_more_watch), onClick = then(actions.onWatch))
+            ActionSheetItem(Lucide.Bookmark, stringResource(R.string.post_more_bookmark), onClick = then(actions.onBookmark))
+            ActionSheetItem(Lucide.Repeat2, stringResource(R.string.post_more_repost), onClick = then(actions.onRepost))
             actions.onOpenAuthor?.let {
-                MenuItem(stringResource(R.string.post_more_author), close, it)
+                ActionSheetItem(Lucide.User, stringResource(R.string.post_more_author), onClick = then(it))
             }
-            MenuItem(stringResource(R.string.reader_report), close, actions.onReport, danger = true)
             actions.onBlockAuthor?.let {
-                MenuItem(stringResource(R.string.post_more_block_author), close, it, danger = true)
+                ActionSheetItem(Lucide.Ban, stringResource(R.string.post_more_block_author), danger = true, onClick = then(it))
             }
+            ActionSheetItem(Lucide.Flag, stringResource(R.string.reader_report), danger = true, onClick = then(actions.onReport))
         }
     }
-}
-
-@Composable
-private fun MenuItem(label: String, close: () -> Unit, action: () -> Unit, danger: Boolean = false) {
-    DropdownMenuItem(
-        text = {
-            Text(label, style = Type.body(14), color = if (danger) Nocturne.danger else Nocturne.text)
-        },
-        onClick = { close(); action() },
-    )
 }
 
 /**

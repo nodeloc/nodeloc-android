@@ -195,6 +195,7 @@
     <string name="reader_reply_one_media">一則回覆只能帶一個附件</string>
     <string name="reader_reply_guest">登入後參與討論</string>
     <string name="reader_join_to_reply">加入本節點後才能回覆</string>
+    <string name="reader_next_thread">下一則留言</string>
     <string name="reader_send">傳送</string>
     <string name="reader_claimed_points">領取了 %1$d 能量</string>
     <string name="reader_spoiler">劇透內容，點一下顯示</string>
@@ -1855,7 +1856,6 @@
     <string name="settings2_reset">恢復預設設定</string>
     <string name="settings2_reset_body">每類通知的管道、管道的暫停、傳送方式和精選摘要都會恢復預設。Telegram 的綁定不變。</string>
     <string name="settings2_reset_done">已恢復預設設定</string>
-    <string name="feed3_share_more">分享與更多</string>
     <string name="feed3_auto_load">繼續往下捲動會自動載入</string>
     <string name="feed3_loading_more">正在載入…</string>
     <string name="feed3_load_more">載入更多</string>

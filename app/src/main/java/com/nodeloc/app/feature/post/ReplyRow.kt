@@ -1,5 +1,20 @@
 package com.nodeloc.app.feature.post
 
+import com.nodeloc.app.core.design.ActionSheetItem
+import com.nodeloc.app.core.design.ActionSheet
+import com.composables.icons.lucide.Ban
+import com.composables.icons.lucide.Flag
+import com.composables.icons.lucide.Shield
+import com.composables.icons.lucide.Lock
+import com.composables.icons.lucide.History
+import com.composables.icons.lucide.Undo2
+import com.composables.icons.lucide.Pencil
+import com.composables.icons.lucide.Bookmark
+import com.composables.icons.lucide.Share2
+import com.composables.icons.lucide.Ellipsis
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -11,8 +26,6 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
@@ -89,7 +102,7 @@ import com.nodeloc.app.core.model.VoteDirection
  */
 private val IndentStep = 14.dp
 private val RailInset = Space.page
-private val AvatarSize = 30.dp
+private val AvatarSize = 24.dp
 
 /**
  * One row of the flattened reply tree.
@@ -167,6 +180,10 @@ fun ReplyRow(
     }
 
     val depth = comment.nestingDepth
+    // Held by the row, not by the dots: a long press anywhere on the reply
+    // opens the same menu the dots do.
+    var menuOpen by remember { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
     // The whole row collapses, not just the glyphs in it. Children that mean
     // something else — the avatar, links, the action icons — claim their own
     // taps first, so hoisting this costs them nothing and makes the padding,
@@ -175,30 +192,41 @@ fun ReplyRow(
         modifier
             .fillMaxWidth()
             .replyRails(depth, Nocturne.divider)
-            .clickable(onClick = onToggleCollapse),
+            .combinedClickable(
+                onClick = onToggleCollapse,
+                onLongClick = {
+                    if (!comment.deleted) {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        menuOpen = true
+                    }
+                },
+            ),
     ) {
         Spacer(Modifier.width(RailInset + IndentStep * depth))
         if (comment.deleted) {
             DeletedReply(comment, deletion, canRevealOriginal, revealedSource, onToggleOriginal, onRecover)
             return@Row
         }
-        RemoteAvatar(
-            comment.avatarUrl,
-            comment.author.take(1).uppercase(),
-            variant = comment.id % 2,
-            size = AvatarSize,
-            modifier = Modifier
-                .padding(top = 10.dp)
-                .clickable { onOpenAuthor(comment.author) },
-        )
-        Spacer(Modifier.width(10.dp))
         Column(
             Modifier
                 .weight(1f)
                 .padding(end = Space.page, top = 10.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(Space.s2),
         ) {
-            AuthorRow(comment, collapsed, isOp, isAccepted, onShowHistory)
+            // The face is on the name's line, not in a column of its own: a
+            // column cost every reply forty points of width all the way down,
+            // and at the fourth level that left the words a third of the screen.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RemoteAvatar(
+                    comment.avatarUrl,
+                    comment.author.take(1).uppercase(),
+                    variant = comment.id % 2,
+                    size = AvatarSize,
+                    modifier = Modifier.clip(CircleShape).clickable { onOpenAuthor(comment.author) },
+                )
+                Spacer(Modifier.width(8.dp))
+                AuthorRow(comment, collapsed, isOp, isAccepted, onShowHistory)
+            }
 
             // Collapsing hides a whole subtree, so the body slides rather than
             // vanishes — otherwise everything below it jumps and the reader
@@ -242,6 +270,9 @@ fun ReplyRow(
 
                     ActionRow(
                         comment = comment,
+                        menuOpen = menuOpen,
+                        onMenu = { menuOpen = it },
+                        topLevel = depth == 0,
                         onLike = onLike,
                         onVote = onVote,
                         onPickFace = onPickFace,
@@ -412,6 +443,9 @@ private fun AuthorRow(
                 comment.author,
                 comment.authorName,
                 modifier = Modifier.weight(1f, fill = false),
+                // The topic's author stands out down the whole thread by colour, not
+                // only by the pill, which is easy to miss at a scroll.
+                color = if (isOp) Nocturne.accent else Nocturne.text,
             )
             if (isOp) SmallPill(stringResource(R.string.reader2_op), PillTone.Accent)
             if (isAccepted) SmallPill(stringResource(R.string.reader2_best_answer), PillTone.Accent)
@@ -484,6 +518,10 @@ private fun SmallPill(text: String, tone: PillTone) {
 @Composable
 private fun ActionRow(
     comment: PostComment,
+    menuOpen: Boolean,
+    onMenu: (Boolean) -> Unit,
+    /** A reply to the topic itself, which spells 回复 out; deeper ones show the arrow alone. */
+    topLevel: Boolean,
     onLike: () -> Unit,
     onVote: (VoteDirection) -> Unit,
     onPickFace: ((VoteDirection, String) -> Unit)?,
@@ -507,26 +545,16 @@ private fun ActionRow(
     onToggleAccepted: (() -> Unit)?,
     translate: (@Composable () -> Unit)? = null,
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     val ink = Nocturne.textSecondary
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        // Reply leads and the score closes the row, under the thumb; everything
-        // rarer is behind the ⋯ beside it (report, edit, delete, answer, share).
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        // What was said about the reply sits at the start; what the reader can
+        // do to it is gathered at the end, under the thumb, in the order the
+        // hand uses them least to most: the dots, reply, the vote.
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(
-            Modifier.clickable(onClick = onReply),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            // 20, up from 16: replying is the row's main act and was its
-            // smallest target.
-            Icon(Lucide.Reply, null, tint = ink, modifier = Modifier.size(20.dp))
-            Text(stringResource(R.string.reader_reply), style = Type.body(14, FontWeight.Bold), color = ink)
-        }
         // The tally of faces is what was actually said, beside the reply it
         // was said to.
         ReactionSummary(
@@ -556,105 +584,73 @@ private fun ActionRow(
 
         Box {
             Icon(
-                Lucide.EllipsisVertical,
+                Lucide.Ellipsis,
                 stringResource(R.string.common_more),
                 tint = Nocturne.textTertiary,
-                modifier = Modifier.size(20.dp).clickable { menuOpen = true },
+                modifier = Modifier.clip(CircleShape).clickable { onMenu(true) }.padding(2.dp).size(20.dp),
             )
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.common_share)) },
-                    onClick = { menuOpen = false; onShare() },
-                )
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            stringResource(
-                                if (bookmarked) R.string.reader_unbookmark else R.string.reader_bookmark,
-                            ),
-                        )
-                    },
-                    onClick = { menuOpen = false; onBookmark() },
-                )
-                onToggleAccepted?.let { toggle ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(stringResource(if (isAccepted) R.string.reader2_unmark_answer else R.string.reader2_mark_answer))
-                        },
-                        onClick = { menuOpen = false; toggle() },
+            if (menuOpen) {
+                // Closed first: several of these open a dialog of their own.
+                fun then(action: () -> Unit): () -> Unit = { onMenu(false); action() }
+                ActionSheet(onDismiss = { onMenu(false) }) {
+                    ActionSheetItem(Lucide.Share2, stringResource(R.string.common_share), onClick = then(onShare))
+                    ActionSheetItem(
+                        Lucide.Bookmark,
+                        stringResource(if (bookmarked) R.string.reader_unbookmark else R.string.reader_bookmark),
+                        onClick = then(onBookmark),
                     )
-                }
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.reader_report)) },
-                    onClick = { menuOpen = false; onReport() },
-                )
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            stringResource(R.string.post_more_block_author),
-                            style = Type.body(14),
-                            color = Nocturne.danger,
-                        )
-                    },
-                    onClick = { menuOpen = false; onBlockAuthor() },
-                )
-                onTogglePin?.let { toggle ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                stringResource(
-                                    if (comment.pinned) R.string.reader_unpin else R.string.reader_pin,
-                                ),
-                            )
-                        },
-                        onClick = { menuOpen = false; toggle() },
-                    )
-                }
-                // Offered exactly when the server said so. `can_edit` already
-                // weighs the edit window, the trust level, the lock, whether
-                // the topic is archived — deciding any of that here would be a
-                // second opinion, and a stale one.
-                if (comment.canEdit) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.reader_edit)) },
-                        onClick = { menuOpen = false; onEdit() },
-                    )
-                }
-                if (comment.canDelete) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.reader_delete), color = Nocturne.danger) },
-                        onClick = { menuOpen = false; confirmDelete = true },
-                    )
-                }
-                if (comment.canRecover) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.reader_recover)) },
-                        onClick = { menuOpen = false; onRecover() },
-                    )
-                }
-                if (isStaff) {
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                stringResource(
-                                    if (comment.locked) R.string.reader_unlock else R.string.reader_lock,
-                                ),
-                            )
-                        },
-                        onClick = { menuOpen = false; onToggleLock() },
-                    )
-                    if (onModerate != null) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.mod_entry_moderate)) },
-                            onClick = { menuOpen = false; onModerate() },
+                    onToggleAccepted?.let { toggle ->
+                        ActionSheetItem(
+                            Lucide.CircleCheck,
+                            stringResource(if (isAccepted) R.string.reader2_unmark_answer else R.string.reader2_mark_answer),
+                            onClick = then(toggle),
                         )
                     }
-                }
-                if (onShowHistory != null) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.history_title)) },
-                        onClick = { menuOpen = false; onShowHistory() },
+                    onTogglePin?.let { toggle ->
+                        ActionSheetItem(
+                            Lucide.Pin,
+                            stringResource(if (comment.pinned) R.string.reader_unpin else R.string.reader_pin),
+                            onClick = then(toggle),
+                        )
+                    }
+                    // Offered exactly when the server said so. `can_edit` already
+                    // weighs the edit window, the trust level, the lock, whether
+                    // the topic is archived — deciding any of that here would be a
+                    // second opinion, and a stale one.
+                    if (comment.canEdit) {
+                        ActionSheetItem(Lucide.Pencil, stringResource(R.string.reader_edit), onClick = then(onEdit))
+                    }
+                    if (comment.canRecover) {
+                        ActionSheetItem(Lucide.Undo2, stringResource(R.string.reader_recover), onClick = then(onRecover))
+                    }
+                    if (onShowHistory != null) {
+                        ActionSheetItem(Lucide.History, stringResource(R.string.history_title), onClick = then(onShowHistory))
+                    }
+                    if (isStaff) {
+                        ActionSheetItem(
+                            Lucide.Lock,
+                            stringResource(if (comment.locked) R.string.reader_unlock else R.string.reader_lock),
+                            onClick = then(onToggleLock),
+                        )
+                        if (onModerate != null) {
+                            ActionSheetItem(Lucide.Shield, stringResource(R.string.mod_entry_moderate), onClick = then(onModerate))
+                        }
+                    }
+                    // The ones that cannot be taken back, last and in the
+                    // warning colour, away from where a thumb lands first.
+                    ActionSheetItem(Lucide.Flag, stringResource(R.string.reader_report), danger = true, onClick = then(onReport))
+                    ActionSheetItem(
+                        Lucide.Ban,
+                        stringResource(R.string.post_more_block_author),
+                        danger = true,
+                        onClick = then(onBlockAuthor),
                     )
+                    if (comment.canDelete) {
+                        ActionSheetItem(Lucide.Trash2, stringResource(R.string.reader_delete), danger = true) {
+                            onMenu(false)
+                            confirmDelete = true
+                        }
+                    }
                 }
             }
 
@@ -669,6 +665,25 @@ private fun ActionRow(
                     onConfirm = { confirmDelete = false; onDelete() },
                     onDismiss = { confirmDelete = false },
                 )
+            }
+        }
+        Row(
+            Modifier.clip(CircleShape).clickable(onClick = onReply).padding(horizontal = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            // 20, up from 16: replying is the row's main act and was its
+            // smallest target.
+            Icon(
+                Lucide.Reply,
+                if (topLevel) null else stringResource(R.string.reader_reply),
+                tint = ink,
+                modifier = Modifier.size(20.dp),
+            )
+            // Spelled out where a thread starts and nowhere under it: down a
+            // long chain the word repeated on every line was most of the row.
+            if (topLevel) {
+                Text(stringResource(R.string.reader_reply), style = Type.body(14, FontWeight.Bold), color = ink)
             }
         }
         // Last in the row, at the right edge. discourse-vote replaces the heart rather than joining it: the upvote

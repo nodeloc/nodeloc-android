@@ -195,6 +195,7 @@
     <string name="reader_reply_one_media">Mỗi trả lời chỉ kèm được một tệp</string>
     <string name="reader_reply_guest">Đăng nhập để tham gia thảo luận</string>
     <string name="reader_join_to_reply">Tham gia node này để trả lời</string>
+    <string name="reader_next_thread">Bình luận tiếp theo</string>
     <string name="reader_send">Gửi</string>
     <string name="reader_claimed_points">Đã nhận %1$d năng lượng</string>
     <string name="reader_spoiler">Tiết lộ nội dung — chạm để xem</string>
@@ -1855,7 +1856,6 @@
     <string name="settings2_reset">Khôi phục mặc định</string>
     <string name="settings2_reset_body">Mọi loại thông báo, trạng thái tạm dừng kênh và cách gửi trở về mặc định. Liên kết Telegram vẫn giữ.</string>
     <string name="settings2_reset_done">Đã khôi phục mặc định</string>
-    <string name="feed3_share_more">Chia sẻ và thêm</string>
     <string name="feed3_auto_load">Cuộn tiếp để tải thêm</string>
     <string name="feed3_loading_more">Đang tải…</string>
     <string name="feed3_load_more">Tải thêm</string>

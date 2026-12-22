@@ -198,6 +198,7 @@
     <string name="reader_reply_one_media">一条回复只能带一个附件</string>
     <string name="reader_reply_guest">登录后参与讨论</string>
     <string name="reader_join_to_reply">加入本节点后才能回复</string>
+    <string name="reader_next_thread">下一条评论</string>
     <string name="reader_send">发送</string>
     <string name="reader_claimed_points">领取了 %1$d 能量</string>
     <string name="reader_spoiler">剧透内容，点击显示</string>
@@ -1856,7 +1857,6 @@
     <string name="settings2_reset">恢复默认设置</string>
     <string name="settings2_reset_body">每类通知的渠道、渠道的暂停、发送方式和精选摘要都会恢复默认。Telegram 的绑定不变。</string>
     <string name="settings2_reset_done">已恢复默认设置</string>
-    <string name="feed3_share_more">分享与更多</string>
     <string name="feed3_auto_load">继续往下滚动会自动加载</string>
     <string name="feed3_loading_more">正在加载…</string>
     <string name="feed3_load_more">加载更多</string>

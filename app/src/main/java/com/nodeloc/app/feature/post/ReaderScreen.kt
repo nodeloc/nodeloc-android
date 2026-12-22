@@ -1,5 +1,16 @@
 package com.nodeloc.app.feature.post
 
+import com.nodeloc.app.core.design.ActionSheetItem
+import com.nodeloc.app.core.design.ActionSheet
+import com.composables.icons.lucide.Shield
+import com.composables.icons.lucide.Ban
+import com.composables.icons.lucide.Flag
+import com.composables.icons.lucide.Bookmark
+import com.composables.icons.lucide.Link
+import com.composables.icons.lucide.ChevronsDown
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.border
 import com.nodeloc.app.core.network.ServerFeatures
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -63,8 +74,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -891,6 +900,42 @@ fun ReaderScreen(
                 onOpen = { openReply(replyTarget) },
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
+            // From one conversation to the next without scrolling through
+            // every answer inside it: in a thread that runs deep, the next
+            // top-level reply can be several screens down.
+            val roots = remember(state.visibleComments) {
+                state.visibleComments.withIndex()
+                    .filter { (_, comment) -> comment.nestingDepth == 0 && !comment.isLoadMore }
+                    .map { it.index }
+            }
+            if (roots.size > 1) {
+                Box(
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .padding(end = Space.page, bottom = 72.dp)
+                        .size(44.dp)
+                        .shadow(6.dp, CircleShape)
+                        .clip(CircleShape)
+                        .background(Nocturne.surface)
+                        .border(1.dp, Nocturne.divider, CircleShape)
+                        .clickable {
+                            val at = listState.firstVisibleItemIndex - HeaderItemCount
+                            // Past the last one it goes back to the first:
+                            // a button that stops answering looks broken.
+                            val next = roots.firstOrNull { it > at } ?: roots.first()
+                            scope.launch { listState.animateScrollToItem(next + HeaderItemCount) }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Lucide.ChevronsDown,
+                        stringResource(R.string.reader_next_thread),
+                        tint = Nocturne.text,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
         }
 
         // The first post's own buttons, under the picture and under the clip.
@@ -1333,80 +1378,7 @@ private fun ReaderHeader(
             HeaderGroup {
                 // Reply order lives on the "N 条回复" heading (design: 日常 3);
                 // a second control up here only made two places to change it.
-                Box {
-                    CapsuleIconButton(Lucide.EllipsisVertical, stringResource(R.string.common_more), onClick = { moreMenu = true })
-                    DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
-                        // Text only: four short labels in a column are read as
-                        // a list, and a glyph beside each one is decoration
-                        // that has to be looked past to get to them.
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.reader_copy_link)) },
-                            onClick = { moreMenu = false; onCopyLink() },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.common_share)) },
-                            onClick = { moreMenu = false; onShare() },
-                        )
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    stringResource(
-                                        if (state.firstPostBookmarked) {
-                                            R.string.reader_unbookmark
-                                        } else {
-                                            R.string.reader_bookmark
-                                        },
-                                    ),
-                                )
-                            },
-                            onClick = { moreMenu = false; onBookmark() },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.reader_report)) },
-                            onClick = { moreMenu = false; onReport() },
-                        )
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    stringResource(R.string.post_more_block_author),
-                                    color = Nocturne.danger,
-                                )
-                            },
-                            onClick = { moreMenu = false; onBlockAuthor() },
-                        )
-                        // The opening post's own actions. They are here rather
-                        // than on the post because the opening post is not a
-                        // row with a menu of its own — the topic header is what
-                        // it has instead.
-                        if (state.firstPostCanEdit) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.reader_edit_first)) },
-                                onClick = { moreMenu = false; onEditFirstPost() },
-                            )
-                        }
-                        // Moderation last and separated by nothing but order:
-                        // these are the two that change the thread for
-                        // everybody, and they belong below the ones that only
-                        // change it for you.
-                        if (isStaff) {
-                            // Pin, lock, feature, move, sanction the author: the
-                            // design's moderator sheet. Closing lives there now.
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.mod_entry_moderate)) },
-                                onClick = { moreMenu = false; onModerate() },
-                            )
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        stringResource(R.string.reader_topic_delete),
-                                        color = Nocturne.danger,
-                                    )
-                                },
-                                onClick = { moreMenu = false; onDeleteTopic() },
-                            )
-                        }
-                    }
-                }
+                CapsuleIconButton(Lucide.EllipsisVertical, stringResource(R.string.common_more), onClick = { moreMenu = true })
                 if (isSignedIn) {
                     RemoteAvatar(
                         avatarUrl,
@@ -1424,6 +1396,36 @@ private fun ReaderHeader(
             }
         },
     )
+
+    if (moreMenu) {
+        // Closed first: reporting, blocking and deleting each open a dialog.
+        fun then(action: () -> Unit): () -> Unit = { moreMenu = false; action() }
+        ActionSheet(onDismiss = { moreMenu = false }) {
+            ActionSheetItem(Lucide.Link, stringResource(R.string.reader_copy_link), onClick = then(onCopyLink))
+            ActionSheetItem(Lucide.Share2, stringResource(R.string.common_share), onClick = then(onShare))
+            ActionSheetItem(
+                Lucide.Bookmark,
+                stringResource(if (state.firstPostBookmarked) R.string.reader_unbookmark else R.string.reader_bookmark),
+                onClick = then(onBookmark),
+            )
+            // The opening post's own actions. They are here rather than on
+            // the post because the opening post is not a row with a menu of
+            // its own — the topic header is what it has instead.
+            if (state.firstPostCanEdit) {
+                ActionSheetItem(Lucide.Pencil, stringResource(R.string.reader_edit_first), onClick = then(onEditFirstPost))
+            }
+            ActionSheetItem(Lucide.Flag, stringResource(R.string.reader_report), danger = true, onClick = then(onReport))
+            ActionSheetItem(Lucide.Ban, stringResource(R.string.post_more_block_author), danger = true, onClick = then(onBlockAuthor))
+            // Moderation last: these are the two that change the thread for
+            // everybody, and they belong below the ones that only change it
+            // for you. Pin, lock, feature, move and sanctions are in the
+            // moderator sheet the first of them opens.
+            if (isStaff) {
+                ActionSheetItem(Lucide.Shield, stringResource(R.string.mod_entry_moderate), onClick = then(onModerate))
+                ActionSheetItem(Lucide.Trash2, stringResource(R.string.reader_topic_delete), danger = true, onClick = then(onDeleteTopic))
+            }
+        }
+    }
 }
 
 /**
@@ -1448,13 +1450,15 @@ private fun ReplyBar(
     Column(
         modifier
             .fillMaxWidth()
-            .background(Nocturne.bg)
-            .windowInsetsPadding(WindowInsets.navigationBars),
+            // Clear at the top, the page's own colour by the pill: the thread
+            // runs out under it instead of stopping at a ruled line.
+            .background(Brush.verticalGradient(0f to Nocturne.bg.copy(alpha = 0f), 0.4f to Nocturne.bg, 1f to Nocturne.bg))
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(top = 14.dp),
     ) {
-        HairLine()
         if (replyTarget != null) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = Space.page, vertical = 6.dp),
+                Modifier.fillMaxWidth().padding(horizontal = Space.page + 6.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -1474,11 +1478,14 @@ private fun ReplyBar(
         Box(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Space.page, vertical = 8.dp)
-                .clip(RoundedCornerShape(Radius.lg))
+                .padding(horizontal = Space.page)
+                .padding(bottom = 8.dp)
+                .shadow(6.dp, CircleShape)
+                .clip(CircleShape)
                 .background(Nocturne.surface)
+                .border(1.dp, Nocturne.divider, CircleShape)
                 .clickable { if (isSignedIn) onOpen() else onLogin() }
-                .padding(horizontal = Space.card, vertical = 12.dp),
+                .padding(horizontal = 18.dp, vertical = 12.dp),
         ) {
             // Showing the draft here is the only proof the user gets that
             // closing the sheet did not throw their reply away.
