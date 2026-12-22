@@ -2212,7 +2212,6 @@
     <string name="signup_welcome">Welcome, %1$s</string>
     <string name="signup_welcome_lead">Your account is ready.</string>
     <string name="signup_welcome_lead_energy">Your account is ready. Finish the getting-started guide to earn %1$d energy.</string>
-    <string name="signup_picked_label">Your home feed will start with</string>
     <string name="signup_nodes_title">Nodes you might like to join</string>
     <string name="signup_enter_home">Go to home</string>
     <string name="signup_open_guide">Take two minutes for the getting-started guide</string>

@@ -2198,7 +2198,6 @@
     <string name="signup_welcome">Chào mừng bạn, %1$s</string>
     <string name="signup_welcome_lead">Tài khoản đã sẵn sàng.</string>
     <string name="signup_welcome_lead_energy">Tài khoản đã sẵn sàng. Hoàn thành hướng dẫn người mới để nhận %1$d năng lượng.</string>
-    <string name="signup_picked_label">Trang chủ sẽ ưu tiên những mục này</string>
     <string name="signup_nodes_title">Các node nên tham gia</string>
     <string name="signup_enter_home">Vào trang chủ</string>
     <string name="signup_open_guide">Dành hai phút xem hướng dẫn người mới</string>

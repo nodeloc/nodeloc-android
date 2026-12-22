@@ -2199,7 +2199,6 @@
     <string name="signup_welcome">欢迎你，%1$s</string>
     <string name="signup_welcome_lead">账号已经建好。</string>
     <string name="signup_welcome_lead_energy">账号已经建好，走完新人指引能领 %1$d 能量。</string>
-    <string name="signup_picked_label">首页会先给你推这些</string>
     <string name="signup_nodes_title">推荐你加入的节点</string>
     <string name="signup_enter_home">进入首页</string>
     <string name="signup_open_guide">花两分钟走一遍新人指引</string>

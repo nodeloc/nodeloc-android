@@ -2259,7 +2259,6 @@
     <string name="signup_welcome">مرحبًا بك، %1$s</string>
     <string name="signup_welcome_lead">حسابك جاهز.</string>
     <string name="signup_welcome_lead_energy">حسابك جاهز. أكمل دليل المبتدئين لتحصل على %1$d من الطاقة.</string>
-    <string name="signup_picked_label">ستبدأ صفحتك الرئيسية بهذه</string>
     <string name="signup_nodes_title">عُقد نقترح الانضمام إليها</string>
     <string name="signup_enter_home">إلى الصفحة الرئيسية</string>
     <string name="signup_open_guide">خصّص دقيقتين لدليل المبتدئين</string>
