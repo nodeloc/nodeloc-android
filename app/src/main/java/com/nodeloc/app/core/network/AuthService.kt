@@ -228,7 +228,6 @@ class AuthService(
                         put("name", name.trim())
                         put("email", mail)
                         put("password", password)
-                        inviteCodeField().forEach { (key, value) -> put(key, value) }
                         captcha?.let { put("captcha", it) }
                         put("device", device())
                     },
@@ -333,8 +332,10 @@ class AuthService(
         val user = username.trim()
         val mail = email.trim()
         if (user.isEmpty() || mail.isEmpty() || password.isEmpty()) throw AuthError.MissingCredentials
-        // A typed code wins; otherwise the build's own, which a release must carry.
-        val invite = inviteCode?.trim()?.takeIf { it.isNotEmpty() }?.let { listOf("invite_code" to it) } ?: inviteCodeField()
+        // Only what was typed. On 2.0 this is a person's referral code and
+        // optional; the build used to fill in the old site-wide code when the
+        // field was left empty, and that is nobody's referral code.
+        val invite = inviteCode?.trim()?.takeIf { it.isNotEmpty() }
         val body = try {
             Captcha.guarded(client.api, Captcha.Action.Register, upfront = false) { captcha ->
                 client.api.sendRaw(
@@ -346,7 +347,7 @@ class AuthService(
                         put("email", mail)
                         put("password", password)
                         emailCode.trim().takeIf { it.isNotEmpty() }?.let { put("email_code", it) }
-                        invite.forEach { (key, value) -> put(key, value) }
+                        invite?.let { put("invite_code", it) }
                         reason?.trim()?.takeIf { it.isNotEmpty() }?.let { put("reason", it) }
                         if (interests.isNotEmpty()) putJsonArray("interests") { interests.forEach { add(it) } }
                         captcha?.let { put("captcha", it) }
@@ -457,12 +458,3 @@ internal object Pkce {
     private fun base64Url(bytes: ByteArray): String =
         java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
 }
-
-/**
- * The site's invite code, when it has one. Absent rather than empty when there
- * is none, so a site without codes never sees the field at all.
- */
-internal fun inviteCodeField(code: String = DiscourseConfig.INVITE_CODE): List<Pair<String, String>> =
-    code.takeIf { it.isNotBlank() }
-        ?.let { listOf("invite_code" to it) }
-        ?: emptyList()
